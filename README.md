@@ -155,6 +155,7 @@ curl -X POST http://localhost:8080/api/webhook/whatsapp \
 Listar reportes públicos del radar
 Bash
 curl http://localhost:8080/api/reportes/publicos
+
 🤝 Flujo de Trabajo en Equipo (Git)
 Crea una rama por funcionalidad o módulo:
 
