@@ -1,0 +1,239 @@
+.card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.login-wrapper {
+  display: flex;
+  justify-content: center;
+  padding-top: 1rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field label {
+  font-size: 0.78rem;
+  color: #94a3b8;
+}
+
+.full-btn {
+  width: 100%;
+}
+
+.muted {
+  color: #94a3b8;
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+.error-box {
+  background: rgba(220, 38, 38, 0.2);
+  border: 1px solid #ef4444;
+  color: #fca5a5;
+  padding: 0.6rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.demo-accounts {
+  margin-top: 0.5rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #334155;
+}
+
+.demo-title {
+  display: block;
+  font-size: 0.8rem;
+  color: #94a3b8;
+  margin-bottom: 0.5rem;
+}
+
+.demo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.demo-buttons button {
+  background: #0f172a;
+  color: #93c5fd;
+  border: 1px solid #334155;
+  font-size: 0.78rem;
+  padding: 0.4rem 0.65rem;
+}
+
+.ops-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.badge-role {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+.ops-actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.ops-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+}
+
+.report-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.tags {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.tag {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
+  background: #334155;
+}
+
+.tag.cat { background: #1d4ed8; color: #dbeafe; }
+.tag.entidad { background: #0f766e; color: #ccfbf1; }
+.tag.sev[data-sev='ALTA'] { background: #991b1b; color: #fecaca; }
+.tag.sev[data-sev='MEDIA'] { background: #92400e; color: #fde68a; }
+.tag.sev[data-sev='BAJA'] { background: #1e3a8a; color: #bfdbfe; }
+
+.status-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: #334155;
+}
+
+.status-pill[data-status='PENDIENTE'] { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.status-pill[data-status='EN_REVISION'] { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+.status-pill[data-status='RESUELTO'] { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+.status-pill[data-status='DESCARTADO'] { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
+
+.report-desc {
+  margin: 0.75rem 0;
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+.report-img-wrap img {
+  max-height: 220px;
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+  border: 1px solid #334155;
+}
+
+.report-meta {
+  display: flex;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.ops-controls {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #334155;
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.ops-controls input {
+  flex: 1;
+  min-width: 240px;
+}
+
+.state-buttons {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.empty-box {
+  text-align: center;
+  padding: 2rem;
+  color: #94a3b8;
+  background: #1e293b;
+  border-radius: 12px;
+  border: 1px dashed #334155;
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 1rem;
+  }
+
+  .ops-actions {
+    width: 100%;
+  }
+
+  .ops-actions button,
+  .ops-actions select {
+    flex: 1 1 auto;
+  }
+
+  .ops-controls input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .state-buttons {
+    width: 100%;
+  }
+
+  .state-buttons button {
+    flex: 1 1 auto;
+  }
+
+  .demo-buttons button {
+    flex: 1 1 calc(50% - 0.3rem);
+    text-align: center;
+  }
+}
+
+@media (max-width: 900px) and (min-width: 641px) {
+  .demo-buttons button {
+    flex: 1 1 calc(33.333% - 0.35rem);
+    text-align: center;
+  }
+}

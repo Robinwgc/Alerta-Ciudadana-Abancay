@@ -1,0 +1,36 @@
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="pulse-dot"></span>
+      <div>
+        <h1>Alerta Ciudadana Abancay</h1>
+        <p>Enrutamiento inteligente en tiempo real · Apurímac</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button
+        type="button"
+        [class.active]="vistaActiva() === 'PUBLICO'"
+        (click)="vistaActiva.set('PUBLICO')"
+      >
+        Radar Ciudadano (En vivo)
+      </button>
+      <button
+        type="button"
+        [class.active]="vistaActiva() === 'OPERATIVO'"
+        (click)="vistaActiva.set('OPERATIVO')"
+      >
+        {{ sesionActual() ? 'Panel: ' + formatearEntidad(sesionActual()!.entidadAsignada) : 'Acceso Entidades' }}
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    @if (vistaActiva() === 'PUBLICO') {
+      <app-radar-publico />
+    } @else {
+      <app-panel-operativo (sesionCambiada)="sesionActual.set($event)" />
+    }
+  </main>
+</div>

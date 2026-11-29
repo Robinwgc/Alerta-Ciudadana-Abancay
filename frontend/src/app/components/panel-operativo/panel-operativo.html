@@ -1,0 +1,151 @@
+@if (!sesion()) {
+  <section class="login-wrapper">
+    <div class="card login-card">
+      <h2>Acceso Institucional y Operadores</h2>
+      <p class="muted">
+        Ingresa con las credenciales de tu entidad o usa un acceso rápido de demostración.
+      </p>
+
+      <div class="field">
+        <label>Correo institucional</label>
+        <input
+          type="email"
+          [ngModel]="loginEmail()"
+          (ngModelChange)="loginEmail.set($event)"
+        />
+      </div>
+
+      <div class="field">
+        <label>Contraseña</label>
+        <input
+          type="password"
+          [ngModel]="loginPassword()"
+          (ngModelChange)="loginPassword.set($event)"
+        />
+      </div>
+
+      @if (errorLogin()) {
+        <div class="error-box">{{ errorLogin() }}</div>
+      }
+
+      <button
+        type="button"
+        class="btn-primary full-btn"
+        [disabled]="cargandoLogin()"
+        (click)="iniciarSesion()"
+      >
+        {{ cargandoLogin() ? 'Verificando...' : 'Iniciar sesión' }}
+      </button>
+
+      <div class="demo-accounts">
+        <span class="demo-title">Accesos rápidos Demo (1 clic):</span>
+        <div class="demo-buttons">
+          <button type="button" (click)="usarCuentaDemo('admin@alertaabancay.pe', 'Admin2026!')">
+            Super Admin (Todas)
+          </button>
+          <button type="button" (click)="usarCuentaDemo('pnp@alertaabancay.pe', 'Pnp2026!')">
+            PNP Abancay
+          </button>
+          <button type="button" (click)="usarCuentaDemo('serenazgo@alertaabancay.pe', 'Serenazgo2026!')">
+            Serenazgo
+          </button>
+          <button type="button" (click)="usarCuentaDemo('limpieza@alertaabancay.pe', 'Limpieza2026!')">
+            Limpieza Pública
+          </button>
+          <button type="button" (click)="usarCuentaDemo('municipalidad@alertaabancay.pe', 'Muni2026!')">
+            Municipalidad
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+} @else {
+  <section class="ops-header card">
+    <div>
+      <span class="badge-role">{{ sesion()!.rol }}</span>
+      <h2>{{ sesion()!.nombre }}</h2>
+      <p class="muted">
+        Bandeja asignada: <strong>{{ formatearEtiqueta(sesion()!.entidadAsignada) }}</strong>
+      </p>
+    </div>
+
+    <div class="ops-actions">
+      @if (sesion()!.rol === 'SUPER_ADMIN') {
+        <select
+          [ngModel]="filtroEntidad()"
+          (ngModelChange)="filtroEntidad.set($event); cargarBandeja()"
+        >
+          <option value="TODAS">Todas las entidades</option>
+          <option value="SERENAZGO">Serenazgo</option>
+          <option value="PNP">PNP</option>
+          <option value="LIMPIEZA_PUBLICA">Limpieza Pública</option>
+          <option value="MUNICIPALIDAD">Municipalidad</option>
+          <option value="SERVICIOS_PUBLICOS">Servicios Públicos</option>
+        </select>
+      }
+
+      <button type="button" class="btn-secondary" (click)="cargarBandeja()">
+        Refrescar bandeja
+      </button>
+      <button type="button" class="btn-danger" (click)="cerrarSesion()">
+        Cerrar sesión
+      </button>
+    </div>
+  </section>
+
+  <section class="ops-list">
+    @for (rep of reportes(); track rep.id) {
+      <article class="card ops-card">
+        <div class="report-top">
+          <div class="tags">
+            <span class="tag id-tag">#{{ rep.id }}</span>
+            <span class="tag cat">{{ rep.categoria }}</span>
+            <span class="tag sev" [attr.data-sev]="rep.severidad">{{ rep.severidad }}</span>
+            <span class="tag entidad">{{ formatearEtiqueta(rep.entidadDestino) }}</span>
+          </div>
+          <span class="status-pill" [attr.data-status]="rep.estado">
+            {{ formatearEtiqueta(rep.estado) }}
+          </span>
+        </div>
+
+        <p class="report-desc">{{ rep.descripcion }}</p>
+
+        @if (rep.imagenUrl) {
+          <div class="report-img-wrap">
+            <img [src]="rep.imagenUrl" alt="Evidencia operativa" />
+          </div>
+        }
+
+        <div class="report-meta">
+          <span>📍 {{ rep.ubicacion }}</span>
+          <span>📞 Contacto: <strong>{{ rep.origenContacto || 'Anónimo' }}</strong></span>
+          <span>Veracidad: <strong>{{ rep.scoreVeracidad }}%</strong></span>
+          <span>Canal: {{ rep.canal }}</span>
+          <span>{{ rep.creadoEn | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+
+        <div class="ops-controls">
+          <input
+            type="text"
+            [ngModel]="notasPorReporte()[rep.id] || ''"
+            (ngModelChange)="actualizarNota(rep.id, $event)"
+            placeholder="Agregar nota de atención o despacho..."
+          />
+          <div class="state-buttons">
+            <button type="button" class="btn-warn" (click)="cambiarEstado(rep.id, 'EN_REVISION')">
+              En revisión
+            </button>
+            <button type="button" class="btn-ok" (click)="cambiarEstado(rep.id, 'RESUELTO')">
+              Resolver
+            </button>
+            <button type="button" class="btn-muted" (click)="cambiarEstado(rep.id, 'DESCARTADO')">
+              Descartar
+            </button>
+          </div>
+        </div>
+      </article>
+    } @empty {
+      <div class="empty-box">No hay reportes registrados para esta entidad.</div>
+    }
+  </section>
+}

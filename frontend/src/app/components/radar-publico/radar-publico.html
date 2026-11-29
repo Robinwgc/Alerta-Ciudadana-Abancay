@@ -1,0 +1,404 @@
+<section class="hero-card">
+  <div>
+    <span class="badge-live">EN VIVO · ACTUALIZACIÓN AUTOMÁTICA</span>
+    <h2>Monitoreo ciudadano y derivación por IA en Abancay</h2>
+    <p>
+      Incidencias recibidas por WhatsApp o Web, clasificadas por severidad y derivadas a la entidad
+      competente con protección de privacidad en la vista pública.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <button type="button" class="btn-primary" (click)="mostrarFormulario.set(!mostrarFormulario())">
+      {{ mostrarFormulario() ? 'Cerrar formulario' : '+ Simular / Enviar Alerta' }}
+    </button>
+    <button type="button" class="btn-secondary" (click)="cargarReportes()">
+      Actualizar ahora
+    </button>
+  </div>
+</section>
+
+@if (mostrarFormulario()) {
+  <section class="card form-card">
+    <div class="form-header">
+      <div>
+        <h3>
+          {{
+            canalEnvio() === 'WHATSAPP'
+              ? 'Simulador de Mensaje Entrante (Webhook WhatsApp)'
+              : 'Formulario Ciudadano Web'
+          }}
+        </h3>
+        <span class="canal-hint">
+          {{
+            canalEnvio() === 'WHATSAPP'
+              ? 'Simula el texto libre que envía un vecino desde su celular; la IA extrae sector, categoría y entidad.'
+              : 'Registro estructurado desde la plataforma web con ubicación y evidencia adjunta.'
+          }}
+        </span>
+      </div>
+
+      <div class="canal-switch">
+        <button
+          type="button"
+          [class.active]="canalEnvio() === 'WHATSAPP'"
+          (click)="canalEnvio.set('WHATSAPP'); mensajeEnvio.set(null)"
+        >
+          Simular WhatsApp
+        </button>
+        <button
+          type="button"
+          [class.active]="canalEnvio() === 'WEB'"
+          (click)="canalEnvio.set('WEB'); mensajeEnvio.set(null)"
+        >
+          Formulario Web
+        </button>
+      </div>
+    </div>
+
+    @if (canalEnvio() === 'WHATSAPP') {
+      <div class="wa-box">
+        <div class="wa-topbar">
+          <span class="wa-dot"></span>
+          <strong>Bot Alerta Abancay · WhatsApp Webhook</strong>
+          <div class="wa-phone">
+            <label>Celular emisor:</label>
+            <input
+              type="text"
+              [ngModel]="formContacto()"
+              (ngModelChange)="formContacto.set($event)"
+              placeholder="51983111222"
+            />
+          </div>
+        </div>
+
+        <div class="wa-chat-area">
+          <div class="wa-bubble-bot">
+            Hola vecino. Describe brevemente qué ocurre y en qué zona de Abancay te encuentras.
+          </div>
+
+          <div class="wa-bubble-user">
+            <textarea
+              rows="3"
+              [ngModel]="formDescripcion()"
+              (ngModelChange)="formDescripcion.set($event)"
+              placeholder="Ej. Poste de luz con cables caídos frente al colegio en Condebamba..."
+            ></textarea>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (canalEnvio() === 'WEB') {
+      <div class="form-grid">
+        <div class="field full">
+          <label>Detalle de la incidencia *</label>
+          <textarea
+            rows="3"
+            [ngModel]="formDescripcion()"
+            (ngModelChange)="formDescripcion.set($event)"
+            placeholder="Describe el problema observado en la vía pública..."
+          ></textarea>
+        </div>
+
+        <div class="field">
+          <label>Sector o dirección exacta en Abancay *</label>
+          <input
+            type="text"
+            [ngModel]="formUbicacion()"
+            (ngModelChange)="formUbicacion.set($event)"
+            placeholder="Ej: Av. Díaz Bárcenas cdra. 4, Tamburco, Patibamba..."
+          />
+        </div>
+
+        <div class="field">
+          <label>Correo o teléfono de contacto (opcional y privado)</label>
+          <input
+            type="text"
+            [ngModel]="formContacto()"
+            (ngModelChange)="formContacto.set($event)"
+            placeholder="vecino@correo.com o 983..."
+          />
+        </div>
+
+        <div class="field full">
+          <label>URL de fotografía de evidencia (opcional)</label>
+          <input
+            type="text"
+            [ngModel]="formImagenUrl()"
+            (ngModelChange)="formImagenUrl.set($event)"
+            placeholder="https://..."
+          />
+        </div>
+      </div>
+    }
+
+    <div class="form-footer">
+      <button
+        type="button"
+        [class]="canalEnvio() === 'WHATSAPP' ? 'btn-ok' : 'btn-primary'"
+        [disabled]="enviando() || !formDescripcion().trim()"
+        (click)="enviarReporte()"
+      >
+        {{
+          enviando()
+            ? 'Clasificando con IA...'
+            : canalEnvio() === 'WHATSAPP'
+              ? 'Enviar mensaje por WhatsApp'
+              : 'Registrar reporte Web'
+        }}
+      </button>
+
+      @if (mensajeEnvio()) {
+        <span class="toast-ok">{{ mensajeEnvio() }}</span>
+      }
+    </div>
+  </section>
+}
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <span class="kpi-label">Reportes validados</span>
+    <strong class="kpi-value">{{ stats().total }}</strong>
+  </div>
+  <div class="kpi-card warn">
+    <span class="kpi-label">Alertas activas</span>
+    <strong class="kpi-value">{{ stats().activas }}</strong>
+  </div>
+  <div class="kpi-card danger">
+    <span class="kpi-label">Severidad alta activa</span>
+    <strong class="kpi-value">{{ stats().criticas }}</strong>
+  </div>
+  <div class="kpi-card ok">
+    <span class="kpi-label">Incidencias resueltas</span>
+    <strong class="kpi-value">{{ stats().resueltas }}</strong>
+  </div>
+</section>
+
+<section class="filters-bar">
+  <div class="filter-group grow">
+    <label>Buscar incidencia o calle</label>
+    <input
+      type="text"
+      [ngModel]="textoBusqueda()"
+      (ngModelChange)="cambiarFiltro(() => textoBusqueda.set($event))"
+      placeholder="Ej. Seoane, robo, agua, Tamburco..."
+    />
+  </div>
+
+  <div class="filter-group">
+    <label>Sector Abancay</label>
+    <select
+      [ngModel]="filtroSector()"
+      (ngModelChange)="cambiarFiltro(() => filtroSector.set($event))"
+    >
+      @for (sec of sectoresAbancay; track sec) {
+        <option [value]="sec">{{ sec }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label>Categoría</label>
+    <select
+      [ngModel]="filtroCategoria()"
+      (ngModelChange)="cambiarFiltro(() => filtroCategoria.set($event))"
+    >
+      <option value="TODAS">Todas</option>
+      <option value="SEGURIDAD">Seguridad</option>
+      <option value="LIMPIEZA">Limpieza</option>
+      <option value="VIALIDAD">Vialidad</option>
+      <option value="SERVICIOS">Servicios</option>
+      <option value="OTRO">Otro</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label>Entidad derivada</label>
+    <select
+      [ngModel]="filtroEntidad()"
+      (ngModelChange)="cambiarFiltro(() => filtroEntidad.set($event))"
+    >
+      <option value="TODAS">Todas las entidades</option>
+      <option value="SERENAZGO">Serenazgo</option>
+      <option value="PNP">PNP</option>
+      <option value="LIMPIEZA_PUBLICA">Limpieza Pública</option>
+      <option value="MUNICIPALIDAD">Municipalidad</option>
+      <option value="SERVICIOS_PUBLICOS">Servicios Públicos</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label>Estado</label>
+    <select
+      [ngModel]="filtroEstado()"
+      (ngModelChange)="cambiarFiltro(() => filtroEstado.set($event))"
+    >
+      <option value="TODOS">Todos</option>
+      <option value="PENDIENTE">Pendiente</option>
+      <option value="EN_REVISION">En revisión</option>
+      <option value="RESUELTO">Resuelto</option>
+    </select>
+  </div>
+</section>
+
+<div class="dashboard-layout">
+  <div class="main-col">
+    <section class="map-card">
+      <div class="map-header">
+        <div>
+          <h3>Mapa de incidencias · Abancay</h3>
+          <span class="subtext">Haz clic en un marcador o en "Ver en mapa" dentro de cada reporte</span>
+        </div>
+        <div class="legend">
+          <span><i class="dot alta"></i>Alta</span>
+          <span><i class="dot media"></i>Media</span>
+          <span><i class="dot baja"></i>Baja</span>
+        </div>
+      </div>
+      <div id="mapa-abancay" class="mapa-canvas"></div>
+    </section>
+
+    <div class="feed-toolbar">
+      <span>
+        Mostrando <strong>{{ reportesPaginados().length }}</strong> de
+        <strong>{{ reportesFiltrados().length }}</strong> reportes
+      </span>
+      @if (ultimaActualizacion()) {
+        <span class="subtext">Sincronizado: {{ ultimaActualizacion() | date: 'HH:mm:ss' }}</span>
+      }
+    </div>
+
+    <section class="feed-grid">
+      @for (item of reportesPaginados(); track item.id; let i = $index) {
+        <article class="report-card">
+          <div class="report-body">
+            <div class="evidence-box">
+              @if (item.imagenUrl) {
+                <img
+                  [src]="item.imagenUrl"
+                  alt="Evidencia de incidencia"
+                  class="evidence-img"
+                  (click)="imagenAmpliada.set({ url: item.imagenUrl!, descripcion: item.descripcion })"
+                />
+              } @else {
+                <div class="evidence-placeholder" [attr.data-cat]="item.categoria">
+                  <span class="ev-code">{{ item.categoria }}</span>
+                  <small>{{ etiquetaCategoria(item.categoria) }}</small>
+                </div>
+              }
+            </div>
+
+            <div class="report-content">
+              <div class="report-top">
+                <div class="tags">
+                  <span class="tag id-tag">#{{ item.id }}</span>
+                  <span class="tag cat">{{ item.categoria }}</span>
+                  <span class="tag sev" [attr.data-sev]="item.severidad">{{ item.severidad }}</span>
+                  <span class="tag entidad">→ {{ formatearEtiqueta(item.entidadDestino) }}</span>
+                </div>
+                <span class="status-pill" [attr.data-status]="item.estado">
+                  {{ formatearEtiqueta(item.estado) }}
+                </span>
+              </div>
+
+              <p class="report-desc">{{ item.descripcion }}</p>
+
+              <div class="timeline-strip">
+                <span class="step done">1. Recibido</span>
+                <span class="step done">2. Derivado</span>
+                <span class="step" [class.done]="item.estado === 'RESUELTO'">
+                  3. {{ item.estado === 'RESUELTO' ? 'Resuelto' : 'En atención' }}
+                </span>
+              </div>
+
+              <div class="report-meta">
+                <span>{{ item.ubicacion || 'Abancay' }}</span>
+                <span>Veracidad: <strong>{{ item.scoreVeracidad }}%</strong></span>
+                <span>Canal: {{ item.canal }}</span>
+                <span>{{ item.creadoEn | date: 'dd/MM HH:mm' }}</span>
+                <button type="button" class="link-btn" (click)="centrarEnReporte(item, i)">
+                  Ver en mapa
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <div class="empty-box">No hay incidencias que coincidan con los filtros seleccionados.</div>
+      }
+    </section>
+
+    @if (reportesFiltrados().length > 0) {
+      <nav class="pagination-bar">
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="paginaActual() <= 1"
+          (click)="irAPagina(paginaActual() - 1)"
+        >
+          Anterior
+        </button>
+
+        <span class="page-info">
+          Página <strong>{{ paginaActual() }}</strong> de <strong>{{ totalPaginas() }}</strong>
+        </span>
+
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="paginaActual() >= totalPaginas()"
+          (click)="irAPagina(paginaActual() + 1)"
+        >
+          Siguiente
+        </button>
+      </nav>
+    }
+  </div>
+
+  <aside class="side-col">
+    <section class="side-card">
+      <h3>Derivación por entidad</h3>
+      <p class="subtext">Distribución de casos asignados</p>
+
+      <div class="entity-list">
+        @for (row of stats().porEntidad; track row.entidad) {
+          <div class="entity-row">
+            <div class="entity-label">
+              <span>{{ formatearEtiqueta(row.entidad) }}</span>
+              <strong>{{ row.cantidad }} ({{ row.porcentaje }}%)</strong>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" [style.width.%]="row.porcentaje"></div>
+            </div>
+          </div>
+        } @empty {
+          <p class="subtext">Sin datos aún.</p>
+        }
+      </div>
+    </section>
+
+    <section class="side-card">
+      <h3>Canales de ingreso</h3>
+      <div class="channel-grid">
+        <div class="channel-box">
+          <strong>{{ stats().whatsappCount }}</strong>
+          <span>WhatsApp</span>
+        </div>
+        <div class="channel-box">
+          <strong>{{ stats().webCount }}</strong>
+          <span>Portal Web</span>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+@if (imagenAmpliada()) {
+  <div class="modal-backdrop" (click)="imagenAmpliada.set(null)">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <img [src]="imagenAmpliada()!.url" alt="Evidencia ampliada" />
+      <p>{{ imagenAmpliada()!.descripcion }}</p>
+      <button type="button" class="btn-secondary" (click)="imagenAmpliada.set(null)">Cerrar</button>
+    </div>
+  </div>
+}
