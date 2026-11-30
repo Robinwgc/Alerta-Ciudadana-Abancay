@@ -15,6 +15,6 @@ export class App {
   readonly sesionActual = signal<LoginResponse | null>(null);
 
   formatearEntidad(entidad: string): string {
-    return entidad.replace(/_/g, ' ');
+    return (entidad || '').replace(/_/g, ' ');
   }
 }

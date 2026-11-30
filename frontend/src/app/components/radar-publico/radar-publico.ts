@@ -1,19 +1,33 @@
 import {
   AfterViewInit,
   Component,
+  ElementRef,
   OnDestroy,
   OnInit,
+  ViewChild,
   computed,
-  effect,
   inject,
   signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
+import { firstValueFrom } from 'rxjs';
 import { AlertaService } from '../../services/alerta.service';
 import { GeoAbancayService } from '../../services/geo-abancay.service';
-import { EvidenciaModal, ReportePublico } from '../../models/alerta.models';
+import { ReporteDetalle, ReportePublico } from '../../models/alerta.models';
+
+interface EvidenciaPendiente {
+  file: File;
+  nombre: string;
+  preview: string;
+}
+
+interface CarruselEvidencia {
+  urls: string[];
+  indice: number;
+  descripcion: string;
+}
 
 @Component({
   selector: 'app-radar-publico',
@@ -26,6 +40,9 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly alertaService = inject(AlertaService);
   private readonly geoService = inject(GeoAbancayService);
 
+  @ViewChild('fileInputEvidencia')
+  private fileInputEvidencia?: ElementRef<HTMLInputElement>;
+
   private pollingTimer: ReturnType<typeof setInterval> | null = null;
   private map: L.Map | null = null;
   private markersLayer: L.LayerGroup | null = null;
@@ -35,6 +52,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly reportes = signal<ReportePublico[]>([]);
   readonly cargando = signal(false);
   readonly ultimaActualizacion = signal<Date | null>(null);
+  readonly reporteEnfocado = signal<ReportePublico | null>(null);
 
   readonly filtroCategoria = signal('TODAS');
   readonly filtroEntidad = signal('TODAS');
@@ -45,16 +63,16 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly paginaActual = signal(1);
   readonly tamanioPagina = 5;
 
-  readonly imagenAmpliada = signal<EvidenciaModal | null>(null);
+  readonly modalEvidencia = signal<CarruselEvidencia | null>(null);
 
   readonly mostrarFormulario = signal(false);
-  readonly canalEnvio = signal<'WHATSAPP' | 'WEB'>('WHATSAPP');
   readonly formDescripcion = signal('');
   readonly formUbicacion = signal('');
-  readonly formImagenUrl = signal('');
-  readonly formContacto = signal('51983111222');
+  readonly evidenciasPendientes = signal<EvidenciaPendiente[]>([]);
+  readonly formContacto = signal('');
   readonly enviando = signal(false);
   readonly mensajeEnvio = signal<string | null>(null);
+  readonly errorEnvio = signal<string | null>(null);
 
   readonly reportesFiltrados = computed(() => {
     const q = this.textoBusqueda().trim().toLowerCase();
@@ -89,15 +107,6 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly stats = computed(() => this.geoService.calcularEstadisticas(this.reportes()));
 
-  constructor() {
-    effect(() => {
-      const lista = this.reportesFiltrados();
-      if (this.map && this.markersLayer) {
-        this.renderMarcadores(lista);
-      }
-    });
-  }
-
   ngOnInit(): void {
     this.cargarReportes();
     this.pollingTimer = setInterval(() => this.cargarReportes(true), 8000);
@@ -105,10 +114,10 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.initMapa();
-    this.renderMarcadores(this.reportesFiltrados());
   }
 
   ngOnDestroy(): void {
+    this.liberarTodasLasPreviews();
     if (this.pollingTimer) {
       clearInterval(this.pollingTimer);
     }
@@ -134,37 +143,43 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.markersLayer = L.layerGroup().addTo(this.map);
   }
 
-  private renderMarcadores(lista: ReportePublico[]): void {
-    if (!this.markersLayer) return;
+  async centrarEnReporte(reporte: ReportePublico, index: number): Promise<void> {
+    if (!this.map || !this.markersLayer) return;
+
+    this.reporteEnfocado.set(reporte);
+    const pos = await this.geoService.resolverCoordenadaAsync(reporte, index);
+
     this.markersLayer.clearLayers();
+    const color =
+      reporte.severidad === 'ALTA' ? '#ef4444' : reporte.severidad === 'MEDIA' ? '#f59e0b' : '#38bdf8';
 
-    lista.forEach((r, idx) => {
-      const pos = this.geoService.resolverCoordenada(r, idx);
-      const color =
-        r.severidad === 'ALTA' ? '#ef4444' : r.severidad === 'MEDIA' ? '#f59e0b' : '#38bdf8';
-
-      const marker = L.circleMarker([pos.lat, pos.lng], {
-        radius: 8,
-        color: '#0f172a',
-        weight: 2,
-        fillColor: color,
-        fillOpacity: 0.9
-      });
-
-      marker.bindPopup(
-        `<strong>#${r.id} · ${this.formatearEtiqueta(r.categoria)}</strong><br/>` +
-          `${this.escaparHtml(r.descripcion)}<br/>` +
-          `<small>Entidad: ${this.formatearEtiqueta(r.entidadDestino)} · ${this.formatearEtiqueta(r.estado)}</small>`
-      );
-
-      marker.addTo(this.markersLayer!);
+    const marker = L.circleMarker([pos.lat, pos.lng], {
+      radius: 10,
+      color: '#f8fafc',
+      weight: 2.5,
+      fillColor: color,
+      fillOpacity: 0.95
     });
+
+    marker.bindPopup(
+      `<strong>#${reporte.id} · ${this.formatearEtiqueta(reporte.categoria)}</strong><br/>` +
+        `${this.escaparHtml(reporte.descripcion)}<br/>` +
+        `<small>${this.escaparHtml(reporte.ubicacion || 'Abancay')} · ${this.formatearEtiqueta(reporte.entidadDestino)}</small>`
+    );
+
+    marker.addTo(this.markersLayer);
+    this.map.setView([pos.lat, pos.lng], 17, { animate: true });
+    marker.openPopup();
   }
 
-  centrarEnReporte(reporte: ReportePublico, index: number): void {
-    if (!this.map) return;
-    const pos = this.geoService.resolverCoordenada(reporte, index);
-    this.map.setView([pos.lat, pos.lng], 16, { animate: true });
+  limpiarMapa(): void {
+    this.reporteEnfocado.set(null);
+    if (this.markersLayer) {
+      this.markersLayer.clearLayers();
+    }
+    if (this.map) {
+      this.map.setView([-13.6339, -72.8814], 14, { animate: true });
+    }
   }
 
   cambiarFiltro(fn: () => void): void {
@@ -183,7 +198,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
       this.cargando.set(true);
     }
     this.alertaService.listarPublicos().subscribe({
-      next: (data) => {
+      next: (data: ReportePublico[]) => {
         this.reportes.set(data);
         this.ultimaActualizacion.set(new Date());
         this.cargando.set(false);
@@ -194,67 +209,133 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  enviarReporte(): void {
+  abrirModalReporte(): void {
+    this.errorEnvio.set(null);
+    this.mostrarFormulario.set(true);
+  }
+
+  cerrarModalReporte(): void {
+    if (this.enviando()) return;
+    this.mostrarFormulario.set(false);
+    this.errorEnvio.set(null);
+  }
+
+  abrirImagenAmpliada(urls: string[], indice: number, descripcion: string): void {
+    if (!urls || urls.length === 0) return;
+    const safeIdx = Math.max(0, Math.min(indice, urls.length - 1));
+    this.modalEvidencia.set({ urls, indice: safeIdx, descripcion });
+  }
+
+  imagenAnterior(): void {
+    const actual = this.modalEvidencia();
+    if (!actual || actual.urls.length <= 1) return;
+    const prevIdx = (actual.indice - 1 + actual.urls.length) % actual.urls.length;
+    this.modalEvidencia.set({ ...actual, indice: prevIdx });
+  }
+
+  imagenSiguiente(): void {
+    const actual = this.modalEvidencia();
+    if (!actual || actual.urls.length <= 1) return;
+    const nextIdx = (actual.indice + 1) % actual.urls.length;
+    this.modalEvidencia.set({ ...actual, indice: nextIdx });
+  }
+
+  onArchivoSeleccionado(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = input.files ? Array.from(input.files) : [];
+    if (!files.length) return;
+
+    const nuevas: EvidenciaPendiente[] = files.map((file) => ({
+      file,
+      nombre: file.name,
+      preview: URL.createObjectURL(file)
+    }));
+
+    this.evidenciasPendientes.update((prev) => [...prev, ...nuevas]);
+    input.value = '';
+  }
+
+  quitarImagenEn(index: number): void {
+    this.evidenciasPendientes.update((prev) => {
+      const target = prev[index];
+      if (target) {
+        URL.revokeObjectURL(target.preview);
+      }
+      return prev.filter((_, i) => i !== index);
+    });
+    if (this.fileInputEvidencia?.nativeElement) {
+      this.fileInputEvidencia.nativeElement.value = '';
+    }
+  }
+
+  private liberarTodasLasPreviews(): void {
+    for (const item of this.evidenciasPendientes()) {
+      URL.revokeObjectURL(item.preview);
+    }
+    this.evidenciasPendientes.set([]);
+  }
+
+  async enviarReporte(): Promise<void> {
     const desc = this.formDescripcion().trim();
-    if (!desc) return;
+    if (!desc || this.enviando()) return;
 
     this.enviando.set(true);
     this.mensajeEnvio.set(null);
+    this.errorEnvio.set(null);
 
-    if (this.canalEnvio() === 'WHATSAPP') {
-      this.alertaService
-        .simularWhatsapp(
-          desc,
-          this.formContacto().trim(),
-          this.formUbicacion().trim(),
-          this.formImagenUrl().trim()
-        )
-        .subscribe({
-          next: (res) => {
-            this.enviando.set(false);
-            this.mensajeEnvio.set(
-              `Clasificado -> ${res.categoria} (${res.severidad}) · Entidad: ${res.entidadDestino}`
-            );
-            this.limpiarFormulario();
-            this.paginaActual.set(1);
-            this.cargarReportes();
-          },
-          error: () => {
-            this.enviando.set(false);
-            this.mensajeEnvio.set('Error al procesar el mensaje.');
-          }
-        });
-    } else {
-      this.alertaService
-        .crearReporteWeb({
+    try {
+      const urlsSubidas: string[] = [];
+      for (const item of this.evidenciasPendientes()) {
+        const resImg: { url: string } = await firstValueFrom(
+          this.alertaService.subirEvidencia(item.file)
+        );
+        if (resImg?.url) {
+          urlsSubidas.push(resImg.url);
+        }
+      }
+
+      const imagenUrlFinal = urlsSubidas.length > 0 ? urlsSubidas.join('|') : undefined;
+
+      const res: ReporteDetalle = await firstValueFrom(
+        this.alertaService.crearReporteWeb({
           descripcion: desc,
           ubicacion: this.formUbicacion().trim() || undefined,
-          imagenUrl: this.formImagenUrl().trim() || undefined,
+          imagenUrl: imagenUrlFinal,
           canal: 'WEB',
           origenContacto: this.formContacto().trim() || undefined
         })
-        .subscribe({
-          next: (res) => {
-            this.enviando.set(false);
-            this.mensajeEnvio.set(
-              `Reporte #${res.id} guardado -> ${res.categoria} (${res.severidad}) · Entidad: ${res.entidadDestino}`
-            );
-            this.limpiarFormulario();
-            this.paginaActual.set(1);
-            this.cargarReportes();
-          },
-          error: () => {
-            this.enviando.set(false);
-            this.mensajeEnvio.set('Error al enviar el reporte.');
-          }
-        });
+      );
+
+      this.enviando.set(false);
+      this.mensajeEnvio.set(
+        `Reporte #${res.id} guardado -> ${res.categoria} (${res.severidad}) · Entidad: ${res.entidadDestino}`
+      );
+      this.limpiarFormulario();
+      this.mostrarFormulario.set(false);
+      this.paginaActual.set(1);
+      this.cargarReportes();
+    } catch {
+      this.enviando.set(false);
+      this.errorEnvio.set('No se pudo enviar el reporte o subir alguna evidencia.');
     }
   }
 
   private limpiarFormulario(): void {
     this.formDescripcion.set('');
     this.formUbicacion.set('');
-    this.formImagenUrl.set('');
+    this.liberarTodasLasPreviews();
+    this.formContacto.set('');
+    if (this.fileInputEvidencia?.nativeElement) {
+      this.fileInputEvidencia.nativeElement.value = '';
+    }
+  }
+
+  obtenerImagenes(imagenUrl: string | null): string[] {
+    if (!imagenUrl) return [];
+    return imagenUrl
+      .split('|')
+      .map((u) => u.trim())
+      .filter(Boolean);
   }
 
   formatearEtiqueta(valor: string): string {

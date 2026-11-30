@@ -8,87 +8,32 @@
     </p>
   </div>
   <div class="hero-actions">
-    <button type="button" class="btn-primary" (click)="mostrarFormulario.set(!mostrarFormulario())">
-      {{ mostrarFormulario() ? 'Cerrar formulario' : '+ Simular / Enviar Alerta' }}
-    </button>
-    <button type="button" class="btn-secondary" (click)="cargarReportes()">
-      Actualizar ahora
+    <button type="button" class="btn-primary" (click)="abrirModalReporte()">
+      + Hacer reporte
     </button>
   </div>
 </section>
 
+@if (mensajeEnvio()) {
+  <div class="toast-banner">
+    <span>{{ mensajeEnvio() }}</span>
+    <button type="button" class="link-btn" (click)="mensajeEnvio.set(null)">Ocultar</button>
+  </div>
+}
+
 @if (mostrarFormulario()) {
-  <section class="card form-card">
-    <div class="form-header">
-      <div>
-        <h3>
-          {{
-            canalEnvio() === 'WHATSAPP'
-              ? 'Simulador de Mensaje Entrante (Webhook WhatsApp)'
-              : 'Formulario Ciudadano Web'
-          }}
-        </h3>
-        <span class="canal-hint">
-          {{
-            canalEnvio() === 'WHATSAPP'
-              ? 'Simula el texto libre que envía un vecino desde su celular; la IA extrae sector, categoría y entidad.'
-              : 'Registro estructurado desde la plataforma web con ubicación y evidencia adjunta.'
-          }}
-        </span>
-      </div>
-
-      <div class="canal-switch">
-        <button
-          type="button"
-          [class.active]="canalEnvio() === 'WHATSAPP'"
-          (click)="canalEnvio.set('WHATSAPP'); mensajeEnvio.set(null)"
-        >
-          Simular WhatsApp
-        </button>
-        <button
-          type="button"
-          [class.active]="canalEnvio() === 'WEB'"
-          (click)="canalEnvio.set('WEB'); mensajeEnvio.set(null)"
-        >
-          Formulario Web
-        </button>
-      </div>
-    </div>
-
-    @if (canalEnvio() === 'WHATSAPP') {
-      <div class="wa-box">
-        <div class="wa-topbar">
-          <span class="wa-dot"></span>
-          <strong>Bot Alerta Abancay · WhatsApp Webhook</strong>
-          <div class="wa-phone">
-            <label>Celular emisor:</label>
-            <input
-              type="text"
-              [ngModel]="formContacto()"
-              (ngModelChange)="formContacto.set($event)"
-              placeholder="51983111222"
-            />
-          </div>
+  <div class="modal-backdrop" (click)="cerrarModalReporte()">
+    <section class="card modal-form-card" (click)="$event.stopPropagation()">
+      <div class="form-header">
+        <div>
+          <h3>Nuevo reporte ciudadano</h3>
+          <span class="canal-hint">
+            Completa los datos de la incidencia y adjunta una o más fotos desde tu dispositivo.
+          </span>
         </div>
-
-        <div class="wa-chat-area">
-          <div class="wa-bubble-bot">
-            Hola vecino. Describe brevemente qué ocurre y en qué zona de Abancay te encuentras.
-          </div>
-
-          <div class="wa-bubble-user">
-            <textarea
-              rows="3"
-              [ngModel]="formDescripcion()"
-              (ngModelChange)="formDescripcion.set($event)"
-              placeholder="Ej. Poste de luz con cables caídos frente al colegio en Condebamba..."
-            ></textarea>
-          </div>
-        </div>
+        <button type="button" class="btn-secondary" (click)="cerrarModalReporte()">Cerrar</button>
       </div>
-    }
 
-    @if (canalEnvio() === 'WEB') {
       <div class="form-grid">
         <div class="field full">
           <label>Detalle de la incidencia *</label>
@@ -106,7 +51,7 @@
             type="text"
             [ngModel]="formUbicacion()"
             (ngModelChange)="formUbicacion.set($event)"
-            placeholder="Ej: Av. Díaz Bárcenas cdra. 4, Tamburco, Patibamba..."
+            placeholder="Ej: Av. Díaz Bárcenas 500, Av. Perú 312..."
           />
         </div>
 
@@ -121,38 +66,47 @@
         </div>
 
         <div class="field full">
-          <label>URL de fotografía de evidencia (opcional)</label>
+          <label>Fotografías de evidencia (puedes elegir varias)</label>
           <input
-            type="text"
-            [ngModel]="formImagenUrl()"
-            (ngModelChange)="formImagenUrl.set($event)"
-            placeholder="https://..."
+            #fileInputEvidencia
+            type="file"
+            accept="image/*"
+            multiple
+            (change)="onArchivoSeleccionado($event)"
           />
+
+          @if (evidenciasPendientes().length > 0) {
+            <div class="preview-gallery">
+              @for (ev of evidenciasPendientes(); track ev.preview; let idx = $index) {
+                <div class="preview-item">
+                  <img [src]="ev.preview" [alt]="ev.nombre" />
+                  <small class="preview-name">{{ ev.nombre }}</small>
+                  <button type="button" class="btn-secondary preview-remove" (click)="quitarImagenEn(idx)">
+                    Quitar
+                  </button>
+                </div>
+              }
+            </div>
+          }
         </div>
       </div>
-    }
 
-    <div class="form-footer">
-      <button
-        type="button"
-        [class]="canalEnvio() === 'WHATSAPP' ? 'btn-ok' : 'btn-primary'"
-        [disabled]="enviando() || !formDescripcion().trim()"
-        (click)="enviarReporte()"
-      >
-        {{
-          enviando()
-            ? 'Clasificando con IA...'
-            : canalEnvio() === 'WHATSAPP'
-              ? 'Enviar mensaje por WhatsApp'
-              : 'Registrar reporte Web'
-        }}
-      </button>
-
-      @if (mensajeEnvio()) {
-        <span class="toast-ok">{{ mensajeEnvio() }}</span>
+      @if (errorEnvio()) {
+        <div class="error-inline">{{ errorEnvio() }}</div>
       }
-    </div>
-  </section>
+
+      <div class="form-footer">
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="enviando() || !formDescripcion().trim()"
+          (click)="enviarReporte()"
+        >
+          {{ enviando() ? 'Enviando y clasificando...' : 'Enviar reporte' }}
+        </button>
+      </div>
+    </section>
+  </div>
 }
 
 <section class="kpi-grid">
@@ -235,6 +189,7 @@
     >
       <option value="TODOS">Todos</option>
       <option value="PENDIENTE">Pendiente</option>
+      <option value="DERIVADO">Derivado</option>
       <option value="EN_REVISION">En revisión</option>
       <option value="RESUELTO">Resuelto</option>
     </select>
@@ -247,9 +202,18 @@
       <div class="map-header">
         <div>
           <h3>Mapa de incidencias · Abancay</h3>
-          <span class="subtext">Haz clic en un marcador o en "Ver en mapa" dentro de cada reporte</span>
+          <span class="subtext">
+            {{
+              reporteEnfocado()
+                ? 'Mostrando reporte #' + reporteEnfocado()!.id + ' · ' + (reporteEnfocado()!.ubicacion || 'Abancay')
+                : 'Haz clic en "Ver en mapa" dentro de un reporte para ubicarlo'
+            }}
+          </span>
         </div>
         <div class="legend">
+          @if (reporteEnfocado()) {
+            <button type="button" class="link-btn" (click)="limpiarMapa()">Limpiar punto</button>
+          }
           <span><i class="dot alta"></i>Alta</span>
           <span><i class="dot media"></i>Media</span>
           <span><i class="dot baja"></i>Baja</span>
@@ -270,16 +234,20 @@
 
     <section class="feed-grid">
       @for (item of reportesPaginados(); track item.id; let i = $index) {
+        @let imgs = obtenerImagenes(item.imagenUrl);
         <article class="report-card">
           <div class="report-body">
             <div class="evidence-box">
-              @if (item.imagenUrl) {
+              @if (imgs.length > 0) {
                 <img
-                  [src]="item.imagenUrl"
+                  [src]="imgs[0]"
                   alt="Evidencia de incidencia"
                   class="evidence-img"
-                  (click)="imagenAmpliada.set({ url: item.imagenUrl!, descripcion: item.descripcion })"
+                  (click)="abrirImagenAmpliada(imgs, 0, item.descripcion)"
                 />
+                @if (imgs.length > 1) {
+                  <span class="multi-badge">+{{ imgs.length - 1 }}</span>
+                }
               } @else {
                 <div class="evidence-placeholder" [attr.data-cat]="item.categoria">
                   <span class="ev-code">{{ item.categoria }}</span>
@@ -303,6 +271,19 @@
 
               <p class="report-desc">{{ item.descripcion }}</p>
 
+              @if (imgs.length > 1) {
+                <div class="thumbs-strip">
+                  @for (u of imgs; track u; let imgIdx = $index) {
+                    <img
+                      [src]="u"
+                      alt="Miniatura de evidencia"
+                      class="thumb-mini"
+                      (click)="abrirImagenAmpliada(imgs, imgIdx, item.descripcion)"
+                    />
+                  }
+                </div>
+              }
+
               <div class="timeline-strip">
                 <span class="step done">1. Recibido</span>
                 <span class="step done">2. Derivado</span>
@@ -310,6 +291,12 @@
                   3. {{ item.estado === 'RESUELTO' ? 'Resuelto' : 'En atención' }}
                 </span>
               </div>
+
+              @if (item.notaAtencion) {
+                <div class="public-note">
+                  <strong>Atención de entidad:</strong> {{ item.notaAtencion }}
+                </div>
+              }
 
               <div class="report-meta">
                 <span>{{ item.ubicacion || 'Abancay' }}</span>
@@ -393,12 +380,43 @@
   </aside>
 </div>
 
-@if (imagenAmpliada()) {
-  <div class="modal-backdrop" (click)="imagenAmpliada.set(null)">
+@if (modalEvidencia(); as ev) {
+  <div class="modal-backdrop" (click)="modalEvidencia.set(null)">
     <div class="modal-card" (click)="$event.stopPropagation()">
-      <img [src]="imagenAmpliada()!.url" alt="Evidencia ampliada" />
-      <p>{{ imagenAmpliada()!.descripcion }}</p>
-      <button type="button" class="btn-secondary" (click)="imagenAmpliada.set(null)">Cerrar</button>
+      <div class="carousel-stage">
+        @if (ev.urls.length > 1) {
+          <button
+            type="button"
+            class="carousel-arrow left"
+            aria-label="Imagen anterior"
+            (click)="imagenAnterior()"
+          >
+            &#8249;
+          </button>
+        }
+
+        <img [src]="ev.urls[ev.indice]" alt="Evidencia ampliada" />
+
+        @if (ev.urls.length > 1) {
+          <button
+            type="button"
+            class="carousel-arrow right"
+            aria-label="Siguiente imagen"
+            (click)="imagenSiguiente()"
+          >
+            &#8250;
+          </button>
+        }
+      </div>
+
+      @if (ev.urls.length > 1) {
+        <div class="carousel-counter">
+          Imagen {{ ev.indice + 1 }} de {{ ev.urls.length }}
+        </div>
+      }
+
+      <p>{{ ev.descripcion }}</p>
+      <button type="button" class="btn-secondary" (click)="modalEvidencia.set(null)">Cerrar</button>
     </div>
   </div>
 }

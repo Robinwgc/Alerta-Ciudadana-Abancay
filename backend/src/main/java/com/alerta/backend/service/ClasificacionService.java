@@ -78,6 +78,12 @@ public class ClasificacionService {
                     + "- CATEGORIA: SEGURIDAD, LIMPIEZA, VIALIDAD, SERVICIOS, OTRO\n"
                     + "- SEVERIDAD: ALTA, MEDIA, BAJA\n"
                     + "- ENTIDAD_DESTINO: SERENAZGO, PNP, LIMPIEZA_PUBLICA, MUNICIPALIDAD, SERVICIOS_PUBLICOS\n"
+                    + "  * Usa SERENAZGO para alteracion del orden publico, peleas/rinas callejeras, disturbios, bulla/ebrios,\n"
+                    + "    rondas/apoyo preventivo, acoso o zonas oscuras/inseguridad preventiva.\n"
+                    + "  * Usa PNP para delitos graves o flagrantes (robo, asalto, armas, violencia grave, accidentes graves).\n"
+                    + "  * Usa LIMPIEZA_PUBLICA para basura, residuos, desmonte, botaderos o malos olores.\n"
+                    + "  * Usa SERVICIOS_PUBLICOS para agua, desague, fuga, luz, postes o apagones.\n"
+                    + "  * Usa MUNICIPALIDAD para baches, pistas, veredas, semaforos, comercio informal o gestion municipal.\n"
                     + "- UBICACION_DETECTADA: zona, calle, referencia o coordenadas normalizadas de Abancay, o \"NO_ESPECIFICADA\"\n"
                     + "- AJUSTE_SCORE: entero entre -15 y +15.\n"
                     + "  * Usa valores positivos (+5 a +15) si la foto muestra claramente la incidencia descrita o si la ubicacion en Abancay es precisa.\n"
@@ -147,7 +153,6 @@ public class ClasificacionService {
             } catch (HttpStatusCodeException e) {
                 int status = e.getStatusCode().value();
                 if (status == 429) {
-                    // Sin cuota disponible: no perder tiempo reintentando
                     throw e;
                 }
                 if (status == 503) {
@@ -187,13 +192,16 @@ public class ClasificacionService {
         if (imagenUrl == null || imagenUrl.isBlank()) {
             return null;
         }
-        String trimmed = imagenUrl.trim();
+        String primeraUrl = imagenUrl.split("\\|")[0].trim();
+        if (primeraUrl.isBlank()) {
+            return null;
+        }
 
-        if (trimmed.startsWith("data:image/") && trimmed.contains(";base64,")) {
+        if (primeraUrl.startsWith("data:image/") && primeraUrl.contains(";base64,")) {
             try {
-                int commaIdx = trimmed.indexOf(";base64,");
-                String mimeType = trimmed.substring(5, commaIdx);
-                String base64Part = trimmed.substring(commaIdx + 8).trim();
+                int commaIdx = primeraUrl.indexOf(";base64,");
+                String mimeType = primeraUrl.substring(5, commaIdx);
+                String base64Part = primeraUrl.substring(commaIdx + 8).trim();
                 byte[] decoded = Base64.getDecoder().decode(base64Part);
                 if (decoded.length == 0 || decoded.length > MAX_IMAGE_BYTES) {
                     return null;
@@ -204,12 +212,12 @@ public class ClasificacionService {
             }
         }
 
-        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+        if (!primeraUrl.startsWith("http://") && !primeraUrl.startsWith("https://")) {
             return null;
         }
 
         try {
-            URI uri = URI.create(trimmed);
+            URI uri = URI.create(primeraUrl);
             HttpHeaders reqHeaders = new HttpHeaders();
             reqHeaders.set("User-Agent", USER_AGENT);
             reqHeaders.set("Accept", "image/*,*/*;q=0.8");
@@ -236,7 +244,7 @@ public class ClasificacionService {
             String base64 = Base64.getEncoder().encodeToString(bytes);
             return new ImagenAdjunta(mimeType, base64);
         } catch (Exception e) {
-            System.out.println("No se pudo descargar imagen (" + trimmed + "): " + e.getMessage());
+            System.out.println("No se pudo descargar imagen (" + primeraUrl + "): " + e.getMessage());
             return null;
         }
     }
@@ -249,10 +257,14 @@ public class ClasificacionService {
         String severidad = "MEDIA";
         String entidad = "MUNICIPALIDAD";
 
-        if (contieneAlguno(texto, "robo", "asalto", "arma", "pelea", "riña", "violencia", "amenaza", "emergencia")) {
+        if (contieneAlguno(texto, "robo", "asalto", "arma", "secuestro", "balacera", "emergencia")) {
             categoria = "SEGURIDAD";
             severidad = "ALTA";
-            entidad = contieneAlguno(texto, "arma", "asalto", "robo") ? "PNP" : "SERENAZGO";
+            entidad = "PNP";
+        } else if (contieneAlguno(texto, "serenazgo", "pelea", "riña", "disturbio", "ebrio", "borracho", "bulla", "escandalo", "escándalo", "acoso", "ronda", "patrulla", "sospechoso", "pandilla", "violencia")) {
+            categoria = "SEGURIDAD";
+            severidad = contieneAlguno(texto, "pelea", "riña", "disturbio", "violencia", "acoso") ? "ALTA" : "MEDIA";
+            entidad = "SERENAZGO";
         } else if (contieneAlguno(texto, "basura", "residuos", "desmonte", "reciclaje", "botadero", "olor")) {
             categoria = "LIMPIEZA";
             severidad = "MEDIA";

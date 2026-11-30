@@ -19,22 +19,14 @@ export class AlertaService {
     return this.http.get<ReportePublico[]>(`${this.apiUrl}/reportes/publicos`);
   }
 
-  crearReporteWeb(payload: ReporteRequest): Observable<ReporteDetalle> {
-    return this.http.post<ReporteDetalle>(`${this.apiUrl}/reportes`, payload);
+  subirEvidencia(archivo: File): Observable<{ url: string }> {
+    const formData = new FormData();
+    formData.append('archivo', archivo);
+    return this.http.post<{ url: string }>(`${this.apiUrl}/reportes/evidencia`, formData);
   }
 
-  simularWhatsapp(
-    mensaje: string,
-    telefono: string,
-    ubicacion?: string,
-    imagenUrl?: string
-  ): Observable<any> {
-    return this.http.post(`${this.apiUrl}/webhook/whatsapp`, {
-      mensaje,
-      telefono,
-      ubicacion: ubicacion || null,
-      imagenUrl: imagenUrl || null
-    });
+  crearReporteWeb(payload: ReporteRequest): Observable<ReporteDetalle> {
+    return this.http.post<ReporteDetalle>(`${this.apiUrl}/reportes`, payload);
   }
 
   login(email: string, password: string): Observable<LoginResponse> {

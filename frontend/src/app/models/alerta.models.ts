@@ -9,6 +9,7 @@ export interface ReportePublico {
   canal: string;
   scoreVeracidad: number;
   estado: string;
+  notaAtencion?: string | null;
   creadoEn: string;
 }
 

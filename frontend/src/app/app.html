@@ -1,36 +1,41 @@
 <div class="app-shell">
-  <header class="topbar">
-    <div class="brand">
-      <span class="pulse-dot"></span>
-      <div>
-        <h1>Alerta Ciudadana Abancay</h1>
-        <p>Enrutamiento inteligente en tiempo real · Apurímac</p>
+  @if (!(vistaActiva() === 'OPERATIVO' && sesionActual())) {
+    <header class="topbar">
+      <div class="brand">
+        <span class="pulse-dot"></span>
+        <div>
+          <h1>Alerta Ciudadana Abancay</h1>
+          <p>Enrutamiento inteligente en tiempo real · Apurímac</p>
+        </div>
       </div>
-    </div>
 
-    <nav class="nav-tabs">
-      <button
-        type="button"
-        [class.active]="vistaActiva() === 'PUBLICO'"
-        (click)="vistaActiva.set('PUBLICO')"
-      >
-        Radar Ciudadano (En vivo)
-      </button>
-      <button
-        type="button"
-        [class.active]="vistaActiva() === 'OPERATIVO'"
-        (click)="vistaActiva.set('OPERATIVO')"
-      >
-        {{ sesionActual() ? 'Panel: ' + formatearEntidad(sesionActual()!.entidadAsignada) : 'Acceso Entidades' }}
-      </button>
-    </nav>
-  </header>
+      <nav class="nav-tabs">
+        <button
+          type="button"
+          [class.active]="vistaActiva() === 'PUBLICO'"
+          (click)="vistaActiva.set('PUBLICO')"
+        >
+          Radar Ciudadano (En vivo)
+        </button>
+        <button
+          type="button"
+          [class.active]="vistaActiva() === 'OPERATIVO'"
+          (click)="vistaActiva.set('OPERATIVO')"
+        >
+          {{ sesionActual() ? 'Panel: ' + formatearEntidad(sesionActual()!.entidadAsignada) : 'Acceso Entidades' }}
+        </button>
+      </nav>
+    </header>
+  }
 
-  <main class="container">
+  <main [class.container]="!(vistaActiva() === 'OPERATIVO' && sesionActual())">
     @if (vistaActiva() === 'PUBLICO') {
       <app-radar-publico />
     } @else {
-      <app-panel-operativo (sesionCambiada)="sesionActual.set($event)" />
+      <app-panel-operativo
+        (sesionCambiada)="sesionActual.set($event)"
+        (irRadarPublico)="vistaActiva.set('PUBLICO')"
+      />
     }
   </main>
 </div>

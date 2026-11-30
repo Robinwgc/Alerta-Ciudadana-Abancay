@@ -5,8 +5,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "app")
 public class AppProperties {
 
+    private String publicBaseUrl = "http://localhost:8080";
     private Gemini gemini = new Gemini();
     private Whatsapp whatsapp = new Whatsapp();
+
+    public String getPublicBaseUrl() {
+        return publicBaseUrl;
+    }
+
+    public void setPublicBaseUrl(String publicBaseUrl) {
+        this.publicBaseUrl = publicBaseUrl;
+    }
 
     public Gemini getGemini() {
         return gemini;
