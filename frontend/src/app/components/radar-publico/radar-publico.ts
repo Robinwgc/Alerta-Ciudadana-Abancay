@@ -68,6 +68,8 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly mostrarFormulario = signal(false);
   readonly formDescripcion = signal('');
   readonly formUbicacion = signal('');
+  readonly obteniendoUbicacion = signal(false);
+  readonly estadoUbicacion = signal<string | null>(null);
   readonly evidenciasPendientes = signal<EvidenciaPendiente[]>([]);
   readonly formContacto = signal('');
   readonly enviando = signal(false);
@@ -211,6 +213,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   abrirModalReporte(): void {
     this.errorEnvio.set(null);
+    this.estadoUbicacion.set(null);
     this.mostrarFormulario.set(true);
   }
 
@@ -218,6 +221,49 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.enviando()) return;
     this.mostrarFormulario.set(false);
     this.errorEnvio.set(null);
+  }
+
+  usarUbicacionActual(): void {
+    if (this.obteniendoUbicacion() || this.enviando()) return;
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.estadoUbicacion.set('Tu navegador no soporta geolocalización.');
+      return;
+    }
+
+    this.obteniendoUbicacion.set(true);
+    this.estadoUbicacion.set('Activando y obteniendo ubicación actual...');
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const coordsTexto = `${lat}, ${lng}`;
+        const actual = this.formUbicacion().trim();
+
+        if (!actual || /^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?/.test(actual)) {
+          this.formUbicacion.set(coordsTexto);
+        } else {
+          this.formUbicacion.set(`${actual} (${coordsTexto})`);
+        }
+
+        this.obteniendoUbicacion.set(false);
+        this.estadoUbicacion.set('Ubicación actual activada y registrada.');
+      },
+      (err) => {
+        this.obteniendoUbicacion.set(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          this.estadoUbicacion.set('Permiso de ubicación denegado. Puedes escribir la ubicación manualmente.');
+        } else {
+          this.estadoUbicacion.set('No se pudo obtener la ubicación actual. Intenta de nuevo o escribe una referencia.');
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      }
+    );
   }
 
   abrirImagenAmpliada(urls: string[], indice: number, descripcion: string): void {
@@ -323,6 +369,8 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   private limpiarFormulario(): void {
     this.formDescripcion.set('');
     this.formUbicacion.set('');
+    this.obteniendoUbicacion.set(false);
+    this.estadoUbicacion.set(null);
     this.liberarTodasLasPreviews();
     this.formContacto.set('');
     if (this.fileInputEvidencia?.nativeElement) {

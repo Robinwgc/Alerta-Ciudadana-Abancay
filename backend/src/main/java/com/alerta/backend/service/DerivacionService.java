@@ -9,8 +9,6 @@ import java.util.Map;
 @Service
 public class DerivacionService {
 
-    private static final int MAX_NOTA_LENGTH = 500;
-
     private static final Map<String, String> CANALES_ENTIDAD = Map.of(
             "PNP", "CENTRAL_EMERGENCIAS_105_ABANCAY",
             "SERENAZGO", "CENTRAL_MONITOREO_SERENAZGO_ABANCAY",
@@ -34,25 +32,10 @@ public class DerivacionService {
 
         reporte.setEstado("DERIVADO");
 
-        String traza = "[Derivado a " + entidad + " | Canal: " + canalDestino
+        System.out.println(">>> DESPACHO AUTOMATICO: [Derivado a " + entidad
+                + " | Canal: " + canalDestino
                 + " | Prioridad: " + prioridad
                 + " | Ticket: " + codigoDerivacion
-                + " | " + Instant.now() + "]";
-
-        String notaActual = reporte.getNotaAtencion();
-        String notaFinal;
-        if (notaActual == null || notaActual.isBlank()) {
-            notaFinal = traza;
-        } else {
-            notaFinal = notaActual.trim() + " | " + traza;
-        }
-
-        if (notaFinal.length() > MAX_NOTA_LENGTH) {
-            notaFinal = notaFinal.substring(0, MAX_NOTA_LENGTH);
-        }
-
-        reporte.setNotaAtencion(notaFinal);
-
-        System.out.println(">>> DESPACHO AUTOMATICO: " + traza + " (Reporte ID: " + reporte.getId() + ")");
+                + " | " + Instant.now() + "] (Reporte ID: " + reporte.getId() + ")");
     }
 }

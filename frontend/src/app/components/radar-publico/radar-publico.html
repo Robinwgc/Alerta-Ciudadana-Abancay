@@ -46,13 +46,26 @@
         </div>
 
         <div class="field">
-          <label>Sector o dirección exacta en Abancay *</label>
+          <div class="label-row">
+            <label>Ubicación o sector en Abancay *</label>
+            <button
+              type="button"
+              class="btn-gps"
+              [disabled]="obteniendoUbicacion() || enviando()"
+              (click)="usarUbicacionActual()"
+            >
+              {{ obteniendoUbicacion() ? 'Activando ubicación...' : '📍 Usar ubicación actual' }}
+            </button>
+          </div>
           <input
             type="text"
             [ngModel]="formUbicacion()"
             (ngModelChange)="formUbicacion.set($event)"
-            placeholder="Ej: Av. Díaz Bárcenas 500, Av. Perú 312..."
+            placeholder="Usa tu ubicación actual o escribe calle/sector (ej. Av. Díaz Bárcenas)"
           />
+          @if (estadoUbicacion()) {
+            <small class="gps-status">{{ estadoUbicacion() }}</small>
+          }
         </div>
 
         <div class="field">

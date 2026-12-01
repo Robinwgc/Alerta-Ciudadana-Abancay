@@ -1,14 +1,14 @@
 @if (!sesion()) {
   <section class="login-wrapper">
     <div class="card login-card">
-      <span class="login-kicker">CONSOLA MUNICIPAL Y DE ENTIDADES</span>
-      <h2>Acceso Institucional y Operadores</h2>
+      <span class="login-kicker">ADMINISTRACIÓN CENTRAL DEL SISTEMA</span>
+      <h2>Acceso Super Admin</h2>
       <p class="muted">
-        Ingresa con las credenciales de tu entidad o usa un acceso rápido de demostración.
+        Ingresa con tus credenciales de administración para supervisar reportes y auditar el sistema.
       </p>
 
       <div class="field">
-        <label>Correo institucional</label>
+        <label>Correo administrador</label>
         <input
           type="email"
           [ngModel]="loginEmail()"
@@ -37,37 +37,16 @@
       >
         {{ cargandoLogin() ? 'Verificando...' : 'Iniciar sesión' }}
       </button>
-
-      <div class="demo-accounts">
-        <span class="demo-title">Accesos rápidos Demo (1 clic):</span>
-        <div class="demo-buttons">
-          <button type="button" (click)="usarCuentaDemo('admin@alertaabancay.pe', 'Admin2026!')">
-            Super Admin (Todas)
-          </button>
-          <button type="button" (click)="usarCuentaDemo('pnp@alertaabancay.pe', 'Pnp2026!')">
-            PNP Abancay
-          </button>
-          <button type="button" (click)="usarCuentaDemo('serenazgo@alertaabancay.pe', 'Serenazgo2026!')">
-            Serenazgo
-          </button>
-          <button type="button" (click)="usarCuentaDemo('limpieza@alertaabancay.pe', 'Limpieza2026!')">
-            Limpieza Pública
-          </button>
-          <button type="button" (click)="usarCuentaDemo('municipalidad@alertaabancay.pe', 'Muni2026!')">
-            Municipalidad
-          </button>
-        </div>
-      </div>
     </div>
   </section>
 } @else {
   <div class="admin-console">
     <aside class="sidebar">
       <div class="sidebar-brand">
-        <span class="sidebar-badge">{{ sesion()!.rol === 'SUPER_ADMIN' ? 'ADMIN CENTRAL' : 'OPERADOR' }}</span>
+        <span class="sidebar-badge">{{ sesion()!.rol === 'SUPER_ADMIN' ? 'SUPER ADMIN' : 'ADMIN' }}</span>
         <h2>Alerta Abancay</h2>
         <p>{{ sesion()!.nombre }}</p>
-        <small>{{ formatearEtiqueta(sesion()!.entidadAsignada) }}</small>
+        <small>Monitoreo y orientación ciudadana</small>
       </div>
 
       <nav class="sidebar-nav">
@@ -127,12 +106,12 @@
           <span class="console-sub">
             {{
               seccionActiva() === 'BANDEJA'
-                ? 'Gestión y despacho en tiempo real'
+                ? 'Seguimiento y auditoría de reportes ciudadanos'
                 : seccionActiva() === 'CONTROL_ADMIN'
-                  ? 'Supervisión global, auditoría de veracidad y carga por entidad'
+                  ? 'Supervisión global, auditoría de veracidad y clasificación por entidad'
                   : seccionActiva() === 'RESUMEN'
-                    ? 'Indicadores operativos y distribución'
-                    : 'Geolocalización de incidencias activas'
+                    ? 'Indicadores y distribución por entidad y canal'
+                    : 'Geolocalización de incidencias en Abancay'
             }}
           </span>
           <h3>
@@ -142,8 +121,8 @@
                 : seccionActiva() === 'CONTROL_ADMIN'
                   ? 'Control Central · Super Admin'
                   : seccionActiva() === 'RESUMEN'
-                    ? 'Resumen Operativo'
-                    : 'Mapa Operativo · Abancay'
+                    ? 'Resumen del Sistema'
+                    : 'Mapa de Incidencias · Abancay'
             }}
           </h3>
         </div>
@@ -200,7 +179,7 @@
         <section class="card">
           <div class="admin-section-head">
             <div>
-              <h4>Carga operativa por entidad</h4>
+              <h4>Clasificación de reportes por entidad competente</h4>
               <span class="muted">Haz clic en una entidad para filtrar directamente su bandeja</span>
             </div>
             <button
@@ -381,7 +360,7 @@
                   @for (u of imgs; track u; let imgIdx = $index) {
                     <img
                       [src]="u"
-                      alt="Evidencia operativa"
+                      alt="Evidencia del reporte"
                       (click)="abrirEvidenciaOperativa(imgs, imgIdx, rep.descripcion)"
                     />
                   }
@@ -390,7 +369,7 @@
 
               @if (rep.notaAtencion) {
                 <div class="nota-guardada">
-                  <strong>Comentario de atención:</strong> {{ rep.notaAtencion }}
+                  <strong>Comentario de seguimiento:</strong> {{ rep.notaAtencion }}
                 </div>
               }
 
@@ -412,11 +391,11 @@
                     class="btn-primary"
                     (click)="abrirModalAtencion(rep)"
                   >
-                    Atender reporte
+                    Gestionar reporte
                   </button>
 
                   <span class="ops-hint">
-                    Asignado a <strong>{{ formatearEtiqueta(rep.entidadDestino) }}</strong> · Registra estado y comentario en el modal
+                    Orientado a <strong>{{ formatearEtiqueta(rep.entidadDestino) }}</strong> · Actualiza estado o comentario de auditoría
                   </span>
                 </div>
               }
@@ -461,7 +440,7 @@
     <div class="card modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-head">
         <div>
-          <span class="login-kicker">ATENCIÓN DE INCIDENCIA #{{ m.reporte.id }}</span>
+          <span class="login-kicker">SEGUIMIENTO DE INCIDENCIA #{{ m.reporte.id }}</span>
           <h4>{{ formatearEtiqueta(m.reporte.categoria) }} · {{ formatearEtiqueta(m.reporte.entidadDestino) }}</h4>
         </div>
         <button type="button" class="btn-secondary" (click)="cerrarModalAtencion()">Cerrar</button>
@@ -470,7 +449,7 @@
       <p class="modal-desc">{{ m.reporte.descripcion }}</p>
 
       <div class="field">
-        <label>Estado operativo a asignar</label>
+        <label>Estado a asignar</label>
         <select
           [ngModel]="m.estadoDestino"
           (ngModelChange)="actualizarEstadoModal($event)"
@@ -484,12 +463,12 @@
       </div>
 
       <div class="field">
-        <label>Comentario o nota de atención</label>
+        <label>Comentario o nota de seguimiento</label>
         <textarea
           rows="3"
           [ngModel]="m.nota"
           (ngModelChange)="actualizarNotaModal($event)"
-          placeholder="Describe la acción realizada, unidad enviada o motivo del estado..."
+          placeholder="Registra una observación, verificación o motivo del estado..."
         ></textarea>
       </div>
 
@@ -501,7 +480,7 @@
           [disabled]="guardandoAtencion()"
           (click)="confirmarAtencion()"
         >
-          {{ guardandoAtencion() ? 'Guardando...' : 'Guardar atención' }}
+          {{ guardandoAtencion() ? 'Guardando...' : 'Guardar cambios' }}
         </button>
       </div>
     </div>

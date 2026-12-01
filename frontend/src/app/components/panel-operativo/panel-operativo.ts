@@ -227,9 +227,9 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
     }
   }
 
-  usarCuentaDemo(email: string, password: string): void {
-    this.loginEmail.set(email);
-    this.loginPassword.set(password);
+  ingresarSuperAdmin(): void {
+    this.loginEmail.set('admin@alertaabancay.pe');
+    this.loginPassword.set('Admin2026!');
     this.iniciarSesion();
   }
 

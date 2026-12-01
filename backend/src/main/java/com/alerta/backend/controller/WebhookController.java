@@ -4,12 +4,14 @@ import com.alerta.backend.dto.ReporteDetalleResponse;
 import com.alerta.backend.dto.ReporteRequest;
 import com.alerta.backend.service.ReporteService;
 import com.alerta.backend.service.WhatsAppMediaService;
+import com.alerta.backend.service.WhatsAppNotificacionService;
 import com.alerta.backend.service.WhatsAppPayloadMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
@@ -20,17 +22,20 @@ public class WebhookController {
     private final ReporteService reporteService;
     private final WhatsAppMediaService whatsAppMediaService;
     private final WhatsAppPayloadMapper payloadMapper;
+    private final WhatsAppNotificacionService whatsAppNotificacionService;
     private final String verifyToken;
 
     public WebhookController(
             ReporteService reporteService,
             WhatsAppMediaService whatsAppMediaService,
             WhatsAppPayloadMapper payloadMapper,
+            WhatsAppNotificacionService whatsAppNotificacionService,
             @Value("${app.whatsapp.verify-token:${WHATSAPP_VERIFY_TOKEN:alerta_abancay_2026}}") String verifyToken
     ) {
         this.reporteService = reporteService;
         this.whatsAppMediaService = whatsAppMediaService;
         this.payloadMapper = payloadMapper;
+        this.whatsAppNotificacionService = whatsAppNotificacionService;
         this.verifyToken = verifyToken == null ? "" : verifyToken.trim();
     }
 
@@ -75,18 +80,24 @@ public class WebhookController {
             );
 
             ReporteDetalleResponse creado = reporteService.crearReporte(request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                    "status", "RECIBIDO",
-                    "reporteId", creado.id(),
-                    "categoria", creado.categoria(),
-                    "severidad", creado.severidad(),
-                    "entidadDestino", creado.entidadDestino(),
-                    "ubicacion", creado.ubicacion() == null ? "" : creado.ubicacion(),
-                    "imagenUrl", creado.imagenUrl() == null ? "" : creado.imagenUrl(),
-                    "scoreVeracidad", creado.scoreVeracidad(),
-                    "estado", creado.estado(),
-                    "notaAtencion", creado.notaAtencion() == null ? "" : creado.notaAtencion()
-            ));
+            String mensajeOrientacion = reporteService.buscarEntidadReporte(creado.id())
+                    .map(whatsAppNotificacionService::construirMensajeOrientacion)
+                    .orElse("");
+
+            Map<String, Object> respuesta = new LinkedHashMap<>();
+            respuesta.put("status", "RECIBIDO");
+            respuesta.put("reporteId", creado.id());
+            respuesta.put("categoria", creado.categoria());
+            respuesta.put("severidad", creado.severidad());
+            respuesta.put("entidadDestino", creado.entidadDestino());
+            respuesta.put("ubicacion", creado.ubicacion() == null ? "" : creado.ubicacion());
+            respuesta.put("imagenUrl", creado.imagenUrl() == null ? "" : creado.imagenUrl());
+            respuesta.put("scoreVeracidad", creado.scoreVeracidad());
+            respuesta.put("estado", creado.estado());
+            respuesta.put("notaAtencion", creado.notaAtencion() == null ? "" : creado.notaAtencion());
+            respuesta.put("mensajeOrientacion", mensajeOrientacion);
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
         }

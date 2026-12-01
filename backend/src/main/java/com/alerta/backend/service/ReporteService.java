@@ -22,6 +22,7 @@ public class ReporteService {
     private final ReporteRepository reporteRepository;
     private final ClasificacionService clasificacionService;
     private final DerivacionService derivacionService;
+    private final WhatsAppNotificacionService whatsAppNotificacionService;
     private final ReporteService self;
     private final Object whatsappLock = new Object();
 
@@ -29,11 +30,13 @@ public class ReporteService {
             ReporteRepository reporteRepository,
             ClasificacionService clasificacionService,
             DerivacionService derivacionService,
+            WhatsAppNotificacionService whatsAppNotificacionService,
             @Lazy ReporteService self
     ) {
         this.reporteRepository = reporteRepository;
         this.clasificacionService = clasificacionService;
         this.derivacionService = derivacionService;
+        this.whatsAppNotificacionService = whatsAppNotificacionService;
         this.self = self;
     }
 
@@ -48,13 +51,22 @@ public class ReporteService {
 
         String contacto = normalizarContacto(request.origenContacto());
 
+        ReporteDetalleResponse respuesta;
         if ("WHATSAPP".equals(canalNormalizado)) {
             synchronized (whatsappLock) {
-                return self.procesarCreacionReporte(request, canalNormalizado, contacto);
+                respuesta = self.procesarCreacionReporte(request, canalNormalizado, contacto);
             }
+            reporteRepository.findById(respuesta.id())
+                    .ifPresent(rep -> whatsAppNotificacionService.enviarRespuestaWhatsApp(contacto, rep));
+            return respuesta;
         }
 
         return self.procesarCreacionReporte(request, canalNormalizado, contacto);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Reporte> buscarEntidadReporte(Long id) {
+        return reporteRepository.findById(id);
     }
 
     @Transactional

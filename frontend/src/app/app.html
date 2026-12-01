@@ -22,7 +22,7 @@
           [class.active]="vistaActiva() === 'OPERATIVO'"
           (click)="vistaActiva.set('OPERATIVO')"
         >
-          {{ sesionActual() ? 'Panel: ' + formatearEntidad(sesionActual()!.entidadAsignada) : 'Acceso Entidades' }}
+          {{ sesionActual() ? 'Panel: ' + formatearEntidad(sesionActual()!.rol) : 'Acceso Admin' }}
         </button>
       </nav>
     </header>
