@@ -17,6 +17,12 @@ public class WhatsAppNotificacionService {
 
     private static final Logger log = LoggerFactory.getLogger(WhatsAppNotificacionService.class);
 
+    private static final String AVISO_IA_PRIVACIDAD =
+            "🔒 *Aviso de Privacidad y Uso de IA:* Este reporte es procesado automáticamente " +
+            "con Inteligencia Artificial para clasificar la incidencia y orientarte a la entidad " +
+            "competente. Los datos enviados se utilizan exclusivamente con fines de gestión y " +
+            "monitoreo ciudadano conforme a la normativa de protección de datos personales.";
+
     private final AppProperties appProperties;
     private final RestTemplate restTemplate = new RestTemplate();
 
@@ -45,14 +51,16 @@ public class WhatsAppNotificacionService {
                 "🏛️ *Entidad a la que corresponde:* %s\n" +
                 "📞 *Teléfono / Canal de contacto:* %s\n" +
                 "💡 *Orientación:* %s\n\n" +
-                "Puedes visualizar el caso en el Radar Público de Alerta Ciudadana Abancay.",
+                "%s\n\n" +
+                "Puedes consultar el Radar Público de Alerta Ciudadana Abancay.",
                 reporte.getId(),
                 categoriaLegible,
                 severidadLegible,
                 ubicacionLegible,
                 contacto.nombreEntidad(),
                 contacto.telefono(),
-                contacto.recomendacion()
+                contacto.recomendacion(),
+                AVISO_IA_PRIVACIDAD
         );
     }
 

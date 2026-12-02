@@ -9,6 +9,7 @@ export interface ReportePublico {
   canal: string;
   scoreVeracidad: number;
   estado: string;
+  publico?: boolean;
   notaAtencion?: string | null;
   creadoEn: string;
 }
@@ -16,6 +17,7 @@ export interface ReportePublico {
 export interface ReporteDetalle extends ReportePublico {
   origenContacto: string | null;
   notaAtencion: string | null;
+  publico: boolean;
 }
 
 export interface ReporteRequest {

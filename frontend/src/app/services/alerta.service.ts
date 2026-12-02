@@ -57,6 +57,18 @@ export class AlertaService {
     );
   }
 
+  actualizarVisibilidad(
+    token: string,
+    id: number,
+    esPublico: boolean
+  ): Observable<ReporteDetalle> {
+    return this.http.patch<ReporteDetalle>(
+      `${this.apiUrl}/reportes/${id}/visibilidad`,
+      { publico: esPublico },
+      { headers: this.buildAuthHeaders(token) }
+    );
+  }
+
   private buildAuthHeaders(token: string): HttpHeaders {
     return new HttpHeaders({
       Authorization: `Bearer ${token}`

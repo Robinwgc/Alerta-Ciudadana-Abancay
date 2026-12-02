@@ -12,10 +12,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import { AlertaService } from '../../services/alerta.service';
+import { AlertaModalService } from '../../services/alerta-modal.service';
 import { GeoAbancayService } from '../../services/geo-abancay.service';
 import { LoginResponse, ReporteDetalle } from '../../models/alerta.models';
 
 type SeccionAdmin = 'BANDEJA' | 'RESUMEN' | 'MAPA' | 'CONTROL_ADMIN';
+type TipoMediaOperativo = 'IMAGEN' | 'AUDIO' | 'VIDEO';
 
 interface ModalAtencionState {
   reporte: ReporteDetalle;
@@ -38,6 +40,7 @@ interface CarruselOperativo {
 })
 export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDestroy {
   private readonly alertaService = inject(AlertaService);
+  private readonly alertaModal = inject(AlertaModalService);
   private readonly geoService = inject(GeoAbancayService);
 
   readonly sesionCambiada = output<LoginResponse | null>();
@@ -61,7 +64,6 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
   readonly filtroSeveridad = signal('TODAS');
   readonly soloBajaVeracidad = signal(false);
   readonly busquedaTexto = signal('');
-  readonly mensajeAccion = signal<string | null>(null);
 
   readonly paginaActual = signal(1);
   readonly tamanioPagina = 5;
@@ -227,12 +229,6 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
     }
   }
 
-  ingresarSuperAdmin(): void {
-    this.loginEmail.set('admin@alertaabancay.pe');
-    this.loginPassword.set('Admin2026!');
-    this.iniciarSesion();
-  }
-
   iniciarSesion(): void {
     this.cargandoLogin.set(true);
     this.errorLogin.set(null);
@@ -246,24 +242,48 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
         this.seccionActiva.set('BANDEJA');
         this.paginaActual.set(1);
         this.cargarBandeja();
+        this.alertaModal.mostrarExito(
+          'Sesión iniciada',
+          `Bienvenido, ${resp.nombre}.`,
+          `Rol activo: ${this.formatearEtiqueta(resp.rol)}`
+        );
       },
       error: (err) => {
         this.cargandoLogin.set(false);
-        this.errorLogin.set(err?.error?.error || 'Credenciales inválidas');
+        const msg = err?.error?.error || 'Credenciales inválidas';
+        this.errorLogin.set(msg);
+        this.alertaModal.mostrarError('Acceso denegado', msg);
       }
     });
   }
 
-  cerrarSesion(): void {
+  private limpiarSesionInterna(): void {
     this.destruirMapa();
     this.sesion.set(null);
     this.sesionCambiada.emit(null);
     this.reportes.set([]);
-    this.mensajeAccion.set(null);
     this.modalAtencion.set(null);
     this.modalEvidencia.set(null);
     this.soloBajaVeracidad.set(false);
     localStorage.removeItem('alerta_abancay_sesion');
+  }
+
+  async cerrarSesion(): Promise<void> {
+    if (!this.sesion()) return;
+
+    const confirmado = await this.alertaModal.confirmarAccion(
+      '¿Cerrar sesión?',
+      'Se cerrará tu sesión actual en el panel administrativo.',
+      'Sí, cerrar sesión'
+    );
+
+    if (!confirmado) return;
+
+    this.limpiarSesionInterna();
+    this.alertaModal.mostrarExito(
+      'Sesión cerrada',
+      'Cerraste sesión correctamente.'
+    );
   }
 
   cargarBandeja(): void {
@@ -284,7 +304,11 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
       error: (err) => {
         this.cargandoBandeja.set(false);
         if (err?.status === 401) {
-          this.cerrarSesion();
+          this.limpiarSesionInterna();
+          this.alertaModal.mostrarError(
+            'Sesión expirada',
+            'Tu sesión venció. Vuelve a iniciar sesión para continuar.'
+          );
         }
       }
     });
@@ -344,15 +368,67 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
       next: () => {
         this.guardandoAtencion.set(false);
         this.modalAtencion.set(null);
-        this.mensajeAccion.set(
-          `Reporte #${idReporte} actualizado a ${this.formatearEtiqueta(estadoFinal)}.`
-        );
         this.cargarBandeja();
+        this.alertaModal.mostrarExito(
+          'Reporte actualizado',
+          `El reporte #${idReporte} pasó a estado ${this.formatearEtiqueta(estadoFinal)}.`,
+          notaLimpia ? `Comentario registrado: ${notaLimpia}` : undefined
+        );
       },
       error: () => {
         this.guardandoAtencion.set(false);
+        this.alertaModal.mostrarError(
+          'Error al actualizar',
+          `No se pudo cambiar el estado del reporte #${idReporte}.`
+        );
       }
     });
+  }
+
+  async alternarVisibilidad(reporte: ReporteDetalle): Promise<void> {
+    const s = this.sesion();
+    if (!s || s.rol !== 'SUPER_ADMIN') return;
+
+    const nuevoEstadoPublico = !reporte.publico;
+    const confirmado = await this.alertaModal.confirmarAccion(
+      nuevoEstadoPublico ? '¿Publicar reporte en el Radar?' : '¿Marcar reporte como Privado?',
+      nuevoEstadoPublico
+        ? `El reporte #${reporte.id} volverá a ser visible para todos los ciudadanos.`
+        : `El reporte #${reporte.id} dejará de mostrarse en el Radar Público.`,
+      nuevoEstadoPublico ? 'Sí, publicar' : 'Sí, ocultar'
+    );
+
+    if (!confirmado) return;
+
+    this.alertaService.actualizarVisibilidad(s.token, reporte.id, nuevoEstadoPublico).subscribe({
+      next: (actualizado) => {
+        const esPublicoFinal = Boolean(actualizado?.publico ?? nuevoEstadoPublico);
+        this.cargarBandeja();
+        this.alertaModal.mostrarExito(
+          esPublicoFinal ? 'Reporte publicado' : 'Reporte marcado como privado',
+          esPublicoFinal
+            ? `El reporte #${reporte.id} ya es visible en el Radar Público.`
+            : `El reporte #${reporte.id} fue ocultado del Radar Público.`
+        );
+      },
+      error: () => {
+        this.alertaModal.mostrarError(
+          'Error de visibilidad',
+          `No se pudo actualizar la visibilidad del reporte #${reporte.id}.`
+        );
+      }
+    });
+  }
+
+  detectarTipoPorUrl(url: string): TipoMediaOperativo {
+    const limpio = (url || '').split('?')[0].toLowerCase();
+    if (/_audio_|\/audio_|\.(mp3|wav|ogg|m4a|aac|opus)$/.test(limpio)) {
+      return 'AUDIO';
+    }
+    if (/_video_|\/video_|\.(mp4|mov|avi|mkv|webm)$/.test(limpio)) {
+      return 'VIDEO';
+    }
+    return 'IMAGEN';
   }
 
   obtenerImagenes(imagenUrl: string | null): string[] {

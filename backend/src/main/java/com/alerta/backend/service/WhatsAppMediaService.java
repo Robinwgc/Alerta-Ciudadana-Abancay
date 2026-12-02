@@ -9,6 +9,7 @@ import org.springframework.web.client.RestClient;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -47,12 +48,17 @@ public class WhatsAppMediaService {
     }
 
     public String descargarYGuardarImagen(String mediaId, String fallbackUrl) {
+        return descargarYGuardarMedia(mediaId, fallbackUrl, "IMAGE");
+    }
+
+    public String descargarYGuardarMedia(String mediaId, String fallbackUrl, String mediaTipo) {
         if (accessToken.isBlank()) {
             return null;
         }
 
         try {
             String downloadUrl = fallbackUrl;
+            String mimeTypeMeta = null;
 
             if (mediaId != null && !mediaId.isBlank()) {
                 Map<?, ?> metaInfo = restClient.get()
@@ -61,8 +67,13 @@ public class WhatsAppMediaService {
                         .retrieve()
                         .body(Map.class);
 
-                if (metaInfo != null && metaInfo.get("url") instanceof String graphUrl && !graphUrl.isBlank()) {
-                    downloadUrl = graphUrl;
+                if (metaInfo != null) {
+                    if (metaInfo.get("url") instanceof String graphUrl && !graphUrl.isBlank()) {
+                        downloadUrl = graphUrl;
+                    }
+                    if (metaInfo.get("mime_type") instanceof String mime && !mime.isBlank()) {
+                        mimeTypeMeta = mime.trim().toLowerCase(Locale.ROOT);
+                    }
                 }
             }
 
@@ -80,7 +91,8 @@ public class WhatsAppMediaService {
                 return null;
             }
 
-            String filename = "wa_" + UUID.randomUUID() + ".jpg";
+            MediaDescriptor desc = resolverDescriptor(mediaTipo, mimeTypeMeta);
+            String filename = desc.prefijo() + UUID.randomUUID() + desc.extension();
             Files.write(uploadDir.resolve(filename), bytes);
             String localUrl = publicBaseUrl + "/uploads/" + filename;
 
@@ -94,7 +106,7 @@ public class WhatsAppMediaService {
                             .header(HttpHeaders.AUTHORIZATION, "Bearer " + supabaseKey)
                             .header("apikey", supabaseKey)
                             .header("x-upsert", "true")
-                            .contentType(MediaType.IMAGE_JPEG)
+                            .contentType(MediaType.parseMediaType(desc.contentType()))
                             .body(bytes)
                             .retrieve()
                             .toBodilessEntity();
@@ -107,8 +119,35 @@ public class WhatsAppMediaService {
 
             return localUrl;
         } catch (Exception ex) {
-            System.err.println("Error descargando imagen de WhatsApp: " + ex.getMessage());
+            System.err.println("Error descargando evidencia de WhatsApp: " + ex.getMessage());
             return null;
         }
     }
+
+    private MediaDescriptor resolverDescriptor(String mediaTipo, String mime) {
+        String tipoUpper = mediaTipo == null ? "" : mediaTipo.trim().toUpperCase(Locale.ROOT);
+        String mimeSafe = mime == null ? "" : mime.trim().toLowerCase(Locale.ROOT);
+
+        if ("VIDEO".equals(tipoUpper) || mimeSafe.startsWith("video/")) {
+            String ext = mimeSafe.contains("webm") ? ".webm" : ".mp4";
+            String ct = mimeSafe.isBlank() ? "video/mp4" : mimeSafe;
+            return new MediaDescriptor("wa_video_", ext, ct);
+        }
+
+        if ("AUDIO".equals(tipoUpper) || mimeSafe.startsWith("audio/")) {
+            String ext = mimeSafe.contains("mpeg") || mimeSafe.contains("mp3")
+                    ? ".mp3"
+                    : mimeSafe.contains("mp4") || mimeSafe.contains("m4a") || mimeSafe.contains("aac")
+                            ? ".m4a"
+                            : ".ogg";
+            String ct = mimeSafe.isBlank() ? "audio/ogg" : mimeSafe;
+            return new MediaDescriptor("wa_audio_", ext, ct);
+        }
+
+        String ext = mimeSafe.contains("png") ? ".png" : mimeSafe.contains("webp") ? ".webp" : ".jpg";
+        String ct = mimeSafe.isBlank() ? "image/jpeg" : mimeSafe;
+        return new MediaDescriptor("wa_img_", ext, ct);
+    }
+
+    private record MediaDescriptor(String prefijo, String extension, String contentType) {}
 }

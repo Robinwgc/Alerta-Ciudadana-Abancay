@@ -148,10 +148,6 @@
         </div>
       </header>
 
-      @if (mensajeAccion()) {
-        <div class="action-banner">{{ mensajeAccion() }}</div>
-      }
-
       @if (seccionActiva() === 'CONTROL_ADMIN' && sesion()!.rol === 'SUPER_ADMIN') {
         <section class="stats-grid">
           <div class="stat-box">
@@ -340,6 +336,7 @@
         <section class="ops-list">
           @for (rep of reportesPaginados(); track rep.id; let i = $index) {
             @let imgs = obtenerImagenes(rep.imagenUrl);
+            @let esPublico = rep.publico;
             <article class="card ops-card">
               <div class="report-top">
                 <div class="tags">
@@ -347,6 +344,9 @@
                   <span class="tag cat">{{ rep.categoria }}</span>
                   <span class="tag sev" [attr.data-sev]="rep.severidad">{{ rep.severidad }}</span>
                   <span class="tag entidad">{{ formatearEtiqueta(rep.entidadDestino) }}</span>
+                  <span class="tag vis-tag" [class.privado]="!esPublico">
+                    {{ esPublico ? 'PÚBLICO' : 'PRIVADO' }}
+                  </span>
                 </div>
                 <span class="status-pill" [attr.data-status]="rep.estado">
                   {{ formatearEtiqueta(rep.estado) }}
@@ -358,11 +358,18 @@
               @if (imgs.length > 0) {
                 <div class="report-img-wrap">
                   @for (u of imgs; track u; let imgIdx = $index) {
-                    <img
-                      [src]="u"
-                      alt="Evidencia del reporte"
-                      (click)="abrirEvidenciaOperativa(imgs, imgIdx, rep.descripcion)"
-                    />
+                    @let tMedia = detectarTipoPorUrl(u);
+                    @if (tMedia === 'VIDEO') {
+                      <video [src]="u" controls preload="metadata" class="ops-video"></video>
+                    } @else if (tMedia === 'AUDIO') {
+                      <audio [src]="u" controls preload="metadata" class="ops-audio"></audio>
+                    } @else {
+                      <img
+                        [src]="u"
+                        alt="Evidencia del reporte"
+                        (click)="abrirEvidenciaOperativa(imgs, imgIdx, rep.descripcion)"
+                      />
+                    }
                   }
                 </div>
               }
@@ -384,18 +391,32 @@
                 </button>
               </div>
 
-              @if (puedeGestionar(rep.estado)) {
+              @if (puedeGestionar(rep.estado) || sesion()!.rol === 'SUPER_ADMIN') {
                 <div class="ops-footer">
-                  <button
-                    type="button"
-                    class="btn-primary"
-                    (click)="abrirModalAtencion(rep)"
-                  >
-                    Gestionar reporte
-                  </button>
+                  <div class="ops-actions-group">
+                    @if (puedeGestionar(rep.estado)) {
+                      <button
+                        type="button"
+                        class="btn-primary"
+                        (click)="abrirModalAtencion(rep)"
+                      >
+                        Gestionar reporte
+                      </button>
+                    }
+
+                    @if (sesion()!.rol === 'SUPER_ADMIN') {
+                      <button
+                        type="button"
+                        class="btn-secondary"
+                        (click)="alternarVisibilidad(rep)"
+                      >
+                        {{ esPublico ? 'Marcar como Privado' : 'Publicar en Radar' }}
+                      </button>
+                    }
+                  </div>
 
                   <span class="ops-hint">
-                    Orientado a <strong>{{ formatearEtiqueta(rep.entidadDestino) }}</strong> · Actualiza estado o comentario de auditoría
+                    Orientado a <strong>{{ formatearEtiqueta(rep.entidadDestino) }}</strong> · Actualiza estado, visibilidad o comentario
                   </span>
                 </div>
               }
@@ -502,7 +523,18 @@
           </button>
         }
 
-        <img class="evidencia-ampliada" [src]="ev.urls[ev.indice]" alt="Evidencia ampliada" />
+        @let urlActual = ev.urls[ev.indice];
+        @let tipoActual = detectarTipoPorUrl(urlActual);
+        @if (tipoActual === 'VIDEO') {
+          <video [src]="urlActual" controls autoplay class="evidencia-ampliada"></video>
+        } @else if (tipoActual === 'AUDIO') {
+          <div class="audio-modal-ops">
+            <span class="login-kicker">AUDIO DE EVIDENCIA</span>
+            <audio [src]="urlActual" controls autoplay class="ops-audio-lg"></audio>
+          </div>
+        } @else {
+          <img class="evidencia-ampliada" [src]="urlActual" alt="Evidencia ampliada" />
+        }
 
         @if (ev.urls.length > 1) {
           <button
@@ -518,7 +550,7 @@
 
       @if (ev.urls.length > 1) {
         <div class="carousel-counter">
-          Imagen {{ ev.indice + 1 }} de {{ ev.urls.length }}
+          Archivo {{ ev.indice + 1 }} de {{ ev.urls.length }}
         </div>
       }
 

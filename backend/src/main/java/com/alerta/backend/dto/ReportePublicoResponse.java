@@ -13,5 +13,6 @@ public record ReportePublicoResponse(
         String canal,
         Integer scoreVeracidad,
         String estado,
+        Boolean publico,
         Instant creadoEn
 ) {}

@@ -56,33 +56,6 @@
   font-size: 0.85rem;
 }
 
-.demo-accounts {
-  margin-top: 0.5rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid #334155;
-}
-
-.demo-title {
-  display: block;
-  font-size: 0.8rem;
-  color: #94a3b8;
-  margin-bottom: 0.5rem;
-}
-
-.demo-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.demo-buttons button {
-  background: #0f172a;
-  color: #93c5fd;
-  border: 1px solid #334155;
-  font-size: 0.78rem;
-  padding: 0.4rem 0.65rem;
-}
-
 /* Consola con menú lateral fijo */
 .admin-console {
   min-height: 100vh;
@@ -227,15 +200,6 @@
   gap: 0.6rem;
   flex-wrap: wrap;
   align-items: center;
-}
-
-.action-banner {
-  background: rgba(34, 197, 94, 0.14);
-  border: 1px solid rgba(74, 222, 128, 0.4);
-  color: #86efac;
-  padding: 0.65rem 0.9rem;
-  border-radius: 8px;
-  font-size: 0.86rem;
 }
 
 .admin-section-head {
@@ -421,6 +385,8 @@
 .tag.sev[data-sev='ALTA'] { background: #991b1b; color: #fecaca; }
 .tag.sev[data-sev='MEDIA'] { background: #92400e; color: #fde68a; }
 .tag.sev[data-sev='BAJA'] { background: #1e3a8a; color: #bfdbfe; }
+.tag.vis-tag { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+.tag.vis-tag.privado { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
 
 .status-pill {
   font-size: 0.75rem;
@@ -444,8 +410,9 @@
 
 .report-img-wrap {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.65rem;
   flex-wrap: wrap;
+  align-items: center;
   margin-bottom: 0.75rem;
 }
 
@@ -454,6 +421,34 @@
   border-radius: 8px;
   border: 1px solid #334155;
   cursor: pointer;
+}
+
+.ops-video {
+  max-width: 260px;
+  max-height: 160px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #0f172a;
+}
+
+.ops-audio {
+  max-width: 280px;
+  height: 36px;
+}
+
+.audio-modal-ops {
+  width: 100%;
+  padding: 1rem;
+  border-radius: 10px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ops-audio-lg {
+  width: 100%;
 }
 
 .nota-guardada {
@@ -493,6 +488,12 @@
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ops-actions-group {
+  display: flex;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 
@@ -642,10 +643,5 @@
 
   .card {
     padding: 1rem;
-  }
-
-  .demo-buttons button {
-    flex: 1 1 calc(50% - 0.3rem);
-    text-align: center;
   }
 }

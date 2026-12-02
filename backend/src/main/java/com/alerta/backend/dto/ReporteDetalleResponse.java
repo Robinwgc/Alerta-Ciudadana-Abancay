@@ -15,5 +15,6 @@ public record ReporteDetalleResponse(
         Integer scoreVeracidad,
         String estado,
         String notaAtencion,
+        Boolean publico,
         Instant creadoEn
 ) {}

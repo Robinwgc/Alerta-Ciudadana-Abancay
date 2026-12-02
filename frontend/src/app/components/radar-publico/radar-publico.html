@@ -3,7 +3,7 @@
     <span class="badge-live">EN VIVO · ACTUALIZACIÓN AUTOMÁTICA</span>
     <h2>Monitoreo ciudadano y derivación por IA en Abancay</h2>
     <p>
-      Incidencias recibidas por WhatsApp o Web, clasificadas por severidad y derivadas a la entidad
+      Incidencias recibidas por WhatsApp o Web, clasificadas por severidad y orientadas a la entidad
       competente con protección de privacidad en la vista pública.
     </p>
   </div>
@@ -14,13 +14,6 @@
   </div>
 </section>
 
-@if (mensajeEnvio()) {
-  <div class="toast-banner">
-    <span>{{ mensajeEnvio() }}</span>
-    <button type="button" class="link-btn" (click)="mensajeEnvio.set(null)">Ocultar</button>
-  </div>
-}
-
 @if (mostrarFormulario()) {
   <div class="modal-backdrop" (click)="cerrarModalReporte()">
     <section class="card modal-form-card" (click)="$event.stopPropagation()">
@@ -28,7 +21,7 @@
         <div>
           <h3>Nuevo reporte ciudadano</h3>
           <span class="canal-hint">
-            Completa los datos de la incidencia y adjunta una o más fotos desde tu dispositivo.
+            Completa los datos de la incidencia y adjunta fotos, audios o videos desde tu dispositivo.
           </span>
         </div>
         <button type="button" class="btn-secondary" (click)="cerrarModalReporte()">Cerrar</button>
@@ -69,21 +62,24 @@
         </div>
 
         <div class="field">
-          <label>Correo o teléfono de contacto (opcional y privado)</label>
+          <label>Número de celular (para orientación por WhatsApp)</label>
           <input
-            type="text"
+            type="tel"
             [ngModel]="formContacto()"
             (ngModelChange)="formContacto.set($event)"
-            placeholder="vecino@correo.com o 983..."
+            placeholder="Ej. 987654321 o 51987654321"
           />
+          <small class="canal-hint">
+            Si ingresas tu celular, te enviaremos por WhatsApp la entidad correspondiente y su contacto.
+          </small>
         </div>
 
         <div class="field full">
-          <label>Fotografías de evidencia (puedes elegir varias)</label>
+          <label>Evidencias multimedia: imágenes, audios o videos (puedes elegir varios)</label>
           <input
             #fileInputEvidencia
             type="file"
-            accept="image/*"
+            accept="image/*,audio/*,video/*"
             multiple
             (change)="onArchivoSeleccionado($event)"
           />
@@ -92,7 +88,16 @@
             <div class="preview-gallery">
               @for (ev of evidenciasPendientes(); track ev.preview; let idx = $index) {
                 <div class="preview-item">
-                  <img [src]="ev.preview" [alt]="ev.nombre" />
+                  @if (ev.tipo === 'IMAGEN') {
+                    <img [src]="ev.preview" [alt]="ev.nombre" />
+                  } @else if (ev.tipo === 'VIDEO') {
+                    <video [src]="ev.preview" controls preload="metadata" class="media-preview-box"></video>
+                  } @else {
+                    <div class="audio-preview-card">
+                      <span class="media-chip">AUDIO</span>
+                      <audio [src]="ev.preview" controls preload="metadata" class="audio-player-card"></audio>
+                    </div>
+                  }
                   <small class="preview-name">{{ ev.nombre }}</small>
                   <button type="button" class="btn-secondary preview-remove" (click)="quitarImagenEn(idx)">
                     Quitar
@@ -101,6 +106,22 @@
               }
             </div>
           }
+        </div>
+
+        <div class="field full">
+          <label class="privacy-check">
+            <input
+              type="checkbox"
+              [ngModel]="aceptaPrivacidadIA()"
+              (ngModelChange)="aceptaPrivacidadIA.set($event)"
+            />
+            <span>
+              <strong>Privacidad, Términos y Uso de IA:</strong> Acepto que la información y evidencias
+              enviadas sean procesadas automáticamente mediante Inteligencia Artificial para clasificar el
+              reporte y orientarme a la entidad competente, con fines de monitoreo ciudadano y
+              protección de datos personales.
+            </span>
+          </label>
         </div>
       </div>
 
@@ -112,7 +133,7 @@
         <button
           type="button"
           class="btn-primary"
-          [disabled]="enviando() || !formDescripcion().trim()"
+          [disabled]="enviando() || !formDescripcion().trim() || !aceptaPrivacidadIA()"
           (click)="enviarReporte()"
         >
           {{ enviando() ? 'Enviando y clasificando...' : 'Enviar reporte' }}
@@ -248,19 +269,50 @@
     <section class="feed-grid">
       @for (item of reportesPaginados(); track item.id; let i = $index) {
         @let imgs = obtenerImagenes(item.imagenUrl);
+        @let tipoPrincipal = imgs.length > 0 ? detectarTipoPorUrl(imgs[0]) : 'IMAGEN';
         <article class="report-card">
           <div class="report-body">
             <div class="evidence-box">
-              @if (imgs.length > 0) {
-                <img
-                  [src]="imgs[0]"
-                  alt="Evidencia de incidencia"
-                  class="evidence-img"
-                  (click)="abrirImagenAmpliada(imgs, 0, item.descripcion)"
-                />
-                @if (imgs.length > 1) {
-                  <span class="multi-badge">+{{ imgs.length - 1 }}</span>
-                }
+              @if (imgs.length > 0 && tipoPrincipal === 'IMAGEN') {
+                <div class="video-thumb-wrap">
+                  <img
+                    [src]="imgs[0]"
+                    alt="Evidencia de incidencia"
+                    class="evidence-img"
+                    (click)="abrirImagenAmpliada(imgs, 0, item.descripcion)"
+                  />
+                  <button
+                    type="button"
+                    class="btn-expand-media video-expand-btn"
+                    title="Ampliar evidencia"
+                    (click)="abrirImagenAmpliada(imgs, 0, item.descripcion)"
+                  >
+                    ⤢
+                  </button>
+                  @if (imgs.length > 1) {
+                    <span class="multi-badge">+{{ imgs.length - 1 }}</span>
+                  }
+                </div>
+              } @else if (imgs.length > 0 && tipoPrincipal === 'VIDEO') {
+                <div class="video-thumb-wrap">
+                  <video [src]="imgs[0]" controls preload="metadata" class="evidence-video"></video>
+                  <button
+                    type="button"
+                    class="btn-expand-media video-expand-btn"
+                    title="Ampliar evidencia"
+                    (click)="abrirImagenAmpliada(imgs, 0, item.descripcion)"
+                  >
+                    ⤢
+                  </button>
+                  @if (imgs.length > 1) {
+                    <span class="multi-badge">+{{ imgs.length - 1 }}</span>
+                  }
+                </div>
+              } @else if (imgs.length > 0 && tipoPrincipal === 'AUDIO') {
+                <div class="evidence-placeholder">
+                  <span class="ev-code">AUDIO ADJUNTO</span>
+                  <small>Reproduce abajo</small>
+                </div>
               } @else {
                 <div class="evidence-placeholder" [attr.data-cat]="item.categoria">
                   <span class="ev-code">{{ item.categoria }}</span>
@@ -284,15 +336,37 @@
 
               <p class="report-desc">{{ item.descripcion }}</p>
 
-              @if (imgs.length > 1) {
-                <div class="thumbs-strip">
+              @if (imgs.length > 0) {
+                <div class="media-attachments">
                   @for (u of imgs; track u; let imgIdx = $index) {
-                    <img
-                      [src]="u"
-                      alt="Miniatura de evidencia"
-                      class="thumb-mini"
-                      (click)="abrirImagenAmpliada(imgs, imgIdx, item.descripcion)"
-                    />
+                    @let tMedia = detectarTipoPorUrl(u);
+                    @if (tMedia === 'AUDIO') {
+                      <div class="media-pill-card">
+                        <span class="media-chip">Audio {{ imgIdx + 1 }}</span>
+                        <audio [src]="u" controls preload="metadata" class="audio-player-card"></audio>
+                        @if (tipoPrincipal === 'AUDIO' && imgIdx === 0) {
+                          <button
+                            type="button"
+                            class="btn-expand-media"
+                            title="Ampliar audio"
+                            (click)="abrirImagenAmpliada(imgs, imgIdx, item.descripcion)"
+                          >
+                            ⤢
+                          </button>
+                        }
+                      </div>
+                    } @else if (tMedia === 'VIDEO' && (imgIdx > 0 || tipoPrincipal !== 'VIDEO')) {
+                      <div class="video-inline-wrap">
+                        <video [src]="u" controls preload="metadata" class="media-video-inline"></video>
+                      </div>
+                    } @else if (tMedia === 'IMAGEN' && imgs.length > 1) {
+                      <img
+                        [src]="u"
+                        alt="Miniatura de evidencia"
+                        class="thumb-mini"
+                        (click)="abrirImagenAmpliada(imgs, imgIdx, item.descripcion)"
+                      />
+                    }
                   }
                 </div>
               }
@@ -401,20 +475,31 @@
           <button
             type="button"
             class="carousel-arrow left"
-            aria-label="Imagen anterior"
+            aria-label="Archivo anterior"
             (click)="imagenAnterior()"
           >
             &#8249;
           </button>
         }
 
-        <img [src]="ev.urls[ev.indice]" alt="Evidencia ampliada" />
+        @let urlActual = ev.urls[ev.indice];
+        @let tipoActual = detectarTipoPorUrl(urlActual);
+        @if (tipoActual === 'VIDEO') {
+          <video [src]="urlActual" controls autoplay class="modal-media-box"></video>
+        } @else if (tipoActual === 'AUDIO') {
+          <div class="audio-modal-box">
+            <span class="media-chip">AUDIO DE EVIDENCIA</span>
+            <audio [src]="urlActual" controls autoplay class="audio-player-lg"></audio>
+          </div>
+        } @else {
+          <img [src]="urlActual" alt="Evidencia ampliada" />
+        }
 
         @if (ev.urls.length > 1) {
           <button
             type="button"
             class="carousel-arrow right"
-            aria-label="Siguiente imagen"
+            aria-label="Siguiente archivo"
             (click)="imagenSiguiente()"
           >
             &#8250;
@@ -424,7 +509,7 @@
 
       @if (ev.urls.length > 1) {
         <div class="carousel-counter">
-          Imagen {{ ev.indice + 1 }} de {{ ev.urls.length }}
+          Archivo {{ ev.indice + 1 }} de {{ ev.urls.length }}
         </div>
       }
 

@@ -59,15 +59,16 @@ public class WebhookController {
             if (extraido.texto() == null || extraido.texto().isBlank()) {
                 return ResponseEntity.ok(Map.of(
                         "status", "IGNORADO",
-                        "motivo", "Evento sin mensaje de texto, imagen o ubicacion procesable"
+                        "motivo", "Evento sin mensaje de texto, multimedia o ubicacion procesable"
                 ));
             }
 
             String imagenUrl = extraido.imagenUrlDirecta();
             if (imagenUrl == null && (extraido.mediaId() != null || extraido.mediaUrl() != null)) {
-                imagenUrl = whatsAppMediaService.descargarYGuardarImagen(
+                imagenUrl = whatsAppMediaService.descargarYGuardarMedia(
                         extraido.mediaId(),
-                        extraido.mediaUrl()
+                        extraido.mediaUrl(),
+                        extraido.mediaTipo()
                 );
             }
 

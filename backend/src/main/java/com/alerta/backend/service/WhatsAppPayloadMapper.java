@@ -14,12 +14,13 @@ public class WhatsAppPayloadMapper {
             String ubicacion,
             String imagenUrlDirecta,
             String mediaId,
-            String mediaUrl
+            String mediaUrl,
+            String mediaTipo
     ) {}
 
     public MensajeExtraido extraer(Map<String, Object> payload) {
         if (payload == null || payload.isEmpty()) {
-            return new MensajeExtraido(null, null, null, null, null, null);
+            return new MensajeExtraido(null, null, null, null, null, null, null);
         }
 
         String texto = extraerTexto(payload);
@@ -31,13 +32,22 @@ public class WhatsAppPayloadMapper {
 
         String mediaId = null;
         String mediaUrl = null;
+        String mediaTipo = null;
+
         Map<?, ?> msg0 = obtenerPrimerMensajeMeta(payload);
-        if (imagenUrlDirecta == null && msg0 != null && msg0.get("image") instanceof Map<?, ?> imgMap) {
-            if (imgMap.get("id") instanceof String id && !id.isBlank()) {
-                mediaId = id.trim();
-            }
-            if (imgMap.get("url") instanceof String url && !url.isBlank()) {
-                mediaUrl = url.trim();
+        if (imagenUrlDirecta == null && msg0 != null) {
+            if (msg0.get("image") instanceof Map<?, ?> imgMap) {
+                mediaTipo = "IMAGE";
+                mediaId = extraerString(imgMap, "id");
+                mediaUrl = extraerString(imgMap, "url");
+            } else if (msg0.get("video") instanceof Map<?, ?> vidMap) {
+                mediaTipo = "VIDEO";
+                mediaId = extraerString(vidMap, "id");
+                mediaUrl = extraerString(vidMap, "url");
+            } else if (msg0.get("audio") instanceof Map<?, ?> audMap) {
+                mediaTipo = "AUDIO";
+                mediaId = extraerString(audMap, "id");
+                mediaUrl = extraerString(audMap, "url");
             }
         }
 
@@ -45,7 +55,15 @@ public class WhatsAppPayloadMapper {
             texto = "Ubicacion compartida por WhatsApp (" + ubicacion + ")";
         }
 
-        return new MensajeExtraido(texto, telefono, ubicacion, imagenUrlDirecta, mediaId, mediaUrl);
+        return new MensajeExtraido(
+                texto,
+                telefono,
+                ubicacion,
+                imagenUrlDirecta,
+                mediaId,
+                mediaUrl,
+                mediaTipo
+        );
     }
 
     private String extraerTexto(Map<String, Object> payload) {
@@ -62,10 +80,18 @@ public class WhatsAppPayloadMapper {
         }
 
         if (msg0.get("image") instanceof Map<?, ?> imgMap) {
-            if (imgMap.get("caption") instanceof String cap && !cap.isBlank()) {
-                return cap.trim();
-            }
-            return "Evidencia fotografica enviada por WhatsApp";
+            String cap = extraerString(imgMap, "caption");
+            return (cap != null) ? cap : "Evidencia fotografica enviada por WhatsApp";
+        }
+
+        if (msg0.get("video") instanceof Map<?, ?> vidMap) {
+            String cap = extraerString(vidMap, "caption");
+            return (cap != null) ? cap : "Evidencia en video enviada por WhatsApp";
+        }
+
+        if (msg0.get("audio") instanceof Map<?, ?> audMap) {
+            String cap = extraerString(audMap, "caption");
+            return (cap != null) ? cap : "Nota de audio enviada por WhatsApp";
         }
 
         return null;
@@ -98,6 +124,13 @@ public class WhatsAppPayloadMapper {
                 }
                 return coords;
             }
+        }
+        return null;
+    }
+
+    private String extraerString(Map<?, ?> mapa, String clave) {
+        if (mapa.get(clave) instanceof String s && !s.isBlank()) {
+            return s.trim();
         }
         return null;
     }

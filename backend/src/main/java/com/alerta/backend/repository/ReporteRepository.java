@@ -10,7 +10,7 @@ public interface ReporteRepository extends JpaRepository<Reporte, Long> {
     List<Reporte> findAllByOrderByCreadoEnDesc();
     List<Reporte> findByEntidadDestinoIgnoreCaseOrderByCreadoEnDesc(String entidadDestino);
     List<Reporte> findByCategoriaIgnoreCaseOrderByCreadoEnDesc(String categoria);
-    List<Reporte> findByEstadoNotIgnoreCaseAndScoreVeracidadGreaterThanEqualOrderByCreadoEnDesc(
+    List<Reporte> findByPublicoTrueAndEstadoNotIgnoreCaseAndScoreVeracidadGreaterThanEqualOrderByCreadoEnDesc(
             String estadoExcluido, Integer scoreMinimo
     );
     Optional<Reporte> findTopByCanalAndOrigenContactoOrderByIdDesc(

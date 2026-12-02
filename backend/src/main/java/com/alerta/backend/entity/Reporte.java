@@ -26,8 +26,8 @@ public class Reporte {
     @Column(nullable = false, length = 1500)
     private String descripcion;
 
-    @Column(length = 500)
-    private String imagenUrl;
+    @Column(length = 1000)
+    private String imagenUrl; // Soporta una o varias URLs (imagen/audio/video) separadas por '|'
 
     @Column(nullable = false, length = 40)
     private String canal; // WHATSAPP, WEB
@@ -44,6 +44,9 @@ public class Reporte {
     @Column(length = 500)
     private String notaAtencion;
 
+    @Column(nullable = false)
+    private Boolean publico; // true = visible en radar público, false = privado/moderado por Super Admin
+
     @Column(nullable = false, updatable = false)
     private Instant creadoEn;
 
@@ -58,6 +61,9 @@ public class Reporte {
         }
         if (this.entidadDestino == null || this.entidadDestino.isBlank()) {
             this.entidadDestino = "MUNICIPALIDAD";
+        }
+        if (this.publico == null) {
+            this.publico = true;
         }
     }
 
@@ -96,6 +102,9 @@ public class Reporte {
 
     public String getNotaAtencion() { return notaAtencion; }
     public void setNotaAtencion(String notaAtencion) { this.notaAtencion = notaAtencion; }
+
+    public Boolean getPublico() { return publico; }
+    public void setPublico(Boolean publico) { this.publico = publico; }
 
     public Instant getCreadoEn() { return creadoEn; }
     public void setCreadoEn(Instant creadoEn) { this.creadoEn = creadoEn; }

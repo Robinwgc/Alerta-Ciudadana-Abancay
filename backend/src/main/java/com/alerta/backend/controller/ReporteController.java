@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +29,8 @@ import java.util.UUID;
 @RequestMapping("/api/reportes")
 @CrossOrigin(origins = "*")
 public class ReporteController {
+
+    private static final long MAX_BYTES_MULTIMEDIA = 25L * 1024 * 1024; // 25 MB
 
     private final ReporteService reporteService;
     private final AuthService authService;
@@ -43,22 +46,38 @@ public class ReporteController {
     @PostMapping(value = "/evidencia", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> subirEvidencia(@RequestParam("archivo") MultipartFile archivo) {
         if (archivo == null || archivo.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Debes seleccionar una imagen"));
+            return ResponseEntity.badRequest().body(Map.of("error", "Debes seleccionar una imagen, audio o video"));
+        }
+
+        if (archivo.getSize() > MAX_BYTES_MULTIMEDIA) {
+            return ResponseEntity.badRequest().body(Map.of("error", "El archivo supera el limite permitido de 25 MB"));
         }
 
         String contentType = archivo.getContentType();
-        if (contentType == null || !contentType.startsWith("image/")) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Solo se permiten archivos de imagen"));
+        String tipoNormalizado = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
+        boolean esPermitido = tipoNormalizado.startsWith("image/")
+                || tipoNormalizado.startsWith("audio/")
+                || tipoNormalizado.startsWith("video/");
+
+        if (!esPermitido) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Solo se permiten archivos de imagen, audio o video"));
         }
 
         try {
             Path carpetaUploads = Paths.get("uploads").toAbsolutePath().normalize();
             Files.createDirectories(carpetaUploads);
 
+            String prefijo = tipoNormalizado.startsWith("audio/")
+                    ? "web_audio_"
+                    : tipoNormalizado.startsWith("video/")
+                            ? "web_video_"
+                            : "web_img_";
+
             String extension = StringUtils.getFilenameExtension(archivo.getOriginalFilename());
             String nombreLimpio = (extension != null && !extension.isBlank())
-                    ? "web_" + UUID.randomUUID() + "." + extension.toLowerCase()
-                    : "web_" + UUID.randomUUID() + ".jpg";
+                    ? prefijo + UUID.randomUUID() + "." + extension.toLowerCase(Locale.ROOT)
+                    : prefijo + UUID.randomUUID();
 
             Path destino = carpetaUploads.resolve(nombreLimpio);
             Files.copy(archivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
@@ -71,7 +90,7 @@ public class ReporteController {
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("url", urlPublica));
         } catch (IOException ex) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "No se pudo guardar la imagen de evidencia"));
+                    .body(Map.of("error", "No se pudo guardar el archivo de evidencia"));
         }
     }
 
@@ -123,6 +142,30 @@ public class ReporteController {
             String estado = body.get("estado");
             String nota = body.get("notaAtencion");
             ReporteDetalleResponse actualizado = reporteService.actualizarEstado(id, estado, nota);
+            return ResponseEntity.ok(actualizado);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
+        }
+    }
+
+    @PatchMapping("/{id}/visibilidad")
+    public ResponseEntity<?> actualizarVisibilidad(
+            @RequestHeader(name = "Authorization", required = false) String authHeader,
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body
+    ) {
+        Optional<Usuario> usuarioOpt = authService.validarToken(authHeader);
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Inicia sesion para modificar visibilidad"));
+        }
+
+        Object valorPublico = body.get("publico");
+        if (!(valorPublico instanceof Boolean esPublico)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "El campo 'publico' debe ser booleano"));
+        }
+
+        try {
+            ReporteDetalleResponse actualizado = reporteService.actualizarVisibilidad(id, esPublico);
             return ResponseEntity.ok(actualizado);
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));

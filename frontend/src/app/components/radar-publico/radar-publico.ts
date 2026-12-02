@@ -14,13 +14,17 @@ import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import { firstValueFrom } from 'rxjs';
 import { AlertaService } from '../../services/alerta.service';
+import { AlertaModalService } from '../../services/alerta-modal.service';
 import { GeoAbancayService } from '../../services/geo-abancay.service';
 import { ReporteDetalle, ReportePublico } from '../../models/alerta.models';
+
+type TipoMedia = 'IMAGEN' | 'AUDIO' | 'VIDEO';
 
 interface EvidenciaPendiente {
   file: File;
   nombre: string;
   preview: string;
+  tipo: TipoMedia;
 }
 
 interface CarruselEvidencia {
@@ -38,6 +42,7 @@ interface CarruselEvidencia {
 })
 export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly alertaService = inject(AlertaService);
+  private readonly alertaModal = inject(AlertaModalService);
   private readonly geoService = inject(GeoAbancayService);
 
   @ViewChild('fileInputEvidencia')
@@ -72,8 +77,8 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly estadoUbicacion = signal<string | null>(null);
   readonly evidenciasPendientes = signal<EvidenciaPendiente[]>([]);
   readonly formContacto = signal('');
+  readonly aceptaPrivacidadIA = signal(true);
   readonly enviando = signal(false);
-  readonly mensajeEnvio = signal<string | null>(null);
   readonly errorEnvio = signal<string | null>(null);
 
   readonly reportesFiltrados = computed(() => {
@@ -266,6 +271,29 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
+  detectarTipoPorMime(mime: string | undefined, nombre: string): TipoMedia {
+    const m = (mime || '').toLowerCase();
+    const n = (nombre || '').toLowerCase();
+    if (m.startsWith('audio/') || (/\.(mp3|wav|ogg|m4a|aac|opus|webm)$/.test(n) && m.startsWith('audio'))) {
+      return 'AUDIO';
+    }
+    if (m.startsWith('video/') || /\.(mp4|mov|avi|mkv|webm)$/.test(n)) {
+      return 'VIDEO';
+    }
+    return 'IMAGEN';
+  }
+
+  detectarTipoPorUrl(url: string): TipoMedia {
+    const limpio = (url || '').split('?')[0].toLowerCase();
+    if (/_audio_|\/audio_|\.(mp3|wav|ogg|m4a|aac|opus)$/.test(limpio)) {
+      return 'AUDIO';
+    }
+    if (/_video_|\/video_|\.(mp4|mov|avi|mkv|webm)$/.test(limpio)) {
+      return 'VIDEO';
+    }
+    return 'IMAGEN';
+  }
+
   abrirImagenAmpliada(urls: string[], indice: number, descripcion: string): void {
     if (!urls || urls.length === 0) return;
     const safeIdx = Math.max(0, Math.min(indice, urls.length - 1));
@@ -294,7 +322,8 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     const nuevas: EvidenciaPendiente[] = files.map((file) => ({
       file,
       nombre: file.name,
-      preview: URL.createObjectURL(file)
+      preview: URL.createObjectURL(file),
+      tipo: this.detectarTipoPorMime(file.type, file.name)
     }));
 
     this.evidenciasPendientes.update((prev) => [...prev, ...nuevas]);
@@ -325,8 +354,18 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     const desc = this.formDescripcion().trim();
     if (!desc || this.enviando()) return;
 
+    if (!this.aceptaPrivacidadIA()) {
+      this.errorEnvio.set('Debes aceptar el aviso de privacidad y uso de IA para enviar el reporte.');
+      return;
+    }
+
+    const contactoLimpio = this.formContacto().replace(/\D+/g, '').trim();
+    if (this.formContacto().trim() && contactoLimpio.length < 7) {
+      this.errorEnvio.set('Ingresa un número de celular válido (ej. 987654321 o 51987654321).');
+      return;
+    }
+
     this.enviando.set(true);
-    this.mensajeEnvio.set(null);
     this.errorEnvio.set(null);
 
     try {
@@ -348,21 +387,31 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
           ubicacion: this.formUbicacion().trim() || undefined,
           imagenUrl: imagenUrlFinal,
           canal: 'WEB',
-          origenContacto: this.formContacto().trim() || undefined
+          origenContacto: contactoLimpio || undefined
         })
       );
 
       this.enviando.set(false);
-      this.mensajeEnvio.set(
-        `Reporte #${res.id} guardado -> ${res.categoria} (${res.severidad}) · Entidad: ${res.entidadDestino}`
-      );
       this.limpiarFormulario();
       this.mostrarFormulario.set(false);
       this.paginaActual.set(1);
       this.cargarReportes();
+
+      this.alertaModal.mostrarExito(
+        '¡Reporte generado con éxito!',
+        `Registro #${res.id} clasificado en ${this.formatearEtiqueta(res.categoria)} (${res.severidad}) y derivado a ${this.formatearEtiqueta(res.entidadDestino)}.`,
+        contactoLimpio
+          ? `Revisa tu WhatsApp (${contactoLimpio}) para ver los datos de contacto de la entidad y el aviso de privacidad y uso de IA.`
+          : 'Puedes seguir el estado de tu incidencia en el Radar Público.'
+      );
     } catch {
       this.enviando.set(false);
       this.errorEnvio.set('No se pudo enviar el reporte o subir alguna evidencia.');
+      this.alertaModal.mostrarError(
+        'No se pudo enviar el reporte',
+        'Ocurrió un problema al subir alguna evidencia o registrar la incidencia.',
+        'Verifica tu conexión e inténtalo nuevamente.'
+      );
     }
   }
 
@@ -373,6 +422,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.estadoUbicacion.set(null);
     this.liberarTodasLasPreviews();
     this.formContacto.set('');
+    this.aceptaPrivacidadIA.set(true);
     if (this.fileInputEvidencia?.nativeElement) {
       this.fileInputEvidencia.nativeElement.value = '';
     }
