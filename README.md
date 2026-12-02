@@ -1,4 +1,3 @@
-
 # 🚨 Alerta Ciudadana Abancay
 
 Plataforma de recepción, clasificación inteligente y derivación automática de incidencias urbanas en la ciudad de **Abancay, Apurímac (Perú)**. Permite a los ciudadanos reportar emergencias y problemas urbanos (seguridad, limpieza, vialidad y servicios públicos) desde **WhatsApp** o **Web**, visualizándolos en un radar georreferenciado en tiempo real con seguimiento de atención por entidad.
@@ -8,18 +7,18 @@ Plataforma de recepción, clasificación inteligente y derivación automática d
 
 ---
 
-## ✨ Funcionalidades Principales
+## ✨ Funcionalidades principales
 
 - **Radar Público Georreferenciado:** mapa interactivo con Leaflet, filtros por sector de Abancay, categoría, entidad derivada y estado (`PENDIENTE`, `DERIVADO`, `EN_REVISION`, `RESUELTO`), paginación, carrusel de múltiples evidencias fotográficas y visualización del comentario de atención de la entidad.
 - **Reporte Ciudadano:** envío desde el portal web (con carga de múltiples imágenes) o por WhatsApp Cloud API (con fusión inteligente de mensajes, ubicación y evidencia recientes).
 - **Clasificación y Derivación:** evaluación de veracidad, categoría, severidad y entidad destino (`SERENAZGO`, `PNP`, `LIMPIEZA_PUBLICA`, `MUNICIPALIDAD`, `SERVICIOS_PUBLICOS`) mediante **Google Gemini API**, con respaldo determinista (`FALLBACK`) ante errores, timeouts o límite de cuota (`429`).
-- **Consola Operativa y Control Central:** acceso institucional con menú lateral fijo, bandeja paginada, modal de atención con registro de comentario y transición de estados, además de vista de **Control Central** para `SUPER_ADMIN`, con carga por entidad y auditoría de baja veracidad / descartados.
+- **Consola Operativa y Control Central:** acceso institucional con menú lateral fijo, bandeja paginada, modal de atención con registro de comentario y transición de estados, además de vista de **Control Central** para `SUPER_ADMIN`, con carga por entidad y auditoría de baja veracidad y reportes descartados.
 
 ---
 
-## 🏗️ Arquitectura General
+## 🏗️ Arquitectura general
 
-El sistema sigue un estilo de **monolito modular en capas** en el backend, desacoplado de un cliente SPA en Angular y respaldado por servicios gestionados en la nube:
+El sistema sigue un estilo de **monolito modular en capas** en el backend, desacoplado de un cliente SPA en Angular y respaldado por servicios gestionados en la nube.
 
 ```text
 [Ciudadano / WhatsApp] ──► Meta WhatsApp Cloud API (ngrok / AWS) ──┐
@@ -34,7 +33,7 @@ El sistema sigue un estilo de **monolito modular en capas** en el backend, desac
 
 ---
 
-## 📁 Estructura del Repositorio
+## 📁 Estructura del repositorio
 
 ```text
 Alerta-Ciudadana-Abancay/
@@ -54,7 +53,7 @@ Alerta-Ciudadana-Abancay/
 
 ---
 
-## ⚙️ Requisitos Previos
+## ⚙️ Requisitos previos
 
 - Java JDK 21 (verificado con Java 21.0.10).
 - Node.js 18+ y npm (para el frontend Angular).
@@ -64,15 +63,15 @@ Alerta-Ciudadana-Abancay/
 ### Cuentas y credenciales de servicios externos
 
 - **Supabase (obligatorio):** proyecto con PostgreSQL y Storage (bucket de evidencias).
-- **AWS (requisito del curso):** cuenta/entorno para desplegar al menos un componente propio y configurar métricas y alarmas en CloudWatch.
-- **Google AI Studio — Gemini API (recomendado):** si no tienes clave o se agota el cupo gratuito (429), el sistema continúa operando con el clasificador FALLBACK.
+- **AWS (requisito del curso):** cuenta o entorno para desplegar al menos un componente propio y configurar métricas y alarmas en CloudWatch.
+- **Google AI Studio — Gemini API (recomendado):** si no tienes clave o se agota el cupo gratuito (`429`), el sistema continúa operando con el clasificador `FALLBACK`.
 - **Meta for Developers — WhatsApp Cloud API:** necesario para probar mensajes reales desde WhatsApp.
 
 ---
 
-## 🔑 Cómo Obtener las Cuentas y Credenciales
+## 🔑 Cómo obtener las cuentas y credenciales
 
-### 1. Supabase (Base de datos PostgreSQL + Storage)
+### 1. Supabase (base de datos PostgreSQL + Storage)
 
 1. Crea un proyecto en [Supabase](https://supabase.com/).
 2. En **Project Settings → Database**, copia los datos de conexión JDBC:
@@ -89,9 +88,9 @@ Alerta-Ciudadana-Abancay/
 1. Entra a [Google AI Studio](https://aistudio.google.com/) con tu cuenta de Google.
 2. Genera una API Key y guárdala en `GEMINI_API_KEY`.
 3. Define el modelo en `GEMINI_MODEL` (por ejemplo, `gemini-2.5-flash`).
-4. Si se alcanza el límite diario (429), el backend cae automáticamente al modo FALLBACK sin bloquear el registro del reporte.
+4. Si se alcanza el límite diario (`429`), el backend cae automáticamente al modo `FALLBACK` sin bloquear el registro del reporte.
 
-### 3. Meta WhatsApp Cloud API (Mensajes reales desde WhatsApp)
+### 3. Meta for Developers (mensajes reales desde WhatsApp)
 
 1. Entra a [Meta for Developers](https://developers.facebook.com/) y crea o abre una aplicación con el producto WhatsApp.
 2. En **WhatsApp → API Setup**, genera o copia:
@@ -101,7 +100,7 @@ Alerta-Ciudadana-Abancay/
 
 ---
 
-## 🔐 Configuración de Variables de Entorno
+## 🔐 Configuración de variables de entorno
 
 Crea un archivo `.env` en la raíz del proyecto tomando como referencia `.env.example`.
 
@@ -130,7 +129,7 @@ SUPABASE_STORAGE_BUCKET=evidencias-alertas
 
 ---
 
-## 🚀 Cómo Ejecutar el Proyecto en Local
+## 🚀 Cómo ejecutar el proyecto en local
 
 ### 1. Clonar el repositorio
 
@@ -139,7 +138,7 @@ git clone https://github.com/<TU_USUARIO>/Alerta-Ciudadana-Abancay.git
 cd Alerta-Ciudadana-Abancay
 ```
 
-### 2. Levantar el Backend (Spring Boot)
+### 2. Levantar el backend (Spring Boot)
 
 Desde la carpeta del proyecto:
 
@@ -160,7 +159,7 @@ El servidor iniciará en:
 http://localhost:8080
 ```
 
-### 3. Levantar el Frontend (Angular)
+### 3. Levantar el frontend (Angular)
 
 En otra terminal, desde la carpeta `frontend/`:
 
@@ -176,7 +175,7 @@ Abre en tu navegador:
 http://localhost:4200
 ```
 
-### 4. Exponer el Webhook con ngrok (Pruebas reales desde WhatsApp)
+### 4. Exponer el webhook con ngrok (pruebas reales desde WhatsApp)
 
 Con el backend corriendo en el puerto `8080`, ejecuta en otra terminal:
 
@@ -199,15 +198,15 @@ Finalmente, suscríbete al campo `messages` y guarda los cambios.
 
 ---
 
-## 🧪 Pruebas Rápidas
+## 🧪 Pruebas rápidas
 
-### Verificar estado del Backend
+### Verificar el estado del backend
 
 ```bash
 curl http://localhost:8080/actuator/health
 ```
 
-### Simular llegada de un reporte por Webhook de WhatsApp
+### Simular la llegada de un reporte por webhook de WhatsApp
 
 ```bash
 curl -X POST http://localhost:8080/api/webhook/whatsapp \
@@ -227,7 +226,7 @@ curl http://localhost:8080/api/reportes/publicos
 
 ---
 
-## 🤝 Flujo de Trabajo y Entrega (Git)
+## 🤝 Flujo de trabajo y entrega (Git)
 
 ### Crear una rama por funcionalidad o módulo
 
@@ -265,7 +264,7 @@ git push --tags
 
 ---
 
-## 👨‍💻 Proyecto Académico
+## 👨‍💻 Proyecto académico
 
 **Alerta Ciudadana Abancay**  
 Proyecto Final — AIS86 Arquitectura de Software  
