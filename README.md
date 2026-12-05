@@ -114,7 +114,7 @@ SPRING_DATASOURCE_USERNAME=postgres
 SPRING_DATASOURCE_PASSWORD=tu_password_aqui
 
 GEMINI_API_KEY=tu_api_key_de_gemini
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.8-flash
 
 WHATSAPP_VERIFY_TOKEN=alerta_abancay_2026
 WHATSAPP_ACCESS_TOKEN=tu_token_de_meta_whatsapp
