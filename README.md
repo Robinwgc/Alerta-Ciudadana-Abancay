@@ -87,7 +87,7 @@ Alerta-Ciudadana-Abancay/
 
 1. Entra a [Google AI Studio](https://aistudio.google.com/) con tu cuenta de Google.
 2. Genera una API Key y guárdala en `GEMINI_API_KEY`.
-3. Define el modelo en `GEMINI_MODEL` (por ejemplo, `gemini-2.5-flash`).
+3. Define el modelo en `GEMINI_MODEL` (por ejemplo, `gemini-3.8-flash`).
 4. Si se alcanza el límite diario (`429`), el backend cae automáticamente al modo `FALLBACK` sin bloquear el registro del reporte.
 
 ### 3. Meta for Developers (mensajes reales desde WhatsApp)
