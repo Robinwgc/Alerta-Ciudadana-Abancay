@@ -1,0 +1,298 @@
+@use '../../styles/paso';
+@use '../../styles/formulario';
+
+:host {
+  display: block;
+}
+
+.ubicacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ac-space-3);
+}
+
+.ubicacion__mapa {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-lg);
+  background: var(--ac-surface-sunken);
+  box-shadow: var(--ac-shadow-sm);
+}
+
+.ubicacion__lienzo {
+  z-index: 0;
+  width: 100%;
+  height: clamp(19rem, 42vh, 26rem);
+  background: var(--ac-surface-sunken);
+}
+
+.ubicacion__acciones {
+  position: absolute;
+  right: var(--ac-space-3);
+  bottom: var(--ac-space-3);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  gap: var(--ac-space-2);
+}
+
+.boton-ubicacion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--ac-tap-target);
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-pill);
+  background: var(--ac-surface-glass);
+  color: var(--ac-text);
+  font: inherit;
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-bold);
+  cursor: pointer;
+  box-shadow: var(--ac-shadow-sm);
+  backdrop-filter: blur(10px);
+  transition:
+    background-color var(--ac-duration-fast) var(--ac-ease-standard),
+    color var(--ac-duration-fast) var(--ac-ease-standard),
+    border-color var(--ac-duration-fast) var(--ac-ease-standard);
+}
+
+.boton-ubicacion:hover:not(:disabled) {
+  border-color: var(--ac-primary);
+  background: var(--ac-primary-soft);
+  color: var(--ac-primary);
+}
+
+.boton-ubicacion:focus-visible {
+  outline: 2px solid var(--ac-focus);
+  outline-offset: 2px;
+}
+
+.boton-ubicacion:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.ubicacion__coordenadas {
+  display: none;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-xs);
+  background: var(--ac-surface-glass);
+  color: var(--ac-text-muted);
+  font-family: var(--ac-font-mono);
+  font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(10px);
+}
+
+.ubicacion__ayuda {
+  margin: 0;
+  color: var(--ac-text-muted);
+  font-size: var(--ac-text-xs);
+  line-height: 1.45;
+}
+
+.ubicacion__mensaje {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  min-height: 0;
+  margin: 0;
+  color: var(--ac-text-muted);
+  font-size: var(--ac-text-xs);
+  line-height: 1.45;
+}
+
+.ubicacion__mensaje:empty {
+  display: none;
+}
+
+.ubicacion__mensaje lucide-icon {
+  flex: 0 0 auto;
+  margin-top: 0.05rem;
+}
+
+.ubicacion__mensaje[data-tipo='ok'] {
+  color: var(--ac-success);
+}
+
+.ubicacion__mensaje[data-tipo='error'] {
+  color: var(--ac-critical);
+}
+
+.ubicacion__datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ac-space-4);
+  margin-top: var(--ac-space-2);
+}
+
+.ubicacion__select {
+  display: block;
+  width: 100%;
+}
+
+.ubicacion__sugerencia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  color: var(--ac-info);
+  font-size: var(--ac-text-xs);
+  line-height: 1.45;
+}
+
+.ubicacion__sugerencia--ok {
+  color: var(--ac-success);
+}
+
+.ubicacion__sugerencia strong {
+  font-weight: var(--ac-weight-bold);
+}
+
+.enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ac-primary);
+  font: inherit;
+  font-size: inherit;
+  font-weight: var(--ac-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.enlace:focus-visible {
+  border-radius: var(--ac-radius-xs);
+  outline: 2px solid var(--ac-focus);
+  outline-offset: 2px;
+}
+
+.ubicacion__fuera {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--ac-tone-critical-border);
+  border-radius: var(--ac-radius-sm);
+  background: var(--ac-critical-soft);
+  color: var(--ac-critical);
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-medium);
+  line-height: 1.45;
+}
+
+.ubicacion__fuera lucide-icon {
+  flex: 0 0 auto;
+  margin-top: 0.05rem;
+}
+
+/* El pin se dibuja con HTML propio; Leaflet no debe añadir caja. */
+:host ::ng-deep .ubicacion__pin-host {
+  border: 0;
+  background: transparent;
+}
+
+:host ::ng-deep .ubicacion__pin-host:focus-visible {
+  border-radius: 50%;
+  outline: 2px solid var(--ac-focus);
+  outline-offset: 3px;
+}
+
+:host ::ng-deep .ubicacion__lienzo .leaflet-container {
+  font-family: var(--ac-font-sans);
+  background: var(--ac-surface-sunken);
+}
+
+:host ::ng-deep .ubicacion__lienzo .leaflet-control-zoom {
+  overflow: hidden;
+  border: 1px solid var(--ac-border) !important;
+  border-radius: var(--ac-radius-sm) !important;
+  box-shadow: var(--ac-shadow-sm);
+}
+
+:host ::ng-deep .ubicacion__lienzo .leaflet-control-zoom a {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-bottom-color: var(--ac-border);
+  background: var(--ac-surface);
+  color: var(--ac-text);
+  font-size: 1rem;
+  line-height: 2.1rem;
+}
+
+:host ::ng-deep .ubicacion__lienzo .leaflet-control-zoom a:hover {
+  background: var(--ac-primary-soft);
+  color: var(--ac-primary);
+}
+
+:host ::ng-deep .ubicacion__lienzo .leaflet-control-attribution {
+  margin: 0 var(--ac-space-2) var(--ac-space-2) 0;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-xs);
+  background: var(--ac-surface-glass) !important;
+  color: var(--ac-text-muted) !important;
+  font-size: 0.6rem;
+  backdrop-filter: blur(8px);
+}
+
+:host ::ng-deep .ubicacion__lienzo .leaflet-control-attribution a {
+  color: var(--ac-text-secondary) !important;
+}
+
+:host ::ng-deep .ubicacion__lienzo .leaflet-tooltip {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-pill);
+  background: var(--ac-surface);
+  color: var(--ac-text);
+  font-family: var(--ac-font-sans);
+  font-size: 0.68rem;
+  font-weight: var(--ac-weight-semibold);
+  box-shadow: var(--ac-shadow-sm);
+}
+
+:host ::ng-deep .ubicacion__lienzo .leaflet-tooltip-top::before {
+  border-top-color: var(--ac-surface);
+}
+
+@media (min-width: 60rem) {
+  .ubicacion__coordenadas {
+    display: inline-block;
+  }
+}
+
+@media (max-width: 44rem) {
+  .ubicacion__datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ubicacion__lienzo {
+    height: 17.5rem;
+  }
+
+  .ubicacion__acciones {
+    right: var(--ac-space-2);
+    bottom: var(--ac-space-2);
+    left: var(--ac-space-2);
+    justify-content: flex-end;
+  }
+
+  .boton-ubicacion {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton-ubicacion {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,23 @@
+:host {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.entity-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ac-space-2);
+  min-height: 1.75rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid;
+  border-radius: var(--ac-radius-sm);
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-semibold);
+  line-height: 1.2;
+}
+
+.entity-chip__texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

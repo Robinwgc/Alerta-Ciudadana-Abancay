@@ -1,0 +1,205 @@
+<section class="paso" aria-labelledby="titulo-paso-0">
+  <header class="paso__cabecera">
+    <span class="paso__eyebrow">Paso 1 · ¿Qué pasó?</span>
+    <h2 id="titulo-paso-0" class="paso__titulo" tabindex="-1">Cuéntanos qué está pasando</h2>
+    <p class="paso__descripcion">
+      Elige la categoría que mejor lo describa y cuéntanos los detalles. Así lo derivamos a la
+      entidad correcta.
+    </p>
+  </header>
+
+  <fieldset
+    class="campo campo--fieldset"
+    [attr.aria-invalid]="mostrarErrores() && errores().categoria ? 'true' : null"
+    [attr.aria-describedby]="mostrarErrores() && errores().categoria ? 'error-categoria' : null"
+  >
+    <legend class="campo__label">
+      ¿Qué tipo de problema es?
+      <span class="campo__req">Obligatorio</span>
+    </legend>
+
+    <div class="categorias">
+      @for (item of categoriasPrincipales; track item.clave) {
+        <label
+          class="categoria"
+          [class.categoria--activa]="categoria() === item.clave"
+          [attr.data-tone]="item.tono"
+        >
+          <input
+            class="categoria__input"
+            type="radio"
+            name="categoria-reporte"
+            [value]="item.clave"
+            [checked]="categoria() === item.clave"
+            (change)="seleccionar(item.clave)"
+          />
+
+          <span class="ac-tone categoria__icono" [attr.data-ac-tone]="item.tono" aria-hidden="true">
+            <lucide-icon [img]="item.icono" [size]="22" [strokeWidth]="1.9" />
+          </span>
+
+          <span class="categoria__texto">
+            <strong>{{ item.etiqueta }}</strong>
+            <small>{{ item.ejemplo }}</small>
+          </span>
+
+          <span class="categoria__estado">
+            @if (categoria() === item.clave) {
+              <lucide-icon [img]="Check" [size]="12" [strokeWidth]="2.6" aria-hidden="true" />
+              Seleccionada
+            } @else {
+              Elegir
+            }
+          </span>
+        </label>
+      }
+
+      <label
+        class="categoria categoria--otro"
+        [class.categoria--activa]="categoria() === categoriaOtro.clave"
+        [attr.data-tone]="categoriaOtro.tono"
+      >
+        <input
+          class="categoria__input"
+          type="radio"
+          name="categoria-reporte"
+          [value]="categoriaOtro.clave"
+          [checked]="categoria() === categoriaOtro.clave"
+          (change)="seleccionar(categoriaOtro.clave)"
+        />
+
+        <span
+          class="ac-tone categoria__icono"
+          [attr.data-ac-tone]="categoriaOtro.tono"
+          aria-hidden="true"
+        >
+          <lucide-icon [img]="categoriaOtro.icono" [size]="22" [strokeWidth]="1.9" />
+        </span>
+
+        <span class="categoria__texto">
+          <strong>{{ categoriaOtro.etiqueta }}</strong>
+          <small>{{ categoriaOtro.ejemplo }}</small>
+        </span>
+
+        <span class="categoria__estado">
+          @if (categoria() === categoriaOtro.clave) {
+            <lucide-icon [img]="Check" [size]="12" [strokeWidth]="2.6" aria-hidden="true" />
+            Seleccionada
+          } @else {
+            Elegir
+          }
+        </span>
+      </label>
+    </div>
+
+    @if (mostrarErrores() && errores().categoria) {
+      <p id="error-categoria" class="campo__error" role="alert">
+        {{ errores().categoria }}
+      </p>
+    }
+  </fieldset>
+
+  <div class="campo">
+    <label class="campo__label" for="descripcion-reporte">
+      Describe la situación
+      <span class="campo__req">Obligatorio</span>
+    </label>
+
+    <textarea
+      id="descripcion-reporte"
+      class="campo__textarea"
+      [class.campo__control--error]="mostrarErrores() && errores().descripcion"
+      rows="5"
+      [maxlength]="maxDescripcion"
+      [placeholder]="'Ej.: Hay basura acumulada frente al mercado y ya lleva varios días. El olor es fuerte por las tardes.'"
+      [ngModel]="descripcion()"
+      (ngModelChange)="descripcion.set($event)"
+      [attr.aria-invalid]="mostrarErrores() && errores().descripcion ? 'true' : null"
+      [attr.aria-describedby]="descripcionDescrita()"
+    ></textarea>
+
+    <div class="campo__pie">
+      <span id="ayuda-descripcion" class="campo__ayuda">
+        Incluye referencias, horarios o detalles que ayuden a ubicar el problema. Mínimo
+        {{ minDescripcion }} caracteres.
+      </span>
+      <span class="contador" [class.contador--error]="contadorEnAlerta()">
+        {{ longitudDescripcion() }}/{{ maxDescripcion }}
+      </span>
+    </div>
+
+    @if (mostrarErrores() && errores().descripcion) {
+      <p id="error-descripcion" class="campo__error" role="alert">
+        {{ errores().descripcion }}
+      </p>
+    }
+  </div>
+
+  <fieldset class="contacto">
+    <legend class="contacto__leyenda">
+      ¿Quieres que te contactemos?
+      <span class="campo__opcional">Opcional</span>
+    </legend>
+
+    <p class="contacto__nota">
+      <lucide-icon [img]="LockKeyhole" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+      Solo lo usamos para darte seguimiento. Tu nombre y teléfono no aparecen en el radar público.
+    </p>
+
+    <div class="contacto__grid">
+      <div class="campo">
+        <label class="campo__label" for="nombre-reporte">Tu nombre</label>
+        <input
+          id="nombre-reporte"
+          class="campo__control"
+          type="text"
+          autocomplete="name"
+          maxlength="80"
+          placeholder="Ej.: María Quispe"
+          [ngModel]="nombre()"
+          (ngModelChange)="nombre.set($event)"
+        />
+      </div>
+
+      <div class="campo">
+        <label class="campo__label" for="telefono-reporte">Celular o WhatsApp</label>
+        <input
+          id="telefono-reporte"
+          class="campo__control"
+          [class.campo__control--error]="mostrarErrores() && errores().telefono"
+          type="tel"
+          inputmode="tel"
+          autocomplete="tel"
+          maxlength="20"
+          placeholder="Ej.: 987 654 321"
+          [ngModel]="telefono()"
+          (ngModelChange)="telefono.set($event)"
+          [attr.aria-invalid]="mostrarErrores() && errores().telefono ? 'true' : null"
+          [attr.aria-describedby]="telefonoDescrito()"
+        />
+        <span id="ayuda-telefono" class="campo__ayuda">
+          Si nos dejas tu número, podremos avisarte cuando haya novedades.
+        </span>
+        @if (mostrarErrores() && errores().telefono) {
+          <p id="error-telefono" class="campo__error" role="alert">
+            {{ errores().telefono }}
+          </p>
+        }
+      </div>
+    </div>
+  </fieldset>
+
+  <aside class="emergencia" role="note" aria-label="Aviso para emergencias">
+    <span class="emergencia__icono" aria-hidden="true">
+      <lucide-icon [img]="avisoEmergencia.icono" [size]="20" [strokeWidth]="2" />
+    </span>
+    <div class="emergencia__texto">
+      <strong>{{ avisoEmergencia.titulo }}</strong>
+      <p>{{ avisoEmergencia.texto }}</p>
+    </div>
+    <a class="emergencia__llamar" [href]="'tel:' + avisoEmergencia.telefono">
+      <lucide-icon [img]="Phone" [size]="15" [strokeWidth]="2.2" aria-hidden="true" />
+      Llamar al {{ avisoEmergencia.telefono }}
+    </a>
+  </aside>
+</section>

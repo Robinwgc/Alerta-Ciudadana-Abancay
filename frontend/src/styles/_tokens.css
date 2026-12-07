@@ -1,0 +1,266 @@
+/* =========================================================
+   Alerta Ciudadana Abancay · Tokens de diseño
+   Prefijo --ac-* para convivir con el tema existente.
+   Claro por defecto; el modo oscuro se activa con .dark
+   o con data-theme="oscuro".
+   ========================================================= */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- Tipografía ---------- */
+  --ac-font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --ac-font-display: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --ac-font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+
+  --ac-text-xs: 0.75rem;
+  --ac-text-sm: 0.8125rem;
+  --ac-text-base: 0.9375rem;
+  --ac-text-md: 1rem;
+  --ac-text-lg: 1.125rem;
+  --ac-text-xl: 1.25rem;
+  --ac-text-2xl: 1.5rem;
+  --ac-text-3xl: 1.875rem;
+  --ac-text-4xl: 2.25rem;
+  --ac-text-5xl: 3rem;
+
+  --ac-leading-tight: 1.15;
+  --ac-leading-snug: 1.3;
+  --ac-leading-normal: 1.55;
+  --ac-leading-relaxed: 1.7;
+
+  --ac-weight-regular: 400;
+  --ac-weight-medium: 500;
+  --ac-weight-semibold: 600;
+  --ac-weight-bold: 700;
+  --ac-weight-extrabold: 800;
+
+  --ac-tracking-tight: -0.02em;
+  --ac-tracking-normal: 0;
+  --ac-tracking-wide: 0.04em;
+  --ac-tracking-wider: 0.08em;
+
+  /* ---------- Espaciado (base 4 px) ---------- */
+  --ac-space-0: 0;
+  --ac-space-1: 0.25rem;
+  --ac-space-2: 0.5rem;
+  --ac-space-3: 0.75rem;
+  --ac-space-4: 1rem;
+  --ac-space-5: 1.25rem;
+  --ac-space-6: 1.5rem;
+  --ac-space-7: 1.75rem;
+  --ac-space-8: 2rem;
+  --ac-space-10: 2.5rem;
+  --ac-space-12: 3rem;
+  --ac-space-14: 3.5rem;
+  --ac-space-16: 4rem;
+  --ac-space-20: 5rem;
+  --ac-space-24: 6rem;
+
+  /* ---------- Radios ---------- */
+  --ac-radius-xs: 0.375rem;
+  --ac-radius-sm: 0.625rem;
+  --ac-radius-md: 0.875rem;
+  --ac-radius-lg: 1.25rem;
+  --ac-radius-xl: 1.75rem;
+  --ac-radius-2xl: 2.25rem;
+  --ac-radius-pill: 999px;
+
+  /* ---------- Estructura ---------- */
+  --ac-container: 76rem;
+  --ac-container-narrow: 44rem;
+  --ac-gutter: clamp(1rem, 4vw, 2rem);
+  --ac-header-height: 4.5rem;
+  --ac-sidebar-width: 17rem;
+  --ac-tap-target: 2.75rem;
+
+  /* ---------- Movimiento ---------- */
+  --ac-duration-fast: 150ms;
+  --ac-duration-base: 250ms;
+  --ac-duration-slow: 400ms;
+  --ac-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ac-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ac-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ---------- Capas ---------- */
+  --ac-z-base: 0;
+  --ac-z-sticky: 100;
+  --ac-z-dropdown: 1000;
+  --ac-z-overlay: 1100;
+  --ac-z-modal: 1200;
+  --ac-z-toast: 1300;
+  --ac-z-tooltip: 1400;
+
+  /* ---------- Superficies ---------- */
+  --ac-bg: #f8f7f3;
+  --ac-bg-subtle: #f1efe9;
+  --ac-surface: #ffffff;
+  --ac-surface-raised: #ffffff;
+  --ac-surface-sunken: #f1efe9;
+  --ac-surface-glass: rgba(255, 255, 255, 0.78);
+  --ac-overlay: rgba(35, 32, 27, 0.46);
+
+  /* ---------- Bordes ---------- */
+  --ac-border: #e3ded3;
+  --ac-border-strong: #cbc4b6;
+  --ac-border-focus: #2c8477;
+
+  /* ---------- Texto ---------- */
+  --ac-text: #23201b;
+  --ac-text-secondary: #4c463b;
+  --ac-text-muted: #675f52;
+  --ac-text-inverse: #f8f7f3;
+
+  /* ---------- Marca ---------- */
+  --ac-primary: #1d574f;
+  --ac-primary-hover: #1a4741;
+  --ac-primary-active: #153a35;
+  --ac-primary-soft: #e4f1ed;
+  --ac-primary-soft-strong: #cfe8e1;
+  --ac-on-primary: #ffffff;
+
+  --ac-accent: #8a5a0a;
+  --ac-accent-hover: #744b07;
+  --ac-accent-soft: #f7edd8;
+  --ac-on-accent: #ffffff;
+
+  --ac-gradient-brand: linear-gradient(120deg, #1d574f 0%, #2c8477 55%, #6f6a3a 100%);
+
+  /* ---------- Semánticos ---------- */
+  --ac-success: #2d6a4d;
+  --ac-success-soft: #e4f1ea;
+  --ac-warning: #9a4c0a;
+  --ac-warning-soft: #fbebd9;
+  --ac-danger: #b42318;
+  --ac-danger-soft: #fbe9e7;
+  --ac-critical: #a71913;
+  --ac-critical-soft: #fbe7e5;
+  --ac-info: #3f4b9e;
+  --ac-info-soft: #eceefb;
+  --ac-neutral: #5d5549;
+  --ac-neutral-soft: #f0ede6;
+
+  /* ---------- Tonos de estado ---------- */
+  --ac-tone-primary: var(--ac-primary);
+  --ac-tone-primary-soft: var(--ac-primary-soft);
+  --ac-tone-primary-border: #bcdcd5;
+
+  --ac-tone-neutral: var(--ac-neutral);
+  --ac-tone-neutral-soft: var(--ac-neutral-soft);
+  --ac-tone-neutral-border: #ddd7cb;
+
+  --ac-tone-info: var(--ac-info);
+  --ac-tone-info-soft: var(--ac-info-soft);
+  --ac-tone-info-border: #cfd4f2;
+
+  --ac-tone-accent: var(--ac-accent);
+  --ac-tone-accent-soft: var(--ac-accent-soft);
+  --ac-tone-accent-border: #ecd9b3;
+
+  --ac-tone-success: var(--ac-success);
+  --ac-tone-success-soft: var(--ac-success-soft);
+  --ac-tone-success-border: #bcdccb;
+
+  --ac-tone-warning: var(--ac-warning);
+  --ac-tone-warning-soft: var(--ac-warning-soft);
+  --ac-tone-warning-border: #efd0ad;
+
+  --ac-tone-critical: var(--ac-critical);
+  --ac-tone-critical-soft: var(--ac-critical-soft);
+  --ac-tone-critical-border: #f2c2bd;
+
+  /* ---------- Foco y selección ---------- */
+  --ac-selection: #cfe8e1;
+  --ac-focus: #2c8477;
+  --ac-focus-ring: 0 0 0 3px rgba(44, 132, 119, 0.28);
+
+  /* ---------- Esqueletos ---------- */
+  --ac-skeleton-base: #ece8df;
+  --ac-skeleton-highlight: #f7f5f0;
+
+  /* ---------- Sombras ---------- */
+  --ac-shadow-xs: 0 1px 2px rgba(35, 32, 27, 0.06);
+  --ac-shadow-sm: 0 2px 8px -2px rgba(35, 32, 27, 0.12);
+  --ac-shadow-md: 0 12px 32px -16px rgba(35, 32, 27, 0.24);
+  --ac-shadow-lg: 0 28px 64px -28px rgba(35, 32, 27, 0.3);
+  --ac-shadow-glow: 0 18px 44px -22px rgba(44, 132, 119, 0.4);
+}
+
+/* El tema claro también se fuerza explícitamente cuando el servicio lo indica. */
+:root.light,
+:root[data-theme='claro'] {
+  color-scheme: light;
+}
+
+/* =========================================================
+   Modo oscuro
+   ========================================================= */
+:root.dark,
+:root[data-theme='oscuro'] {
+  color-scheme: dark;
+
+  --ac-bg: #0d1411;
+  --ac-bg-subtle: #101814;
+  --ac-surface: #151d18;
+  --ac-surface-raised: #1b2620;
+  --ac-surface-sunken: #0a100d;
+  --ac-surface-glass: rgba(21, 29, 24, 0.78);
+  --ac-overlay: rgba(0, 0, 0, 0.62);
+
+  --ac-border: rgba(201, 206, 199, 0.12);
+  --ac-border-strong: rgba(201, 206, 199, 0.24);
+  --ac-border-focus: #7cc9ba;
+
+  --ac-text: #f4f5f1;
+  --ac-text-secondary: #c9cec7;
+  --ac-text-muted: #a7afa6;
+  --ac-text-inverse: #151d18;
+
+  --ac-primary: #7cc9ba;
+  --ac-primary-hover: #9ad8cc;
+  --ac-primary-active: #b6e4db;
+  --ac-primary-soft: rgba(124, 201, 186, 0.14);
+  --ac-primary-soft-strong: rgba(124, 201, 186, 0.22);
+  --ac-on-primary: #072a24;
+
+  --ac-accent: #f0b35c;
+  --ac-accent-hover: #f5c67f;
+  --ac-accent-soft: rgba(240, 179, 92, 0.14);
+  --ac-on-accent: #2a1a02;
+
+  --ac-gradient-brand: linear-gradient(120deg, #7cc9ba 0%, #4a9f92 55%, #d2a24c 100%);
+
+  --ac-success: #7fd3a3;
+  --ac-success-soft: rgba(127, 211, 163, 0.14);
+  --ac-warning: #f0b35c;
+  --ac-warning-soft: rgba(240, 179, 92, 0.14);
+  --ac-danger: #f58a80;
+  --ac-danger-soft: rgba(245, 138, 128, 0.14);
+  --ac-critical: #ff8a80;
+  --ac-critical-soft: rgba(255, 138, 128, 0.14);
+  --ac-info: #aab4f8;
+  --ac-info-soft: rgba(170, 180, 248, 0.14);
+  --ac-neutral: #c9cec7;
+  --ac-neutral-soft: rgba(201, 206, 199, 0.12);
+
+  --ac-tone-primary-border: rgba(124, 201, 186, 0.38);
+  --ac-tone-neutral-border: rgba(201, 206, 199, 0.26);
+  --ac-tone-info-border: rgba(170, 180, 248, 0.38);
+  --ac-tone-accent-border: rgba(240, 179, 92, 0.38);
+  --ac-tone-success-border: rgba(127, 211, 163, 0.38);
+  --ac-tone-warning-border: rgba(240, 179, 92, 0.38);
+  --ac-tone-critical-border: rgba(255, 138, 128, 0.4);
+
+  --ac-selection: rgba(124, 201, 186, 0.3);
+  --ac-focus: #7cc9ba;
+  --ac-focus-ring: 0 0 0 3px rgba(124, 201, 186, 0.32);
+
+  --ac-skeleton-base: #1b2620;
+  --ac-skeleton-highlight: #24332b;
+
+  --ac-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ac-shadow-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.5);
+  --ac-shadow-md: 0 16px 40px -20px rgba(0, 0, 0, 0.65);
+  --ac-shadow-lg: 0 32px 80px -32px rgba(0, 0, 0, 0.75);
+  --ac-shadow-glow: 0 18px 48px -20px rgba(124, 201, 186, 0.28);
+}

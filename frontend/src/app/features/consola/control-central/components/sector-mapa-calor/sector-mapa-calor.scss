@@ -1,0 +1,87 @@
+:host {
+  display: block;
+}
+
+.sector-mapa {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-md);
+  background: var(--ac-surface-sunken);
+  isolation: isolate;
+}
+
+.sector-mapa__lienzo {
+  z-index: 0;
+  width: 100%;
+  height: 17.5rem;
+  background: var(--ac-surface-sunken);
+}
+
+:host ::ng-deep .sector-mapa--oscuro .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92) saturate(0.65);
+}
+
+:host ::ng-deep .sector-mapa .leaflet-control-zoom {
+  overflow: hidden;
+  border: 1px solid var(--ac-border) !important;
+  border-radius: var(--ac-radius-xs) !important;
+  box-shadow: var(--ac-shadow-xs);
+}
+
+:host ::ng-deep .sector-mapa .leaflet-control-zoom a {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-bottom-color: var(--ac-border);
+  background: var(--ac-surface);
+  color: var(--ac-text);
+  font-size: 0.95rem;
+  line-height: 1.85rem;
+}
+
+:host ::ng-deep .sector-mapa .leaflet-control-attribution {
+  margin: 0 var(--ac-space-1) var(--ac-space-1) 0;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-xs);
+  background: var(--ac-surface-glass);
+  color: var(--ac-text-muted);
+  font-size: 0.58rem;
+}
+
+.sector-mapa__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ac-space-3);
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid var(--ac-border);
+  background: var(--ac-surface-raised);
+  color: var(--ac-text-secondary);
+  font-size: 0.72rem;
+  font-weight: var(--ac-weight-semibold);
+}
+
+.leyenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.leyenda-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+}
+
+.leyenda-dot--normal {
+  background: var(--ac-tone-primary);
+}
+
+.leyenda-dot--alta {
+  background: var(--ac-tone-warning);
+}
+
+.leyenda-dot--critica {
+  background: var(--ac-tone-critical);
+}

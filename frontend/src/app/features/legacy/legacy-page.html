@@ -1,0 +1,123 @@
+<a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+
+<div class="app-shell">
+  @if (cabeceraVisible()) {
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button
+          type="button"
+          class="brand"
+          (click)="vistaActiva.set('PUBLICO')"
+          aria-label="Ir al radar ciudadano de Abancay"
+        >
+          <app-logo [size]="42" />
+          <span class="brand-copy">
+            <strong>Alerta <span class="text-gradient">Abancay</span></strong>
+            <small>Radar ciudadano inteligente</small>
+          </span>
+        </button>
+
+        <div class="topbar-actions">
+          <span class="status-chip" aria-hidden="true">
+            <span class="live-dot"></span>
+            En vivo
+          </span>
+
+          <nav class="nav-tabs" aria-label="Navegación principal">
+            <button
+              type="button"
+              [class.active]="vistaActiva() === 'PUBLICO'"
+              (click)="vistaActiva.set('PUBLICO')"
+            >
+              <app-icon name="radar" [size]="16" />
+              <span>Radar ciudadano</span>
+            </button>
+            <button
+              type="button"
+              [class.active]="vistaActiva() === 'OPERATIVO'"
+              (click)="vistaActiva.set('OPERATIVO')"
+            >
+              <app-icon name="shield" [size]="16" />
+              <span>{{ sesionActual() ? 'Panel institucional' : 'Acceso institucional' }}</span>
+            </button>
+          </nav>
+
+          <button
+            type="button"
+            class="icon-btn theme-toggle"
+            (click)="tema.alternar()"
+            [attr.aria-label]="tema.etiquetaAccion()"
+            [attr.title]="tema.etiquetaAccion()"
+          >
+            <app-icon [name]="tema.esOscuro() ? 'sun' : 'moon'" [size]="18" />
+          </button>
+        </div>
+      </div>
+    </header>
+  }
+
+  <main id="contenido-principal" [class.container]="contenedorVisible()">
+    @if (vistaActiva() === 'PUBLICO') {
+      <app-radar-publico />
+    } @else {
+      <app-panel-operativo
+        (sesionCambiada)="sesionActual.set($event)"
+        (irRadarPublico)="vistaActiva.set('PUBLICO')"
+      />
+    }
+  </main>
+
+  @if (vistaActiva() === 'PUBLICO') {
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="footer-logo-row">
+            <app-logo [size]="36" />
+            <div>
+              <strong>Alerta Ciudadana Abancay</strong>
+              <span>Abancay · Apurímac · Perú</span>
+            </div>
+          </div>
+          <p>
+            Tecnología cívica para reportar, clasificar y atender incidencias urbanas con la
+            participación de toda la comunidad.
+          </p>
+          <span class="footer-made">
+            <app-icon name="heart" [size]="14" />
+            Hecho con orgullo en Apurímac
+          </span>
+        </div>
+
+        <div class="footer-col">
+          <h4>Producto</h4>
+          <button type="button" class="footer-link" (click)="vistaActiva.set('PUBLICO'); irArriba()">
+            Radar ciudadano
+          </button>
+          <button type="button" class="footer-link" (click)="vistaActiva.set('OPERATIVO')">
+            Panel institucional
+          </button>
+          <span class="footer-text">Actualización automática cada 8 segundos</span>
+        </div>
+
+        <div class="footer-col">
+          <h4>Canales de reporte</h4>
+          <span class="footer-with-icon"><app-icon name="message" [size]="15" /> WhatsApp Cloud API</span>
+          <span class="footer-with-icon"><app-icon name="globe" [size]="15" /> Portal web ciudadano</span>
+          <span class="footer-with-icon"><app-icon name="sparkles" [size]="15" /> Clasificación con IA</span>
+        </div>
+
+        <div class="footer-col">
+          <h4>Transparencia</h4>
+          <span class="footer-with-icon"><app-icon name="lock" [size]="15" /> Protección de datos</span>
+          <span class="footer-with-icon"><app-icon name="shield-check" [size]="15" /> Uso responsable de IA</span>
+          <span class="footer-with-icon"><app-icon name="users" [size]="15" /> Gestión por entidad</span>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© {{ anioActual }} Alerta Ciudadana Abancay · Proyecto académico UNAMBA</span>
+        <span>SLAY HACKS 2026 · Hecho para servir a la comunidad</span>
+      </div>
+    </footer>
+  }
+</div>

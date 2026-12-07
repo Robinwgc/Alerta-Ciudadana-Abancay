@@ -1,0 +1,367 @@
+<a class="ac-skip-link" href="#lista-radar">Saltar a la lista de reportes</a>
+
+<div class="radar-pagina">
+  <header class="radar-header">
+    <a class="marca" routerLink="/radar" aria-label="Alerta Ciudadana Abancay, ir al radar">
+      <app-logo [size]="38" />
+      <span class="marca__texto">
+        <strong>Alerta Ciudadana</strong>
+        <small>Abancay · Radar público</small>
+      </span>
+    </a>
+
+    <span class="radar-header__lugar">
+      <lucide-icon [img]="MapPin" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+      Abancay, Apurímac
+    </span>
+
+    <div class="radar-header__acciones">
+      <a
+        class="boton boton--fantasma acceso"
+        routerLink="/consola/login"
+        aria-label="Acceso institucional al panel operativo"
+      >
+        <lucide-icon [img]="LockKeyhole" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+        <span>Acceso institucional</span>
+      </a>
+
+      <button
+        type="button"
+        class="boton-icono"
+        [attr.aria-label]="tema.etiquetaAccion()"
+        [attr.title]="tema.etiquetaAccion()"
+        (click)="tema.alternar()"
+      >
+        @if (tema.esOscuro()) {
+          <lucide-icon [img]="Sun" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+        } @else {
+          <lucide-icon [img]="Moon" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+        }
+      </button>
+
+      <a
+        class="boton boton--primario"
+        routerLink="/reportar"
+        aria-label="Reportar una incidencia"
+      >
+        <lucide-icon [img]="Plus" [size]="17" [strokeWidth]="2.2" aria-hidden="true" />
+        <span>Reportar incidencia</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="radar-main">
+    <app-radar-mapa
+      #mapa
+      [reportes]="filtrados()"
+      [resaltado]="resaltado()"
+      [cargando]="cargando()"
+      (resaltar)="alResaltar($event)"
+      (seleccionar)="alSeleccionarEnMapa($event)"
+      (verDetalle)="abrirDetalle($event)"
+    />
+
+    @if (!esMovil()) {
+      <aside
+        class="panel"
+        [class.panel--cerrado]="!panelAbierto()"
+        [attr.aria-hidden]="!panelAbierto()"
+        [attr.inert]="!panelAbierto() ? '' : null"
+        aria-label="Panel de reportes y filtros"
+      >
+        <header class="panel__cabecera">
+          <div class="panel__intro">
+            <span class="panel__eyebrow">
+              <span class="panel__pulso" aria-hidden="true"></span>
+              Radar público
+            </span>
+            <h1>Abancay, incidencia por incidencia</h1>
+            <p>
+              Explora lo que reporta la ciudadanía, filtra por sector y sigue el estado de cada
+              caso.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="panel__colapsar"
+            id="cerrar-panel-radar"
+            aria-label="Ocultar panel de reportes"
+            aria-controls="panel-radar"
+            [attr.aria-expanded]="panelAbierto()"
+            (click)="alternarPanel()"
+          >
+            <lucide-icon
+              [img]="PanelLeftClose"
+              [size]="18"
+              [strokeWidth]="2"
+              aria-hidden="true"
+            />
+          </button>
+        </header>
+
+        <div class="panel__scroll" id="panel-radar">
+          <div class="panel__actualizacion">
+            <span>
+              <lucide-icon [img]="Clock3" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+              Actualizado hoy a las {{ actualizadoTexto() }}
+            </span>
+            <button
+              type="button"
+              class="panel__refrescar"
+              aria-label="Actualizar reportes"
+              [disabled]="cargando()"
+              (click)="cargar()"
+            >
+              <lucide-icon
+                [img]="RefreshCw"
+                [size]="15"
+                [strokeWidth]="2"
+                [class.girando]="cargando()"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+
+          @if (origen() === 'demo') {
+            <p class="aviso-demo" role="status">
+              <lucide-icon [img]="Info" [size]="16" [strokeWidth]="2" aria-hidden="true" />
+              <span>
+                La API pública no respondió. Estás viendo datos de demostración para revisar el
+                diseño.
+              </span>
+            </p>
+          }
+
+          <app-radar-metricas [metricas]="metricas()" [cargando]="cargando()" />
+
+          <div class="panel__bloque">
+            <app-radar-filtros
+              [filtros]="filtros()"
+              [opciones]="opciones()"
+              [total]="totalFiltrados()"
+              [cargando]="cargando()"
+              (cambio)="aplicarFiltros($event)"
+            />
+          </div>
+
+          <div class="panel__bloque" id="lista-radar">
+            <app-radar-lista
+              [reportes]="paginados()"
+              [total]="totalFiltrados()"
+              [pagina]="paginaActual()"
+              [tamano]="tamano()"
+              [cargando]="cargando()"
+              [resaltado]="resaltado()"
+              [orden]="orden()"
+              (resaltar)="alResaltar($event)"
+              (verDetalle)="abrirDetalle($event)"
+              (paginaCambio)="cambiarPagina($event)"
+              (ordenCambio)="cambiarOrden($event)"
+              (limpiar)="limpiarFiltros()"
+            />
+          </div>
+        </div>
+      </aside>
+
+      @if (!panelAbierto()) {
+        <button
+          type="button"
+          class="panel-abrir"
+          id="boton-abrir-panel"
+          aria-label="Mostrar panel de reportes y filtros"
+          aria-controls="panel-radar"
+          [attr.aria-expanded]="panelAbierto()"
+          (click)="alternarPanel()"
+        >
+          <lucide-icon [img]="PanelLeftOpen" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+          <span>Reportes</span>
+        </button>
+      }
+    }
+
+    @if (esMovil()) {
+      @if (posicionHoja() === 'cerrado') {
+        <button
+          type="button"
+          class="filtros-fab"
+          id="boton-filtros-flotante"
+          aria-label="Abrir filtros de reportes"
+          aria-haspopup="dialog"
+          (click)="abrirFiltrosMovil()"
+        >
+          <lucide-icon
+            [img]="SlidersHorizontal"
+            [size]="17"
+            [strokeWidth]="2"
+            aria-hidden="true"
+          />
+          Filtros
+          @if (activos() > 0) {
+            <span class="filtros-fab__badge">{{ activos() }}</span>
+          }
+        </button>
+      }
+
+      <section
+        class="hoja"
+        [attr.data-posicion]="posicionHoja()"
+        [class.hoja--arrastrando]="arrastrando()"
+        [style.height.px]="altoArrastre()"
+        aria-label="Lista de reportes en el mapa"
+      >
+        <div
+          class="hoja__asa"
+          role="button"
+          tabindex="0"
+          aria-label="Arrastra o usa las flechas para cambiar el alto de la lista"
+          aria-controls="hoja-contenido"
+          [attr.aria-expanded]="posicionHoja() !== 'cerrado'"
+          (pointerdown)="iniciarArrastre($event)"
+          (pointermove)="moverArrastre($event)"
+          (pointerup)="soltarArrastre()"
+          (pointercancel)="cancelarArrastre()"
+          (keydown)="alTecladoAsa($event)"
+          (click)="alClicAsa()"
+        >
+          <span class="hoja__barra" aria-hidden="true"></span>
+        </div>
+
+        <header class="hoja__cabecera">
+          <div class="hoja__resumen">
+            <strong aria-live="polite">
+              {{ totalFiltrados() }}
+              {{ totalFiltrados() === 1 ? 'reporte' : 'reportes' }}
+            </strong>
+            <span>Actualizado a las {{ actualizadoTexto() }}</span>
+          </div>
+
+          @if (posicionHoja() !== 'cerrado') {
+            <button
+              type="button"
+              class="hoja__accion"
+              id="boton-filtros-hoja"
+              aria-haspopup="dialog"
+              (click)="abrirFiltrosMovil()"
+            >
+              <lucide-icon
+                [img]="SlidersHorizontal"
+                [size]="15"
+                [strokeWidth]="2"
+                aria-hidden="true"
+              />
+              Filtros
+              @if (activos() > 0) {
+                <span class="hoja__badge">{{ activos() }}</span>
+              }
+            </button>
+          }
+
+          <button
+            type="button"
+            class="hoja__toggle"
+            [attr.aria-label]="
+              posicionHoja() === 'completo' ? 'Reducir la lista' : 'Ampliar la lista'
+            "
+            (click)="alternarHoja()"
+          >
+            @if (posicionHoja() === 'completo') {
+              <lucide-icon [img]="ChevronDown" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+            } @else {
+              <lucide-icon [img]="ChevronUp" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+            }
+          </button>
+        </header>
+
+        <div class="hoja__cuerpo" id="hoja-contenido">
+          @if (origen() === 'demo') {
+            <p class="aviso-demo" role="status">
+              <lucide-icon [img]="Info" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+              <span>Datos de demostración: la API pública no respondió.</span>
+            </p>
+          }
+
+          <app-radar-metricas
+            [metricas]="metricas()"
+            [cargando]="cargando()"
+            [compacto]="true"
+          />
+
+          <div id="lista-radar">
+            <app-radar-lista
+              [reportes]="paginados()"
+              [total]="totalFiltrados()"
+              [pagina]="paginaActual()"
+              [tamano]="tamano()"
+              [cargando]="cargando()"
+              [resaltado]="resaltado()"
+              [orden]="orden()"
+              (resaltar)="alResaltar($event)"
+              (verDetalle)="abrirDetalle($event)"
+              (paginaCambio)="cambiarPagina($event)"
+              (ordenCambio)="cambiarOrden($event)"
+              (limpiar)="limpiarFiltros()"
+            />
+          </div>
+        </div>
+      </section>
+    }
+  </main>
+</div>
+
+@if (seleccionado(); as reporte) {
+  <app-detalle-reporte [reporte]="reporte" (cerrar)="cerrarDetalle()" />
+}
+
+@if (filtrosMovil()) {
+  <div class="drawer-fondo" (click)="cerrarFiltrosMovil()" aria-hidden="true"></div>
+
+  <section
+    class="drawer-filtros"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-filtros-titulo"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="drawer-filtros__cabecera">
+      <h2 id="drawer-filtros-titulo">
+        <lucide-icon
+          [img]="SlidersHorizontal"
+          [size]="18"
+          [strokeWidth]="2"
+          aria-hidden="true"
+        />
+        Filtrar reportes
+      </h2>
+
+      <button
+        type="button"
+        id="cerrar-filtros"
+        class="drawer-filtros__cerrar"
+        aria-label="Cerrar filtros"
+        (click)="cerrarFiltrosMovil()"
+      >
+        <lucide-icon [img]="X" [size]="20" [strokeWidth]="2" aria-hidden="true" />
+      </button>
+    </header>
+
+    <div class="drawer-filtros__cuerpo">
+      <app-radar-filtros
+        [filtros]="filtros()"
+        [opciones]="opciones()"
+        [total]="totalFiltrados()"
+        [cargando]="cargando()"
+        [mostrarEncabezado]="false"
+        (cambio)="aplicarFiltros($event)"
+      />
+    </div>
+
+    <footer class="drawer-filtros__pie">
+      <button type="button" class="boton boton--primario boton--bloque" (click)="cerrarFiltrosMovil()">
+        Ver {{ totalFiltrados() }}
+        {{ totalFiltrados() === 1 ? 'reporte' : 'reportes' }}
+      </button>
+    </footer>
+  </section>
+}

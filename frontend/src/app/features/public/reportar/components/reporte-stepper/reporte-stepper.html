@@ -1,0 +1,55 @@
+<section class="stepper" aria-label="Progreso del reporte">
+  <header class="stepper__cabecera">
+    <span class="stepper__eyebrow">
+      Paso {{ paso() + 1 }} de {{ pasos().length }}
+      <span class="stepper__completados">· {{ completados() }} completados</span>
+    </span>
+    <span class="stepper__porcentaje">{{ porcentaje() }}%</span>
+  </header>
+
+  <div
+    class="stepper__barra"
+    role="progressbar"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="porcentaje()"
+    [attr.aria-label]="'Progreso del reporte: ' + porcentaje() + '%'"
+  >
+    <span class="stepper__relleno" [style.width.%]="porcentaje()"></span>
+  </div>
+
+  <ol class="stepper__pasos">
+    @for (item of pasos(); track item.indice) {
+      <li
+        class="stepper__paso"
+        [attr.data-estado]="estado(item.indice)"
+        [attr.aria-current]="estado(item.indice) === 'actual' ? 'step' : null"
+      >
+        <span
+          class="ac-tone stepper__marcador"
+          [attr.data-ac-tone]="
+            estado(item.indice) === 'completado'
+              ? 'success'
+              : estado(item.indice) === 'actual'
+                ? 'primary'
+                : 'neutral'
+          "
+        >
+          <lucide-icon
+            [img]="estado(item.indice) === 'completado' ? Check : item.icono"
+            [size]="16"
+            [strokeWidth]="2.2"
+            aria-hidden="true"
+          />
+        </span>
+
+        <span class="stepper__texto">
+          <span class="stepper__titulo">{{ item.corto }}</span>
+          <span class="stepper__descripcion">{{ item.descripcion }}</span>
+        </span>
+
+        <span class="ac-visually-hidden">{{ etiquetaEstado(item.indice) }}</span>
+      </li>
+    }
+  </ol>
+</section>

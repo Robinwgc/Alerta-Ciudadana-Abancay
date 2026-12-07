@@ -1,0 +1,30 @@
+<section
+  class="metricas"
+  [class.metricas--compacto]="compacto()"
+  aria-label="Indicadores del radar ciudadano"
+  aria-live="polite"
+>
+  @for (metrica of tarjetas(); track metrica.id) {
+    <article class="metrica" [attr.data-tone]="metrica.tono" [attr.title]="metrica.nota">
+      <span class="ac-tone metrica__icono" [attr.data-ac-tone]="metrica.tono" aria-hidden="true">
+        <lucide-icon [img]="metrica.icono" [size]="16" [strokeWidth]="2" />
+      </span>
+
+      <div class="metrica__cuerpo">
+        @if (cargando()) {
+          <span class="metrica__esqueleto" aria-hidden="true"></span>
+        } @else if (metrica.sinDato) {
+          <strong class="metrica__valor metrica__valor--vacio">—</strong>
+        } @else {
+          <strong class="metrica__valor">
+            <app-contador-animado [valor]="metrica.valor" [decimales]="metrica.decimales" />
+            @if (metrica.sufijo) {
+              <span class="metrica__sufijo">{{ metrica.sufijo }}</span>
+            }
+          </strong>
+        }
+        <span class="metrica__etiqueta">{{ metrica.etiqueta }}</span>
+      </div>
+    </article>
+  }
+</section>

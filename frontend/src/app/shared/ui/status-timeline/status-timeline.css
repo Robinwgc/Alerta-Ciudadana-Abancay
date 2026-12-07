@@ -1,0 +1,94 @@
+:host {
+  display: block;
+}
+
+.timeline {
+  --marcador: 1.75rem;
+
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline--compacta {
+  --marcador: 1.5rem;
+}
+
+.timeline__paso {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--marcador) minmax(0, 1fr);
+  gap: var(--ac-space-3);
+  padding-bottom: var(--ac-space-4);
+}
+
+.timeline__paso:last-child {
+  padding-bottom: 0;
+}
+
+.timeline__paso:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: var(--marcador);
+  bottom: 0;
+  left: calc((var(--marcador) / 2) - 1px);
+  width: 2px;
+  background: var(--ac-border);
+}
+
+.timeline__paso[data-situacion='completado']:not(:last-child)::before {
+  background: var(--ac-tone-success-border);
+}
+
+.timeline__marcador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--marcador);
+  height: var(--marcador);
+  border: 1px solid;
+  border-radius: var(--ac-radius-pill);
+}
+
+.timeline__paso[data-situacion='pendiente'] .timeline__marcador {
+  background: var(--ac-surface);
+  color: var(--ac-text-muted);
+  border-color: var(--ac-border);
+}
+
+.timeline__paso[data-situacion='actual'] .timeline__marcador {
+  box-shadow: 0 0 0 4px var(--ac-primary-soft);
+}
+
+.timeline__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding-top: 0.1rem;
+}
+
+.timeline__etiqueta {
+  color: var(--ac-text-muted);
+  font-size: var(--ac-text-sm);
+  font-weight: var(--ac-weight-medium);
+  line-height: var(--ac-leading-snug);
+}
+
+.timeline__paso[data-situacion='completado'] .timeline__etiqueta {
+  color: var(--ac-text-secondary);
+}
+
+.timeline__paso[data-situacion='actual'] .timeline__etiqueta,
+.timeline__paso[data-situacion='descartado'] .timeline__etiqueta {
+  color: var(--ac-text);
+  font-weight: var(--ac-weight-semibold);
+}
+
+.timeline__fecha {
+  color: var(--ac-text-muted);
+  font-size: var(--ac-text-xs);
+  line-height: var(--ac-leading-snug);
+}

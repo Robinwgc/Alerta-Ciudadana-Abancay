@@ -1,0 +1,13 @@
+<span
+  class="ac-tone entity-chip"
+  [attr.data-ac-tone]="definicion().tono"
+  [attr.title]="definicion().descripcion"
+>
+  <lucide-icon
+    [img]="definicion().icono"
+    [size]="14"
+    [strokeWidth]="2"
+    aria-hidden="true"
+  />
+  <span class="entity-chip__texto">{{ definicion().etiqueta }}</span>
+</span>

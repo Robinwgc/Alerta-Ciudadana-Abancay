@@ -1,0 +1,132 @@
+<section class="paso" aria-labelledby="titulo-paso-1">
+  <header class="paso__cabecera">
+    <span class="paso__eyebrow">Paso 2 · ¿Dónde?</span>
+    <h2 id="titulo-paso-1" class="paso__titulo" tabindex="-1">Marca el punto exacto</h2>
+    <p class="paso__descripcion">
+      Toca el mapa o arrastra el pin hasta el lugar del problema. Con el punto bien ubicado, el
+      equipo llega más rápido.
+    </p>
+  </header>
+
+  <div class="ubicacion">
+    <div class="ubicacion__mapa">
+      <div
+        class="ubicacion__lienzo"
+        role="application"
+        aria-label="Mapa de Abancay. Toca o haz clic para colocar el pin de la incidencia."
+        [attr.aria-describedby]="mapaDescrito()"
+      ></div>
+
+      <div class="ubicacion__acciones">
+        <button
+          type="button"
+          class="boton-ubicacion"
+          [disabled]="geolocalizando()"
+          (click)="usarUbicacionActual()"
+        >
+          <lucide-icon [img]="LocateFixed" [size]="17" [strokeWidth]="2.1" aria-hidden="true" />
+          {{ geolocalizando() ? 'Buscando…' : 'Usar mi ubicación' }}
+        </button>
+
+        @if (coordenadasTexto(); as coordenadas) {
+          <span class="ubicacion__coordenadas" aria-hidden="true">{{ coordenadas }}</span>
+        }
+      </div>
+    </div>
+
+    <p id="ayuda-mapa" class="ubicacion__ayuda">
+      Arrastra el pin para ajustar el punto. Con el pin enfocado, usa las flechas del teclado (Shift
+      para moverlo más rápido).
+    </p>
+
+    @if (mostrarErrores() && errores().ubicacion) {
+      <p id="error-ubicacion" class="campo__error" role="alert">
+        {{ errores().ubicacion }}
+      </p>
+    }
+
+    <p
+      class="ubicacion__mensaje"
+      [attr.data-tipo]="mensajeGeo()?.tipo ?? null"
+      role="status"
+      aria-live="polite"
+    >
+      @if (mensajeGeo(); as mensaje) {
+        <lucide-icon [img]="iconoMensaje()" [size]="15" [strokeWidth]="2.2" aria-hidden="true" />
+        <span>{{ mensaje.texto }}</span>
+      }
+    </p>
+
+    <div class="ubicacion__datos">
+      <div class="campo">
+        <label class="campo__label" for="sector-reporte">
+          Sector
+          <span class="campo__req">Obligatorio</span>
+        </label>
+
+        <p-select
+          inputId="sector-reporte"
+          styleClass="ubicacion__select"
+          panelStyleClass="ubicacion__select-panel"
+          [options]="opcionesSectores"
+          optionLabel="etiqueta"
+          optionValue="valor"
+          placeholder="Elige tu sector"
+          appendTo="body"
+          [ngModel]="sector()"
+          (ngModelChange)="alCambiarSector($event)"
+        />
+
+        @if (sectorDetectado(); as detectado) {
+          @if (detectado !== sector()) {
+            <p class="ubicacion__sugerencia">
+              <lucide-icon [img]="Info" [size]="14" [strokeWidth]="2.2" aria-hidden="true" />
+              Por el pin, parece que estás en <strong>{{ detectado }}</strong>.
+              <button type="button" class="enlace" (click)="usarSectorDetectado()">
+                Usar este sector
+              </button>
+            </p>
+          } @else {
+            <p class="ubicacion__sugerencia ubicacion__sugerencia--ok">
+              <lucide-icon [img]="Check" [size]="14" [strokeWidth]="2.4" aria-hidden="true" />
+              Sector detectado por el pin: <strong>{{ detectado }}</strong>
+            </p>
+          }
+        }
+
+        @if (mostrarErrores() && errores().sector) {
+          <p class="campo__error" role="alert">{{ errores().sector }}</p>
+        }
+      </div>
+
+      <div class="campo">
+        <label class="campo__label" for="referencia-reporte">
+          Referencia
+          <span class="campo__opcional">Opcional</span>
+        </label>
+        <input
+          id="referencia-reporte"
+          class="campo__control"
+          type="text"
+          autocomplete="off"
+          [maxlength]="maxReferencia"
+          placeholder="Ej.: Frente al mercado, al lado de la bodega azul"
+          [ngModel]="referencia()"
+          (ngModelChange)="referencia.set($event)"
+        />
+        <span class="campo__ayuda">
+          Una pista breve ayuda si el mapa no es suficiente. {{ referencia().length }}/{{
+            maxReferencia
+          }}
+        </span>
+      </div>
+    </div>
+
+    @if (pinFuera()) {
+      <p class="ubicacion__fuera" role="alert">
+        <lucide-icon [img]="CircleAlert" [size]="16" [strokeWidth]="2.2" aria-hidden="true" />
+        El pin está fuera del área urbana de Abancay. Muévelo dentro del recuadro punteado.
+      </p>
+    }
+  </div>
+</section>

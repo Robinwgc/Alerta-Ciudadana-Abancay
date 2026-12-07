@@ -1,107 +1,960 @@
-<section class="hero-card">
-  <div>
-    <span class="badge-live">EN VIVO · ACTUALIZACIÓN AUTOMÁTICA</span>
-    <h2>Monitoreo ciudadano y derivación por IA en Abancay</h2>
-    <p>
-      Incidencias recibidas por WhatsApp o Web, clasificadas por severidad y orientadas a la entidad
-      competente con protección de privacidad en la vista pública.
-    </p>
-  </div>
-  <div class="hero-actions">
-    <button type="button" class="btn-primary" (click)="abrirModalReporte()">
-      + Hacer reporte
-    </button>
-  </div>
-</section>
+<div class="radar-page">
+  <!-- ================= HERO ================= -->
+  <section class="hero" aria-labelledby="hero-titulo">
+    <div class="hero-copy">
+      <div class="hero-eyebrow">
+        <span class="badge badge-live">
+          <span class="live-dot"></span>
+          Radar en vivo
+        </span>
+        <span class="hero-location">
+          <app-icon name="map-pin" [size]="13" />
+          Abancay, Apurímac
+        </span>
+      </div>
 
-@if (mostrarFormulario()) {
-  <div class="modal-backdrop" (click)="cerrarModalReporte()">
-    <section class="card modal-form-card" (click)="$event.stopPropagation()">
-      <div class="form-header">
+      <h1 id="hero-titulo">
+        Reporta. La IA clasifica.<br />
+        <span class="text-gradient">Abancay responde.</span>
+      </h1>
+
+      <p class="hero-lead">
+        Un canal directo entre la ciudadanía y las entidades que cuidan la ciudad. Reporta una
+        incidencia desde la web o WhatsApp y sigue su atención en tiempo real.
+      </p>
+
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary btn-lg" (click)="abrirModalReporte()">
+          <app-icon name="plus" [size]="18" />
+          Reportar una incidencia
+        </button>
+        <button type="button" class="btn btn-secondary btn-lg" (click)="irAlMapa()">
+          <app-icon name="map" [size]="18" />
+          Explorar el mapa
+        </button>
+      </div>
+
+      <div class="hero-proof" aria-label="Resumen del radar">
+        <div class="proof-item">
+          <strong>{{ stats().total }}</strong>
+          <span>reportes ciudadanos</span>
+        </div>
+        <span class="proof-sep" aria-hidden="true"></span>
+        <div class="proof-item">
+          <strong>{{ stats().activas }}</strong>
+          <span>en seguimiento</span>
+        </div>
+        <span class="proof-sep" aria-hidden="true"></span>
+        <div class="proof-item proof-ok">
+          <strong>{{ stats().resueltas }}</strong>
+          <span>incidencias resueltas</span>
+        </div>
+      </div>
+
+      <div class="hero-channels">
+        <span class="hero-channels-label">Reporta desde</span>
+        <span class="mini-channel">
+          <app-icon name="message" [size]="14" />
+          WhatsApp
+        </span>
+        <span class="mini-channel">
+          <app-icon name="globe" [size]="14" />
+          Portal web
+        </span>
+        <span class="mini-channel">
+          <app-icon name="sparkles" [size]="14" />
+          Con IA
+        </span>
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="visual-aura"></div>
+
+      <svg class="hero-map" viewBox="0 0 560 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="mapSurface" x1="80" y1="40" x2="480" y2="440" gradientUnits="userSpaceOnUse">
+            <stop stop-color="var(--surface-2)" />
+            <stop offset="1" stop-color="var(--surface)" />
+          </linearGradient>
+          <linearGradient id="routeGradient" x1="145" y1="360" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+            <stop stop-color="var(--brand)" />
+            <stop offset="1" stop-color="var(--indigo)" />
+          </linearGradient>
+          <linearGradient id="sweepGradient" x1="280" y1="240" x2="450" y2="150" gradientUnits="userSpaceOnUse">
+            <stop stop-color="var(--brand)" stop-opacity="0.42" />
+            <stop offset="1" stop-color="var(--brand)" stop-opacity="0" />
+          </linearGradient>
+          <radialGradient id="heroGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(280 240) rotate(90) scale(200)">
+            <stop stop-color="var(--brand)" stop-opacity="0.2" />
+            <stop offset="1" stop-color="var(--brand)" stop-opacity="0" />
+          </radialGradient>
+          <pattern id="heroGrid" width="34" height="34" patternUnits="userSpaceOnUse">
+            <path d="M34 0H0V34" stroke="var(--border)" stroke-width="1" />
+          </pattern>
+          <clipPath id="heroClip">
+            <rect x="36" y="30" width="488" height="420" rx="32" />
+          </clipPath>
+        </defs>
+
+        <rect x="36" y="30" width="488" height="420" rx="32" fill="url(#mapSurface)" stroke="var(--border-strong)" />
+
+        <g clip-path="url(#heroClip)">
+          <rect x="36" y="30" width="488" height="420" fill="url(#heroGrid)" opacity="0.5" />
+          <circle cx="280" cy="240" r="200" fill="url(#heroGlow)" />
+
+          <path
+            d="M10 392C120 350 165 428 265 390S445 308 590 356"
+            stroke="var(--sky)"
+            stroke-opacity="0.24"
+            stroke-width="30"
+            stroke-linecap="round"
+          />
+
+          <g fill="var(--surface-3)" opacity="0.72">
+            <rect x="82" y="304" width="78" height="52" rx="10" />
+            <rect x="188" y="296" width="66" height="46" rx="10" />
+            <rect x="424" y="242" width="72" height="54" rx="10" />
+            <rect x="128" y="70" width="58" height="44" rx="10" />
+            <rect x="330" y="356" width="68" height="42" rx="10" />
+            <rect x="340" y="82" width="86" height="48" rx="10" />
+          </g>
+
+          <g stroke="var(--surface-3)" stroke-linecap="round">
+            <path d="M55 120 515 252" stroke-width="22" />
+            <path d="M95 352 478 120" stroke-width="16" />
+            <path d="M160 35v445" stroke-width="14" />
+            <path d="M415 35l-45 445" stroke-width="14" />
+            <path d="M58 252c130 48 272-62 462 48" stroke-width="12" />
+          </g>
+
+          <g stroke="var(--border-strong)" stroke-width="1.4" stroke-dasharray="4 7" opacity="0.8">
+            <path d="M55 120 515 252" />
+            <path d="M95 352 478 120" />
+            <path d="M160 35v445" />
+            <path d="M415 35l-45 445" />
+          </g>
+
+          <g stroke="var(--brand)" fill="none">
+            <circle cx="280" cy="240" r="62" stroke-opacity="0.4" stroke-dasharray="5 7" />
+            <circle cx="280" cy="240" r="120" stroke-opacity="0.24" stroke-dasharray="5 9" />
+            <circle cx="280" cy="240" r="178" stroke-opacity="0.15" stroke-dasharray="5 11" />
+          </g>
+
+          <g class="radar-sweep">
+            <path d="M280 240 280 62a178 178 0 0 1 169.6 86.6L280 240Z" fill="url(#sweepGradient)" />
+          </g>
+
+          <path
+            d="M145 362c55-30 86-62 135-122"
+            stroke="url(#routeGradient)"
+            stroke-width="3"
+            stroke-dasharray="7 8"
+            stroke-linecap="round"
+          />
+
+          <g class="hero-pin hero-pin-alta" transform="translate(280 240)">
+            <circle r="27" fill="var(--danger)" opacity="0.13" />
+            <circle r="18" fill="var(--danger)" opacity="0.16" />
+            <circle r="8" fill="var(--danger)" />
+            <circle r="3" fill="white" />
+          </g>
+
+          <g class="hero-pin hero-pin-media" transform="translate(414 322)">
+            <circle r="19" fill="var(--warn)" opacity="0.14" />
+            <circle r="6.5" fill="var(--warn)" />
+            <circle r="2.5" fill="white" />
+          </g>
+
+          <g class="hero-pin hero-pin-baja" transform="translate(176 158)">
+            <circle r="19" fill="var(--sky)" opacity="0.14" />
+            <circle r="6.5" fill="var(--sky)" />
+            <circle r="2.5" fill="white" />
+          </g>
+
+          <g class="hero-pin hero-pin-ok" transform="translate(452 154)">
+            <circle r="18" fill="var(--ok)" opacity="0.15" />
+            <circle r="13" fill="var(--ok)" />
+            <path d="m447 154 3.5 3.5 6.5-7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </g>
+      </svg>
+
+      <div class="float-card float-ia">
+        <span class="float-icon float-icon-brand"><app-icon name="sparkles" [size]="17" /></span>
         <div>
-          <h3>Nuevo reporte ciudadano</h3>
-          <span class="canal-hint">
-            Completa los datos de la incidencia y adjunta fotos, audios o videos desde tu dispositivo.
+          <strong>IA clasificando</strong>
+          <span>Seguridad · Severidad alta</span>
+        </div>
+        <span class="float-check"><app-icon name="check" [size]="12" /></span>
+      </div>
+
+      <div class="float-card float-entity">
+        <span class="float-icon float-icon-ok"><app-icon name="shield-check" [size]="17" /></span>
+        <div>
+          <strong>Derivado a Serenazgo</strong>
+          <span>Entidad notificada</span>
+        </div>
+      </div>
+
+      <div class="float-card float-report">
+        <div class="float-report-top">
+          <span class="tag sev" data-sev="ALTA"><span class="sev-dot"></span>Alta</span>
+          <span>#128</span>
+        </div>
+        <strong>Av. Díaz Bárcenas</strong>
+        <span>Reporte ciudadano recibido</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CÓMO FUNCIONA ================= -->
+  <section class="flow" aria-labelledby="flow-titulo">
+    <div class="flow-head">
+      <div>
+        <span class="eyebrow">Así de simple</span>
+        <h2 id="flow-titulo">De tu reporte a la entidad correcta, en segundos</h2>
+      </div>
+      <p>
+        Sin trámites complicados. Tú cuentas lo que pasa, la inteligencia artificial lo ordena y
+        cada entidad recibe lo que le corresponde.
+      </p>
+    </div>
+
+    <div class="flow-grid">
+      <article class="flow-card">
+        <span class="flow-number">01</span>
+        <span class="flow-icon"><app-icon name="camera" [size]="22" /></span>
+        <h3>Tú reportas</h3>
+        <p>Describe la incidencia, adjunta fotos, audios o videos y comparte tu ubicación.</p>
+        <span class="flow-tag"><app-icon name="message" [size]="12" /> Web o WhatsApp</span>
+      </article>
+
+      <article class="flow-card">
+        <span class="flow-number">02</span>
+        <span class="flow-icon flow-icon-brand"><app-icon name="sparkles" [size]="22" /></span>
+        <h3>La IA clasifica</h3>
+        <p>Detecta la categoría, la severidad y la entidad competente en pocos segundos.</p>
+        <span class="flow-tag"><app-icon name="activity" [size]="12" /> Análisis automático</span>
+      </article>
+
+      <article class="flow-card">
+        <span class="flow-number">03</span>
+        <span class="flow-icon flow-icon-ok"><app-icon name="building" [size]="22" /></span>
+        <h3>La entidad responde</h3>
+        <p>Serenazgo, PNP, limpieza pública y más atienden el caso y actualizan su estado.</p>
+        <span class="flow-tag"><app-icon name="shield-check" [size]="12" /> Seguimiento público</span>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= INDICADORES ================= -->
+  <section class="kpi-grid" aria-label="Indicadores del radar ciudadano">
+    <article class="kpi-card">
+      <div class="kpi-head">
+        <span class="kpi-icon"><app-icon name="inbox" [size]="19" /></span>
+        <span class="kpi-label">Reportes validados</span>
+      </div>
+      <strong class="kpi-value">{{ stats().total }}</strong>
+      <span class="kpi-note">Recibidos por web y WhatsApp</span>
+    </article>
+
+    <article class="kpi-card kpi-warn">
+      <div class="kpi-head">
+        <span class="kpi-icon"><app-icon name="radar" [size]="19" /></span>
+        <span class="kpi-label">Alertas activas</span>
+      </div>
+      <strong class="kpi-value">{{ stats().activas }}</strong>
+      <span class="kpi-note">Requieren seguimiento</span>
+    </article>
+
+    <article class="kpi-card kpi-danger">
+      <div class="kpi-head">
+        <span class="kpi-icon"><app-icon name="alert" [size]="19" /></span>
+        <span class="kpi-label">Severidad alta</span>
+      </div>
+      <strong class="kpi-value">{{ stats().criticas }}</strong>
+      <span class="kpi-note">Atención prioritaria</span>
+    </article>
+
+    <article class="kpi-card kpi-ok">
+      <div class="kpi-head">
+        <span class="kpi-icon"><app-icon name="check-circle" [size]="19" /></span>
+        <span class="kpi-label">Incidencias resueltas</span>
+      </div>
+      <strong class="kpi-value">{{ stats().resueltas }}</strong>
+      <div class="kpi-meter" aria-hidden="true">
+        <span [style.width.%]="tasaResolucion()"></span>
+      </div>
+      <span class="kpi-note">{{ tasaResolucion() }}% del total reportado</span>
+    </article>
+  </section>
+
+  <!-- ================= FILTROS ================= -->
+  <section class="filters-panel" aria-labelledby="filtros-titulo">
+    <div class="filters-head">
+      <div>
+        <span class="eyebrow">Explorar</span>
+        <h2 id="filtros-titulo">Incidencias en Abancay</h2>
+        <p>Encuentra lo que pasa en tu sector y sigue el estado de cada caso.</p>
+      </div>
+
+      <div class="filters-status">
+        @if (ultimaActualizacion()) {
+          <span class="sync-chip">
+            <span class="live-dot"></span>
+            Actualizado {{ ultimaActualizacion() | date: 'HH:mm:ss' }}
+          </span>
+        }
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          [disabled]="cargando()"
+          (click)="cargarReportes()"
+        >
+          <span [class.spin]="cargando()"><app-icon name="refresh" [size]="15" /></span>
+          {{ cargando() ? 'Actualizando' : 'Actualizar' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="category-chips" role="group" aria-label="Filtrar por categoría">
+      @for (cat of categoriasFiltro; track cat.valor) {
+        <button
+          type="button"
+          class="chip"
+          [class.is-active]="filtroCategoria() === cat.valor"
+          (click)="cambiarFiltro(() => filtroCategoria.set(cat.valor))"
+        >
+          <app-icon [name]="cat.icono" [size]="15" />
+          {{ cat.etiqueta }}
+          <span class="chip-count">{{ contarCategoria(cat.valor) }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="filters-grid">
+      <div class="field search-field">
+        <label for="radar-busqueda">Buscar incidencia o calle</label>
+        <div class="input-shell">
+          <app-icon name="search" [size]="16" />
+          <input
+            id="radar-busqueda"
+            type="text"
+            [ngModel]="textoBusqueda()"
+            (ngModelChange)="cambiarFiltro(() => textoBusqueda.set($event))"
+            placeholder="Ej. Seoane, robo, agua, Tamburco..."
+          />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="radar-sector">Sector de Abancay</label>
+        <select
+          id="radar-sector"
+          [ngModel]="filtroSector()"
+          (ngModelChange)="cambiarFiltro(() => filtroSector.set($event))"
+        >
+          @for (sec of sectoresAbancay; track sec) {
+            <option [value]="sec">{{ sec }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="radar-entidad">Entidad derivada</label>
+        <select
+          id="radar-entidad"
+          [ngModel]="filtroEntidad()"
+          (ngModelChange)="cambiarFiltro(() => filtroEntidad.set($event))"
+        >
+          <option value="TODAS">Todas las entidades</option>
+          <option value="SERENAZGO">Serenazgo</option>
+          <option value="PNP">PNP</option>
+          <option value="LIMPIEZA_PUBLICA">Limpieza Pública</option>
+          <option value="MUNICIPALIDAD">Municipalidad</option>
+          <option value="SERVICIOS_PUBLICOS">Servicios Públicos</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="radar-estado">Estado</label>
+        <select
+          id="radar-estado"
+          [ngModel]="filtroEstado()"
+          (ngModelChange)="cambiarFiltro(() => filtroEstado.set($event))"
+        >
+          <option value="TODOS">Todos los estados</option>
+          <option value="PENDIENTE">Pendiente</option>
+          <option value="DERIVADO">Derivado</option>
+          <option value="EN_REVISION">En revisión</option>
+          <option value="RESUELTO">Resuelto</option>
+        </select>
+      </div>
+
+      @if (hayFiltrosActivos()) {
+        <button type="button" class="btn btn-ghost clear-filters" (click)="limpiarFiltros()">
+          <app-icon name="x" [size]="15" />
+          Limpiar filtros
+        </button>
+      }
+    </div>
+
+    @if (errorCarga()) {
+      <div class="error-inline">
+        <app-icon name="alert" [size]="16" />
+        No pudimos actualizar el radar. Revisa tu conexión.
+        <button type="button" class="link-btn" (click)="cargarReportes()">Reintentar</button>
+      </div>
+    }
+  </section>
+
+  <!-- ================= CONTENIDO ================= -->
+  <div class="content-grid">
+    <div class="main-col">
+      <!-- MAPA -->
+      <section class="map-card" id="mapa-incidencias" aria-labelledby="mapa-titulo">
+        <div class="map-head">
+          <div class="map-title">
+            <span class="icon-tile"><app-icon name="map" [size]="20" /></span>
+            <div>
+              <h3 id="mapa-titulo">Mapa de incidencias</h3>
+              <p>
+                @if (reporteEnfocado()) {
+                  Mostrando el reporte #{{ reporteEnfocado()!.id }} ·
+                  {{ reporteEnfocado()!.ubicacion || 'Abancay' }}
+                } @else {
+                  {{ reportesFiltrados().length }} puntos georreferenciados en Abancay
+                }
+              </p>
+            </div>
+          </div>
+
+          <div class="map-actions">
+            <div class="legend" aria-label="Leyenda de severidad">
+              <span><i class="dot alta"></i>Alta</span>
+              <span><i class="dot media"></i>Media</span>
+              <span><i class="dot baja"></i>Baja</span>
+            </div>
+            @if (reporteEnfocado()) {
+              <button type="button" class="btn btn-ghost btn-sm" (click)="limpiarMapa()">
+                <app-icon name="x" [size]="14" />
+                Ver todos
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="map-frame">
+          <div id="mapa-abancay" class="mapa-canvas"></div>
+          <span class="map-hint">
+            <app-icon name="info" [size]="14" />
+            Toca un punto para ver el reporte
           </span>
         </div>
-        <button type="button" class="btn-secondary" (click)="cerrarModalReporte()">Cerrar</button>
+      </section>
+
+      <!-- FEED -->
+      <div class="feed-head" id="feed-reportes">
+        <div>
+          <span class="eyebrow">Comunidad</span>
+          <h3>Últimos reportes</h3>
+          <p>
+            Mostrando <strong>{{ reportesPaginados().length }}</strong> de
+            <strong>{{ reportesFiltrados().length }}</strong> incidencias
+          </p>
+        </div>
+        @if (ultimaActualizacion()) {
+          <span class="sync-chip">
+            <span class="live-dot"></span>
+            Sincronizado {{ ultimaActualizacion() | date: 'HH:mm:ss' }}
+          </span>
+        }
       </div>
+
+      @if (cargando() && reportes().length === 0) {
+        <section class="feed-grid" aria-label="Cargando reportes">
+          @for (n of esqueletos; track n) {
+            <article class="report-card skeleton-card" aria-hidden="true">
+              <div class="skeleton skeleton-block skeleton-evidence"></div>
+              <div class="skeleton-lines">
+                <div class="skeleton skeleton-line" style="width: 38%"></div>
+                <div class="skeleton skeleton-line" style="width: 88%"></div>
+                <div class="skeleton skeleton-line" style="width: 64%"></div>
+                <div class="skeleton skeleton-line" style="width: 48%"></div>
+              </div>
+            </article>
+          }
+        </section>
+      } @else if (reportesPaginados().length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon"><app-icon name="search" [size]="26" /></span>
+          <h3>Sin resultados por aquí</h3>
+          <p>
+            No encontramos incidencias que coincidan con tus filtros. Prueba con otra categoría,
+            sector o palabra clave.
+          </p>
+          @if (hayFiltrosActivos()) {
+            <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">
+              <app-icon name="refresh" [size]="15" />
+              Limpiar filtros
+            </button>
+          }
+        </div>
+      } @else {
+        <section class="feed-grid" aria-label="Listado de reportes ciudadanos">
+          @for (item of reportesPaginados(); track item.id; let i = $index) {
+            @let imgs = obtenerImagenes(item.imagenUrl);
+            @let tipoPrincipal = imgs.length > 0 ? detectarTipoPorUrl(imgs[0]) : 'IMAGEN';
+
+            <article class="report-card" [attr.data-sev]="item.severidad">
+              <span class="severity-rail" aria-hidden="true"></span>
+
+              <div class="report-top">
+                <div class="tags">
+                  <span class="tag id-tag">#{{ item.id }}</span>
+                  <span class="tag cat">
+                    <app-icon [name]="iconoCategoria(item.categoria)" [size]="12" />
+                    {{ etiquetaCategoriaCorta(item.categoria) }}
+                  </span>
+                  <span class="tag sev" [attr.data-sev]="item.severidad">
+                    <span class="sev-dot"></span>
+                    {{ item.severidad }}
+                  </span>
+                </div>
+                <span class="status-pill" [attr.data-status]="item.estado">
+                  {{ formatearEtiqueta(item.estado) }}
+                </span>
+              </div>
+
+              <div class="report-body">
+                <figure class="evidence">
+                  @if (imgs.length > 0 && tipoPrincipal === 'IMAGEN') {
+                    <button
+                      type="button"
+                      class="media-thumb"
+                      (click)="abrirImagenAmpliada(imgs, 0, item.descripcion)"
+                      [attr.aria-label]="'Ampliar evidencia del reporte ' + item.id"
+                    >
+                      <img [src]="imgs[0]" alt="Evidencia fotográfica del reporte" loading="lazy" />
+                      <span class="media-overlay"><app-icon name="search" [size]="19" /></span>
+                      @if (imgs.length > 1) {
+                        <span class="multi-badge">+{{ imgs.length - 1 }}</span>
+                      }
+                    </button>
+                  } @else if (imgs.length > 0 && tipoPrincipal === 'VIDEO') {
+                    <div class="media-video">
+                      <video [src]="imgs[0]" controls preload="metadata"></video>
+                      <button
+                        type="button"
+                        class="media-expand"
+                        (click)="abrirImagenAmpliada(imgs, 0, item.descripcion)"
+                        aria-label="Ampliar video"
+                      >
+                        <app-icon name="external-link" [size]="14" />
+                      </button>
+                      @if (imgs.length > 1) {
+                        <span class="multi-badge">+{{ imgs.length - 1 }}</span>
+                      }
+                    </div>
+                  } @else if (imgs.length > 0 && tipoPrincipal === 'AUDIO') {
+                    <div class="evidence-audio">
+                      <span class="evidence-audio-icon"><app-icon name="headphones" [size]="26" /></span>
+                      <strong>Audio adjunto</strong>
+                      <span>Repródelo en el reproductor</span>
+                    </div>
+                  } @else {
+                    <div class="evidence-empty">
+                      <span class="evidence-empty-icon">
+                        <app-icon [name]="iconoCategoria(item.categoria)" [size]="26" />
+                      </span>
+                      <strong>{{ etiquetaCategoriaCorta(item.categoria) }}</strong>
+                      <span>Sin evidencia adjunta</span>
+                    </div>
+                  }
+                </figure>
+
+                <div class="report-content">
+                  <p class="report-desc">{{ item.descripcion }}</p>
+
+                  <div class="report-meta">
+                    <span>
+                      <app-icon name="map-pin" [size]="14" />
+                      {{ item.ubicacion || 'Abancay' }}
+                    </span>
+                    <span>
+                      <app-icon name="clock" [size]="14" />
+                      {{ item.creadoEn | date: 'dd/MM · HH:mm' }}
+                    </span>
+                    <span>
+                      <app-icon name="globe" [size]="14" />
+                      {{ item.canal === 'WHATSAPP' ? 'WhatsApp' : 'Portal web' }}
+                    </span>
+                    <span class="veracity">
+                      <app-icon name="shield-check" [size]="14" />
+                      {{ item.scoreVeracidad }}% veracidad
+                    </span>
+                  </div>
+
+                  @if (imgs.length > 0) {
+                    <div class="media-attachments">
+                      @for (u of imgs; track u; let imgIdx = $index) {
+                        @let tMedia = detectarTipoPorUrl(u);
+                        @if (tMedia === 'AUDIO') {
+                          <div class="media-pill-card">
+                            <span class="media-chip">
+                              <app-icon name="music" [size]="12" />
+                              Audio {{ imgIdx + 1 }}
+                            </span>
+                            <audio [src]="u" controls preload="metadata"></audio>
+                          </div>
+                        } @else if (tMedia === 'VIDEO' && !(tipoPrincipal === 'VIDEO' && imgIdx === 0)) {
+                          <div class="video-inline-wrap">
+                            <video [src]="u" controls preload="metadata"></video>
+                          </div>
+                        } @else if (tMedia === 'IMAGEN' && imgs.length > 1 && imgIdx > 0) {
+                          <button
+                            type="button"
+                            class="thumb-mini"
+                            (click)="abrirImagenAmpliada(imgs, imgIdx, item.descripcion)"
+                            [attr.aria-label]="'Ver evidencia ' + (imgIdx + 1)"
+                          >
+                            <img [src]="u" alt="Miniatura de evidencia" loading="lazy" />
+                          </button>
+                        }
+                      }
+                    </div>
+                  }
+
+                  <div class="timeline-strip" aria-label="Progreso del reporte">
+                    <span class="step done">
+                      <app-icon name="check" [size]="11" />
+                      Recibido
+                    </span>
+                    <span class="timeline-line done" aria-hidden="true"></span>
+                    <span class="step done">
+                      <app-icon name="check" [size]="11" />
+                      Derivado
+                    </span>
+                    <span
+                      class="timeline-line"
+                      [class.done]="item.estado === 'RESUELTO'"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="step" [class.done]="item.estado === 'RESUELTO'">
+                      <app-icon
+                        [name]="item.estado === 'RESUELTO' ? 'check' : 'clock'"
+                        [size]="11"
+                      />
+                      {{ item.estado === 'RESUELTO' ? 'Resuelto' : 'En atención' }}
+                    </span>
+                  </div>
+
+                  @if (item.notaAtencion) {
+                    <div class="public-note">
+                      <app-icon name="info" [size]="15" />
+                      <div>
+                        <strong>Atención de la entidad:</strong>
+                        <span>{{ item.notaAtencion }}</span>
+                      </div>
+                    </div>
+                  }
+
+                  <div class="report-footer">
+                    <span class="entity-line">
+                      <app-icon name="building" [size]="14" />
+                      Derivado a
+                      <strong [attr.data-entidad]="item.entidadDestino">
+                        {{ formatearEtiqueta(item.entidadDestino) }}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      (click)="centrarEnReporte(item, i)"
+                    >
+                      <app-icon name="map-pin" [size]="14" />
+                      Ver en mapa
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          }
+        </section>
+
+        <nav class="pagination-bar" aria-label="Paginación de reportes">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="paginaActual() <= 1"
+            (click)="irAPagina(paginaActual() - 1)"
+          >
+            <app-icon name="chevron-left" [size]="15" />
+            Anterior
+          </button>
+
+          <div class="page-numbers">
+            @for (pag of paginasVisibles(); track pag) {
+              <button
+                type="button"
+                class="page-num"
+                [class.active]="paginaActual() === pag"
+                [attr.aria-current]="paginaActual() === pag ? 'page' : null"
+                (click)="irAPagina(pag)"
+              >
+                {{ pag }}
+              </button>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="paginaActual() >= totalPaginas()"
+            (click)="irAPagina(paginaActual() + 1)"
+          >
+            Siguiente
+            <app-icon name="chevron-right" [size]="15" />
+          </button>
+        </nav>
+      }
+    </div>
+
+    <!-- ================= LATERAL ================= -->
+    <aside class="side-col" aria-label="Información complementaria">
+      <section class="cta-card">
+        <div class="cta-orb" aria-hidden="true"></div>
+        <span class="eyebrow cta-eyebrow">Tu voz cuenta</span>
+        <h3>¿Viste algo que no está bien?</h3>
+        <p>
+          Reporta en menos de un minuto. La IA se encarga de orientar tu caso a la entidad
+          correcta.
+        </p>
+        <button type="button" class="btn btn-primary btn-block" (click)="abrirModalReporte()">
+          <app-icon name="plus" [size]="17" />
+          Hacer un reporte
+        </button>
+        <span class="cta-note">
+          <app-icon name="lock" [size]="12" />
+          Puedes reportar de forma anónima
+        </span>
+      </section>
+
+      <section class="side-card">
+        <div class="side-head">
+          <div>
+            <h3>Derivación por entidad</h3>
+            <p>Distribución de casos asignados</p>
+          </div>
+          <span class="side-icon"><app-icon name="building" [size]="17" /></span>
+        </div>
+
+        <div class="entity-list">
+          @for (row of stats().porEntidad; track row.entidad) {
+            <div class="entity-row">
+              <div class="entity-label">
+                <span>{{ formatearEtiqueta(row.entidad) }}</span>
+                <strong>{{ row.cantidad }} <small>{{ row.porcentaje }}%</small></strong>
+              </div>
+              <div class="bar-track">
+                <div
+                  class="bar-fill"
+                  [attr.data-entidad]="row.entidad"
+                  [style.width.%]="row.porcentaje"
+                ></div>
+              </div>
+            </div>
+          } @empty {
+            <p class="muted">Aún no hay datos de derivación.</p>
+          }
+        </div>
+      </section>
+
+      <section class="side-card">
+        <div class="side-head">
+          <div>
+            <h3>Canales de ingreso</h3>
+            <p>De dónde llegan los reportes</p>
+          </div>
+          <span class="side-icon"><app-icon name="activity" [size]="17" /></span>
+        </div>
+
+        <div class="channel-grid">
+          <div class="channel-box">
+            <span class="channel-icon channel-whatsapp"><app-icon name="message" [size]="18" /></span>
+            <strong>{{ stats().whatsappCount }}</strong>
+            <span>WhatsApp</span>
+            <small>{{ porcentajeWhatsApp() }}% del total</small>
+          </div>
+          <div class="channel-box">
+            <span class="channel-icon channel-web"><app-icon name="globe" [size]="18" /></span>
+            <strong>{{ stats().webCount }}</strong>
+            <span>Portal web</span>
+            <small>{{ porcentajeWeb() }}% del total</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="privacy-card">
+        <span class="privacy-icon"><app-icon name="lock" [size]="18" /></span>
+        <div>
+          <strong>Privacidad por diseño</strong>
+          <p>
+            Tu contacto no se muestra en el radar público. Solo la entidad competente accede a él
+            para dar seguimiento.
+          </p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <button type="button" class="fab-report" (click)="abrirModalReporte()" aria-label="Hacer un reporte">
+    <app-icon name="plus" [size]="20" />
+    <span>Reportar</span>
+  </button>
+</div>
+
+<!-- ================= MODAL NUEVO REPORTE ================= -->
+@if (mostrarFormulario()) {
+  <div class="modal-backdrop" (click)="cerrarModalReporte()">
+    <section
+      class="modal-card report-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-nuevo-reporte"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="report-modal-head">
+        <div class="modal-title-group">
+          <span class="modal-icon"><app-icon name="plus" [size]="20" /></span>
+          <div>
+            <span class="eyebrow">Nuevo reporte</span>
+            <h3 id="titulo-nuevo-reporte">Cuéntanos qué está pasando</h3>
+            <p>Tu reporte será clasificado automáticamente y derivado a la entidad correcta.</p>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" (click)="cerrarModalReporte()" aria-label="Cerrar">
+          <app-icon name="x" [size]="18" />
+        </button>
+      </header>
 
       <div class="form-grid">
         <div class="field full">
-          <label>Detalle de la incidencia *</label>
+          <label for="reporte-descripcion">Detalle de la incidencia *</label>
           <textarea
-            rows="3"
+            id="reporte-descripcion"
+            rows="4"
             [ngModel]="formDescripcion()"
             (ngModelChange)="formDescripcion.set($event)"
-            placeholder="Describe el problema observado en la vía pública..."
+            placeholder="Cuéntanos qué ocurre, dónde y desde cuándo. Mientras más detalle, mejor será la clasificación..."
           ></textarea>
+          <span class="field-hint">
+            Evita incluir datos personales de terceros. La IA solo usa la información para
+            clasificar y orientar el caso.
+          </span>
         </div>
 
-        <div class="field">
+        <div class="field full">
           <div class="label-row">
-            <label>Ubicación o sector en Abancay *</label>
+            <label for="reporte-ubicacion">Ubicación o sector en Abancay *</label>
             <button
               type="button"
               class="btn-gps"
               [disabled]="obteniendoUbicacion() || enviando()"
               (click)="usarUbicacionActual()"
             >
-              {{ obteniendoUbicacion() ? 'Activando ubicación...' : '📍 Usar ubicación actual' }}
+              <app-icon name="crosshair" [size]="13" />
+              {{ obteniendoUbicacion() ? 'Activando...' : 'Usar mi ubicación' }}
             </button>
           </div>
-          <input
-            type="text"
-            [ngModel]="formUbicacion()"
-            (ngModelChange)="formUbicacion.set($event)"
-            placeholder="Usa tu ubicación actual o escribe calle/sector (ej. Av. Díaz Bárcenas)"
-          />
+          <div class="input-shell">
+            <app-icon name="map-pin" [size]="16" />
+            <input
+              id="reporte-ubicacion"
+              type="text"
+              [ngModel]="formUbicacion()"
+              (ngModelChange)="formUbicacion.set($event)"
+              placeholder="Calle, avenida o sector (ej. Av. Díaz Bárcenas)"
+            />
+          </div>
           @if (estadoUbicacion()) {
-            <small class="gps-status">{{ estadoUbicacion() }}</small>
+            <small class="gps-status">
+              <app-icon name="info" [size]="13" />
+              {{ estadoUbicacion() }}
+            </small>
           }
         </div>
 
-        <div class="field">
-          <label>Número de celular (para orientación por WhatsApp)</label>
-          <input
-            type="tel"
-            [ngModel]="formContacto()"
-            (ngModelChange)="formContacto.set($event)"
-            placeholder="Ej. 987654321 o 51987654321"
-          />
-          <small class="canal-hint">
-            Si ingresas tu celular, te enviaremos por WhatsApp la entidad correspondiente y su contacto.
-          </small>
+        <div class="field full">
+          <label for="reporte-contacto">Número de celular (opcional)</label>
+          <div class="input-shell">
+            <app-icon name="phone" [size]="16" />
+            <input
+              id="reporte-contacto"
+              type="tel"
+              [ngModel]="formContacto()"
+              (ngModelChange)="formContacto.set($event)"
+              placeholder="Ej. 987654321 o 51987654321"
+            />
+          </div>
+          <span class="field-hint">
+            Si lo compartes, te enviaremos por WhatsApp la entidad asignada y su contacto.
+          </span>
         </div>
 
         <div class="field full">
-          <label>Evidencias multimedia: imágenes, audios o videos (puedes elegir varios)</label>
-          <input
-            #fileInputEvidencia
-            type="file"
-            accept="image/*,audio/*,video/*"
-            multiple
-            (change)="onArchivoSeleccionado($event)"
-          />
+          <label>Evidencias: fotos, videos o audios</label>
+          <label
+            class="upload-zone"
+            [class.is-dragging]="arrastrandoArchivos()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)"
+          >
+            <input
+              #fileInputEvidencia
+              type="file"
+              accept="image/*,audio/*,video/*"
+              multiple
+              (change)="onArchivoSeleccionado($event)"
+              aria-label="Adjuntar fotos, videos o audios a tu reporte"
+            />
+            <span class="upload-icon"><app-icon name="camera" [size]="24" /></span>
+            <strong>Arrastra tus evidencias aquí</strong>
+            <span>o <b>explora tus archivos</b> · Puedes seleccionar varios</span>
+            <span class="upload-types">
+              <span><app-icon name="image" [size]="13" /> Fotos</span>
+              <span><app-icon name="video" [size]="13" /> Videos</span>
+              <span><app-icon name="mic" [size]="13" /> Audios</span>
+            </span>
+          </label>
 
           @if (evidenciasPendientes().length > 0) {
             <div class="preview-gallery">
               @for (ev of evidenciasPendientes(); track ev.preview; let idx = $index) {
                 <div class="preview-item">
-                  @if (ev.tipo === 'IMAGEN') {
-                    <img [src]="ev.preview" [alt]="ev.nombre" />
-                  } @else if (ev.tipo === 'VIDEO') {
-                    <video [src]="ev.preview" controls preload="metadata" class="media-preview-box"></video>
-                  } @else {
-                    <div class="audio-preview-card">
-                      <span class="media-chip">AUDIO</span>
-                      <audio [src]="ev.preview" controls preload="metadata" class="audio-player-card"></audio>
-                    </div>
-                  }
-                  <small class="preview-name">{{ ev.nombre }}</small>
-                  <button type="button" class="btn-secondary preview-remove" (click)="quitarImagenEn(idx)">
-                    Quitar
-                  </button>
+                  <div class="preview-media">
+                    @if (ev.tipo === 'IMAGEN') {
+                      <img [src]="ev.preview" [alt]="ev.nombre" />
+                    } @else if (ev.tipo === 'VIDEO') {
+                      <video [src]="ev.preview" controls preload="metadata"></video>
+                    } @else {
+                      <div class="preview-audio">
+                        <app-icon name="headphones" [size]="20" />
+                        <audio [src]="ev.preview" controls preload="metadata"></audio>
+                      </div>
+                    }
+                    <button
+                      type="button"
+                      class="preview-remove"
+                      (click)="quitarImagenEn(idx)"
+                      aria-label="Quitar evidencia"
+                    >
+                      <app-icon name="trash" [size]="13" />
+                    </button>
+                  </div>
+                  <span class="preview-name">{{ ev.nombre }}</span>
                 </div>
               }
             </div>
@@ -116,360 +969,70 @@
               (ngModelChange)="aceptaPrivacidadIA.set($event)"
             />
             <span>
-              <strong>Privacidad, Términos y Uso de IA:</strong> Acepto que la información y evidencias
-              enviadas sean procesadas automáticamente mediante Inteligencia Artificial para clasificar el
-              reporte y orientarme a la entidad competente, con fines de monitoreo ciudadano y
-              protección de datos personales.
+              <strong>Privacidad, Términos y Uso de IA:</strong> acepto que la información y
+              evidencias enviadas sean procesadas automáticamente mediante inteligencia artificial
+              para clasificar el reporte y orientarme a la entidad competente, con fines de
+              monitoreo ciudadano y protección de datos personales.
             </span>
           </label>
         </div>
       </div>
 
       @if (errorEnvio()) {
-        <div class="error-inline">{{ errorEnvio() }}</div>
+        <div class="error-inline">
+          <app-icon name="alert" [size]="16" />
+          {{ errorEnvio() }}
+        </div>
       }
 
-      <div class="form-footer">
-        <button
-          type="button"
-          class="btn-primary"
-          [disabled]="enviando() || !formDescripcion().trim() || !aceptaPrivacidadIA()"
-          (click)="enviarReporte()"
-        >
-          {{ enviando() ? 'Enviando y clasificando...' : 'Enviar reporte' }}
-        </button>
-      </div>
+      <footer class="report-modal-foot">
+        <span class="field-hint modal-safe-note">
+          <app-icon name="shield-check" [size]="14" />
+          Clasificación automática y segura
+        </span>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" (click)="cerrarModalReporte()">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="enviando() || !formDescripcion().trim() || !aceptaPrivacidadIA()"
+            (click)="enviarReporte()"
+          >
+            @if (enviando()) {
+              <span class="spin"><app-icon name="refresh" [size]="16" /></span>
+              Enviando...
+            } @else {
+              <app-icon name="send" [size]="16" />
+              Enviar reporte
+            }
+          </button>
+        </div>
+      </footer>
     </section>
   </div>
 }
 
-<section class="kpi-grid">
-  <div class="kpi-card">
-    <span class="kpi-label">Reportes validados</span>
-    <strong class="kpi-value">{{ stats().total }}</strong>
-  </div>
-  <div class="kpi-card warn">
-    <span class="kpi-label">Alertas activas</span>
-    <strong class="kpi-value">{{ stats().activas }}</strong>
-  </div>
-  <div class="kpi-card danger">
-    <span class="kpi-label">Severidad alta activa</span>
-    <strong class="kpi-value">{{ stats().criticas }}</strong>
-  </div>
-  <div class="kpi-card ok">
-    <span class="kpi-label">Incidencias resueltas</span>
-    <strong class="kpi-value">{{ stats().resueltas }}</strong>
-  </div>
-</section>
-
-<section class="filters-bar">
-  <div class="filter-group grow">
-    <label>Buscar incidencia o calle</label>
-    <input
-      type="text"
-      [ngModel]="textoBusqueda()"
-      (ngModelChange)="cambiarFiltro(() => textoBusqueda.set($event))"
-      placeholder="Ej. Seoane, robo, agua, Tamburco..."
-    />
-  </div>
-
-  <div class="filter-group">
-    <label>Sector Abancay</label>
-    <select
-      [ngModel]="filtroSector()"
-      (ngModelChange)="cambiarFiltro(() => filtroSector.set($event))"
-    >
-      @for (sec of sectoresAbancay; track sec) {
-        <option [value]="sec">{{ sec }}</option>
-      }
-    </select>
-  </div>
-
-  <div class="filter-group">
-    <label>Categoría</label>
-    <select
-      [ngModel]="filtroCategoria()"
-      (ngModelChange)="cambiarFiltro(() => filtroCategoria.set($event))"
-    >
-      <option value="TODAS">Todas</option>
-      <option value="SEGURIDAD">Seguridad</option>
-      <option value="LIMPIEZA">Limpieza</option>
-      <option value="VIALIDAD">Vialidad</option>
-      <option value="SERVICIOS">Servicios</option>
-      <option value="OTRO">Otro</option>
-    </select>
-  </div>
-
-  <div class="filter-group">
-    <label>Entidad derivada</label>
-    <select
-      [ngModel]="filtroEntidad()"
-      (ngModelChange)="cambiarFiltro(() => filtroEntidad.set($event))"
-    >
-      <option value="TODAS">Todas las entidades</option>
-      <option value="SERENAZGO">Serenazgo</option>
-      <option value="PNP">PNP</option>
-      <option value="LIMPIEZA_PUBLICA">Limpieza Pública</option>
-      <option value="MUNICIPALIDAD">Municipalidad</option>
-      <option value="SERVICIOS_PUBLICOS">Servicios Públicos</option>
-    </select>
-  </div>
-
-  <div class="filter-group">
-    <label>Estado</label>
-    <select
-      [ngModel]="filtroEstado()"
-      (ngModelChange)="cambiarFiltro(() => filtroEstado.set($event))"
-    >
-      <option value="TODOS">Todos</option>
-      <option value="PENDIENTE">Pendiente</option>
-      <option value="DERIVADO">Derivado</option>
-      <option value="EN_REVISION">En revisión</option>
-      <option value="RESUELTO">Resuelto</option>
-    </select>
-  </div>
-</section>
-
-<div class="dashboard-layout">
-  <div class="main-col">
-    <section class="map-card">
-      <div class="map-header">
-        <div>
-          <h3>Mapa de incidencias · Abancay</h3>
-          <span class="subtext">
-            {{
-              reporteEnfocado()
-                ? 'Mostrando reporte #' + reporteEnfocado()!.id + ' · ' + (reporteEnfocado()!.ubicacion || 'Abancay')
-                : 'Haz clic en "Ver en mapa" dentro de un reporte para ubicarlo'
-            }}
-          </span>
-        </div>
-        <div class="legend">
-          @if (reporteEnfocado()) {
-            <button type="button" class="link-btn" (click)="limpiarMapa()">Limpiar punto</button>
-          }
-          <span><i class="dot alta"></i>Alta</span>
-          <span><i class="dot media"></i>Media</span>
-          <span><i class="dot baja"></i>Baja</span>
-        </div>
-      </div>
-      <div id="mapa-abancay" class="mapa-canvas"></div>
-    </section>
-
-    <div class="feed-toolbar">
-      <span>
-        Mostrando <strong>{{ reportesPaginados().length }}</strong> de
-        <strong>{{ reportesFiltrados().length }}</strong> reportes
-      </span>
-      @if (ultimaActualizacion()) {
-        <span class="subtext">Sincronizado: {{ ultimaActualizacion() | date: 'HH:mm:ss' }}</span>
-      }
-    </div>
-
-    <section class="feed-grid">
-      @for (item of reportesPaginados(); track item.id; let i = $index) {
-        @let imgs = obtenerImagenes(item.imagenUrl);
-        @let tipoPrincipal = imgs.length > 0 ? detectarTipoPorUrl(imgs[0]) : 'IMAGEN';
-        <article class="report-card">
-          <div class="report-body">
-            <div class="evidence-box">
-              @if (imgs.length > 0 && tipoPrincipal === 'IMAGEN') {
-                <div class="video-thumb-wrap">
-                  <img
-                    [src]="imgs[0]"
-                    alt="Evidencia de incidencia"
-                    class="evidence-img"
-                    (click)="abrirImagenAmpliada(imgs, 0, item.descripcion)"
-                  />
-                  <button
-                    type="button"
-                    class="btn-expand-media video-expand-btn"
-                    title="Ampliar evidencia"
-                    (click)="abrirImagenAmpliada(imgs, 0, item.descripcion)"
-                  >
-                    ⤢
-                  </button>
-                  @if (imgs.length > 1) {
-                    <span class="multi-badge">+{{ imgs.length - 1 }}</span>
-                  }
-                </div>
-              } @else if (imgs.length > 0 && tipoPrincipal === 'VIDEO') {
-                <div class="video-thumb-wrap">
-                  <video [src]="imgs[0]" controls preload="metadata" class="evidence-video"></video>
-                  <button
-                    type="button"
-                    class="btn-expand-media video-expand-btn"
-                    title="Ampliar evidencia"
-                    (click)="abrirImagenAmpliada(imgs, 0, item.descripcion)"
-                  >
-                    ⤢
-                  </button>
-                  @if (imgs.length > 1) {
-                    <span class="multi-badge">+{{ imgs.length - 1 }}</span>
-                  }
-                </div>
-              } @else if (imgs.length > 0 && tipoPrincipal === 'AUDIO') {
-                <div class="evidence-placeholder">
-                  <span class="ev-code">AUDIO ADJUNTO</span>
-                  <small>Reproduce abajo</small>
-                </div>
-              } @else {
-                <div class="evidence-placeholder" [attr.data-cat]="item.categoria">
-                  <span class="ev-code">{{ item.categoria }}</span>
-                  <small>{{ etiquetaCategoria(item.categoria) }}</small>
-                </div>
-              }
-            </div>
-
-            <div class="report-content">
-              <div class="report-top">
-                <div class="tags">
-                  <span class="tag id-tag">#{{ item.id }}</span>
-                  <span class="tag cat">{{ item.categoria }}</span>
-                  <span class="tag sev" [attr.data-sev]="item.severidad">{{ item.severidad }}</span>
-                  <span class="tag entidad">→ {{ formatearEtiqueta(item.entidadDestino) }}</span>
-                </div>
-                <span class="status-pill" [attr.data-status]="item.estado">
-                  {{ formatearEtiqueta(item.estado) }}
-                </span>
-              </div>
-
-              <p class="report-desc">{{ item.descripcion }}</p>
-
-              @if (imgs.length > 0) {
-                <div class="media-attachments">
-                  @for (u of imgs; track u; let imgIdx = $index) {
-                    @let tMedia = detectarTipoPorUrl(u);
-                    @if (tMedia === 'AUDIO') {
-                      <div class="media-pill-card">
-                        <span class="media-chip">Audio {{ imgIdx + 1 }}</span>
-                        <audio [src]="u" controls preload="metadata" class="audio-player-card"></audio>
-                        @if (tipoPrincipal === 'AUDIO' && imgIdx === 0) {
-                          <button
-                            type="button"
-                            class="btn-expand-media"
-                            title="Ampliar audio"
-                            (click)="abrirImagenAmpliada(imgs, imgIdx, item.descripcion)"
-                          >
-                            ⤢
-                          </button>
-                        }
-                      </div>
-                    } @else if (tMedia === 'VIDEO' && (imgIdx > 0 || tipoPrincipal !== 'VIDEO')) {
-                      <div class="video-inline-wrap">
-                        <video [src]="u" controls preload="metadata" class="media-video-inline"></video>
-                      </div>
-                    } @else if (tMedia === 'IMAGEN' && imgs.length > 1) {
-                      <img
-                        [src]="u"
-                        alt="Miniatura de evidencia"
-                        class="thumb-mini"
-                        (click)="abrirImagenAmpliada(imgs, imgIdx, item.descripcion)"
-                      />
-                    }
-                  }
-                </div>
-              }
-
-              <div class="timeline-strip">
-                <span class="step done">1. Recibido</span>
-                <span class="step done">2. Derivado</span>
-                <span class="step" [class.done]="item.estado === 'RESUELTO'">
-                  3. {{ item.estado === 'RESUELTO' ? 'Resuelto' : 'En atención' }}
-                </span>
-              </div>
-
-              @if (item.notaAtencion) {
-                <div class="public-note">
-                  <strong>Atención de entidad:</strong> {{ item.notaAtencion }}
-                </div>
-              }
-
-              <div class="report-meta">
-                <span>{{ item.ubicacion || 'Abancay' }}</span>
-                <span>Veracidad: <strong>{{ item.scoreVeracidad }}%</strong></span>
-                <span>Canal: {{ item.canal }}</span>
-                <span>{{ item.creadoEn | date: 'dd/MM HH:mm' }}</span>
-                <button type="button" class="link-btn" (click)="centrarEnReporte(item, i)">
-                  Ver en mapa
-                </button>
-              </div>
-            </div>
-          </div>
-        </article>
-      } @empty {
-        <div class="empty-box">No hay incidencias que coincidan con los filtros seleccionados.</div>
-      }
-    </section>
-
-    @if (reportesFiltrados().length > 0) {
-      <nav class="pagination-bar">
-        <button
-          type="button"
-          class="btn-secondary"
-          [disabled]="paginaActual() <= 1"
-          (click)="irAPagina(paginaActual() - 1)"
-        >
-          Anterior
-        </button>
-
-        <span class="page-info">
-          Página <strong>{{ paginaActual() }}</strong> de <strong>{{ totalPaginas() }}</strong>
-        </span>
-
-        <button
-          type="button"
-          class="btn-secondary"
-          [disabled]="paginaActual() >= totalPaginas()"
-          (click)="irAPagina(paginaActual() + 1)"
-        >
-          Siguiente
-        </button>
-      </nav>
-    }
-  </div>
-
-  <aside class="side-col">
-    <section class="side-card">
-      <h3>Derivación por entidad</h3>
-      <p class="subtext">Distribución de casos asignados</p>
-
-      <div class="entity-list">
-        @for (row of stats().porEntidad; track row.entidad) {
-          <div class="entity-row">
-            <div class="entity-label">
-              <span>{{ formatearEtiqueta(row.entidad) }}</span>
-              <strong>{{ row.cantidad }} ({{ row.porcentaje }}%)</strong>
-            </div>
-            <div class="bar-track">
-              <div class="bar-fill" [style.width.%]="row.porcentaje"></div>
-            </div>
-          </div>
-        } @empty {
-          <p class="subtext">Sin datos aún.</p>
-        }
-      </div>
-    </section>
-
-    <section class="side-card">
-      <h3>Canales de ingreso</h3>
-      <div class="channel-grid">
-        <div class="channel-box">
-          <strong>{{ stats().whatsappCount }}</strong>
-          <span>WhatsApp</span>
-        </div>
-        <div class="channel-box">
-          <strong>{{ stats().webCount }}</strong>
-          <span>Portal Web</span>
-        </div>
-      </div>
-    </section>
-  </aside>
-</div>
-
+<!-- ================= MODAL EVIDENCIA ================= -->
 @if (modalEvidencia(); as ev) {
-  <div class="modal-backdrop" (click)="modalEvidencia.set(null)">
-    <div class="modal-card" (click)="$event.stopPropagation()">
+  <div class="modal-backdrop evidence-backdrop" (click)="modalEvidencia.set(null)">
+    <div
+      class="modal-card evidence-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Evidencia ampliada"
+      (click)="$event.stopPropagation()"
+    >
+      <button
+        type="button"
+        class="icon-btn evidence-close"
+        (click)="modalEvidencia.set(null)"
+        aria-label="Cerrar evidencia"
+      >
+        <app-icon name="x" [size]="18" />
+      </button>
+
       <div class="carousel-stage">
         @if (ev.urls.length > 1) {
           <button
@@ -488,11 +1051,14 @@
           <video [src]="urlActual" controls autoplay class="modal-media-box"></video>
         } @else if (tipoActual === 'AUDIO') {
           <div class="audio-modal-box">
-            <span class="media-chip">AUDIO DE EVIDENCIA</span>
+            <span class="media-chip">
+              <app-icon name="headphones" [size]="13" />
+              Audio de evidencia
+            </span>
             <audio [src]="urlActual" controls autoplay class="audio-player-lg"></audio>
           </div>
         } @else {
-          <img [src]="urlActual" alt="Evidencia ampliada" />
+          <img [src]="urlActual" alt="Evidencia ampliada del reporte" />
         }
 
         @if (ev.urls.length > 1) {
@@ -508,13 +1074,34 @@
       </div>
 
       @if (ev.urls.length > 1) {
-        <div class="carousel-counter">
-          Archivo {{ ev.indice + 1 }} de {{ ev.urls.length }}
-        </div>
+        <div class="carousel-counter">Archivo {{ ev.indice + 1 }} de {{ ev.urls.length }}</div>
       }
 
-      <p>{{ ev.descripcion }}</p>
-      <button type="button" class="btn-secondary" (click)="modalEvidencia.set(null)">Cerrar</button>
+      <div class="evidence-caption">
+        <span class="eyebrow">Evidencia del reporte</span>
+        <p>{{ ev.descripcion }}</p>
+      </div>
+
+      @if (ev.urls.length > 1) {
+        <div class="evidence-thumbs" aria-label="Miniaturas de evidencia">
+          @for (u of ev.urls; track u; let idx = $index) {
+            @let tipoMini = detectarTipoPorUrl(u);
+            <button
+              type="button"
+              class="evidence-thumb"
+              [class.active]="ev.indice === idx"
+              (click)="abrirImagenAmpliada(ev.urls, idx, ev.descripcion)"
+              [attr.aria-label]="'Ver archivo ' + (idx + 1)"
+            >
+              @if (tipoMini === 'IMAGEN') {
+                <img [src]="u" alt="" />
+              } @else {
+                <app-icon [name]="tipoMini === 'VIDEO' ? 'video' : 'headphones'" [size]="18" />
+              }
+            </button>
+          }
+        </div>
+      }
     </div>
   </div>
 }

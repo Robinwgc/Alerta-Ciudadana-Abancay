@@ -1,0 +1,216 @@
+<section class="filtros" aria-labelledby="consola-filtros-titulo">
+  <header class="filtros__cabecera">
+    <div class="filtros__titulo-wrap">
+      <h2 id="consola-filtros-titulo" class="filtros__titulo">
+        <lucide-icon [img]="ListFilter" [size]="16" [strokeWidth]="2" aria-hidden="true" />
+        Filtros de bandeja
+      </h2>
+      <span class="filtros__contador" aria-live="polite">
+        @if (cargando()) {
+          Actualizando…
+        } @else {
+          {{ total() }} {{ total() === 1 ? 'reporte' : 'reportes' }}
+        }
+      </span>
+    </div>
+
+    <div class="filtros__acciones-top">
+      <button
+        type="button"
+        class="filtros__toggle-movil"
+        (click)="alternarPanelMovil()"
+        [attr.aria-expanded]="panelExpandidoMovil()"
+        aria-controls="consola-filtros-avanzados"
+      >
+        <lucide-icon [img]="SlidersHorizontal" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+        <span>{{ panelExpandidoMovil() ? 'Ocultar filtros' : 'Más filtros' }}</span>
+        @if (chips().length > 0) {
+          <span class="filtros__badge">{{ chips().length }}</span>
+        }
+      </button>
+
+      <button
+        type="button"
+        class="filtros__limpiar"
+        [disabled]="!hayFiltros()"
+        (click)="limpiarTodo()"
+      >
+        <lucide-icon [img]="RotateCcw" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+        Limpiar filtros
+      </button>
+    </div>
+  </header>
+
+  <div class="filtros__busqueda">
+    <label class="ac-visually-hidden" for="bandeja-busqueda">
+      Buscar reportes por código, descripción, sector o categoría
+    </label>
+    <div class="busqueda-caja">
+      <lucide-icon class="busqueda-caja__icono" [img]="Search" [size]="17" [strokeWidth]="2" aria-hidden="true" />
+      <input
+        id="bandeja-busqueda"
+        pInputText
+        type="search"
+        class="busqueda-caja__input"
+        placeholder="Buscar por código (AC-2026-…), descripción, sector o #ID…"
+        [ngModel]="textoBusqueda()"
+        (ngModelChange)="alEscribirBusqueda($event)"
+        autocomplete="off"
+      />
+      @if (textoBusqueda()) {
+        <button
+          type="button"
+          class="busqueda-caja__limpiar"
+          (click)="limpiarBusqueda()"
+          aria-label="Borrar texto de búsqueda"
+        >
+          <lucide-icon [img]="X" [size]="15" [strokeWidth]="2.2" aria-hidden="true" />
+        </button>
+      }
+    </div>
+  </div>
+
+  <div
+    id="consola-filtros-avanzados"
+    class="filtros__grid"
+    [class.filtros__grid--abierto]="panelExpandidoMovil()"
+    role="group"
+    aria-label="Filtros detallados"
+  >
+    <div class="filtros__campo">
+      <label class="filtros__etiqueta" for="filtro-estado">
+        <lucide-icon [img]="CircleDot" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+        Estado
+      </label>
+      <p-select
+        inputId="filtro-estado"
+        [options]="$any(opcionesEstado)"
+        optionLabel="etiqueta"
+        optionValue="valor"
+        [ngModel]="filtros().estado"
+        (ngModelChange)="actualizarEstado($event)"
+        ariaLabel="Filtrar por estado"
+        [scrollHeight]="'16rem'"
+        appendTo="body"
+        [style.width.%]="100"
+      />
+    </div>
+
+    <div class="filtros__campo">
+      <label class="filtros__etiqueta" for="filtro-categoria">
+        <lucide-icon [img]="Shapes" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+        Categoría
+      </label>
+      <p-select
+        inputId="filtro-categoria"
+        [options]="$any(opcionesCategoria)"
+        optionLabel="etiqueta"
+        optionValue="valor"
+        [ngModel]="filtros().categoria"
+        (ngModelChange)="actualizarCategoria($event)"
+        ariaLabel="Filtrar por categoría"
+        [scrollHeight]="'16rem'"
+        appendTo="body"
+        [style.width.%]="100"
+      />
+    </div>
+
+    <div class="filtros__campo">
+      <label class="filtros__etiqueta" for="filtro-sector">
+        <lucide-icon [img]="MapPin" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+        Sector
+      </label>
+      <p-select
+        inputId="filtro-sector"
+        [options]="$any(opcionesSector)"
+        optionLabel="etiqueta"
+        optionValue="valor"
+        [ngModel]="filtros().sector"
+        (ngModelChange)="actualizarSector($event)"
+        ariaLabel="Filtrar por sector"
+        [scrollHeight]="'16rem'"
+        appendTo="body"
+        [style.width.%]="100"
+      />
+    </div>
+
+    <div class="filtros__campo">
+      <label class="filtros__etiqueta" for="filtro-severidad">
+        <lucide-icon [img]="TriangleAlert" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+        Severidad
+      </label>
+      <p-select
+        inputId="filtro-severidad"
+        [options]="$any(opcionesSeveridad)"
+        optionLabel="etiqueta"
+        optionValue="valor"
+        [ngModel]="filtros().severidad"
+        (ngModelChange)="actualizarSeveridad($event)"
+        ariaLabel="Filtrar por severidad"
+        [scrollHeight]="'16rem'"
+        appendTo="body"
+        [style.width.%]="100"
+      />
+    </div>
+
+    <div class="filtros__campo">
+      <label class="filtros__etiqueta" for="filtro-desde">
+        <lucide-icon [img]="CalendarRange" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+        Desde
+      </label>
+      <p-datepicker
+        inputId="filtro-desde"
+        [ngModel]="fechaDesdeObj()"
+        (ngModelChange)="actualizarFecha('desde', $event)"
+        dateFormat="dd/mm/yy"
+        placeholder="dd/mm/aaaa"
+        [showIcon]="true"
+        [showClear]="true"
+        [readonlyInput]="true"
+        [maxDate]="fechaHastaObj() ?? hoy"
+        appendTo="body"
+        ariaLabel="Fecha inicial"
+        [style.width.%]="100"
+      />
+    </div>
+
+    <div class="filtros__campo">
+      <label class="filtros__etiqueta" for="filtro-hasta">
+        <lucide-icon [img]="CalendarRange" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+        Hasta
+      </label>
+      <p-datepicker
+        inputId="filtro-hasta"
+        [ngModel]="fechaHastaObj()"
+        (ngModelChange)="actualizarFecha('hasta', $event)"
+        dateFormat="dd/mm/yy"
+        placeholder="dd/mm/aaaa"
+        [showIcon]="true"
+        [showClear]="true"
+        [readonlyInput]="true"
+        [minDate]="fechaDesdeObj()"
+        [maxDate]="hoy"
+        appendTo="body"
+        ariaLabel="Fecha final"
+        [style.width.%]="100"
+      />
+    </div>
+  </div>
+
+  @if (chips().length > 0) {
+    <div class="filtros__chips" [appAutoAnimate]="{ duration: 180 }" aria-label="Filtros activos">
+      @for (chip of chips(); track chip.clave) {
+        <button
+          type="button"
+          class="filtro-chip"
+          (click)="quitarChip(chip.clave)"
+          [attr.aria-label]="'Quitar filtro ' + chip.grupo + ': ' + chip.valor"
+        >
+          <span class="filtro-chip__grupo">{{ chip.grupo }}:</span>
+          <span class="filtro-chip__valor">{{ chip.valor }}</span>
+          <lucide-icon [img]="X" [size]="12" [strokeWidth]="2.4" aria-hidden="true" />
+        </button>
+      }
+    </div>
+  }
+</section>

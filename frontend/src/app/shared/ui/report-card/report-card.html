@@ -1,0 +1,74 @@
+<article class="report-card" [attr.data-severidad]="severidad().clave">
+  <header class="report-card__cabecera">
+    <span class="ac-tone report-card__categoria" [attr.data-ac-tone]="categoria().tono">
+      <lucide-icon
+        [img]="categoria().icono"
+        [size]="13"
+        [strokeWidth]="2"
+        aria-hidden="true"
+      />
+      <span>{{ categoria().etiqueta }}</span>
+    </span>
+
+    <app-status-badge [estado]="reporte().estado" tamano="sm" />
+  </header>
+
+  <div class="report-card__cuerpo">
+    @if (imagen() && !errorImagen()) {
+      <img
+        class="report-card__imagen"
+        [src]="imagen()"
+        [alt]="'Evidencia del reporte: ' + descripcion()"
+        loading="lazy"
+        decoding="async"
+        (error)="marcarErrorImagen()"
+      />
+    } @else {
+      <span
+        class="ac-tone report-card__portada"
+        [attr.data-ac-tone]="categoria().tono"
+        aria-hidden="true"
+      >
+        <lucide-icon [img]="categoria().icono" [size]="26" [strokeWidth]="1.8" />
+      </span>
+    }
+
+    <div class="report-card__contenido">
+      <h3 class="report-card__titulo" [attr.title]="descripcion()">{{ descripcion() }}</h3>
+
+      <ul class="report-card__meta" aria-label="Detalles del reporte">
+        <li>
+          <lucide-icon [img]="MapPin" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+          <span>{{ ubicacion() }}</span>
+        </li>
+        <li>
+          <lucide-icon [img]="CalendarDays" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+          <time [attr.datetime]="reporte().creadoEn">{{ fecha() }}</time>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <footer class="report-card__pie">
+    <app-entity-chip [entidad]="reporte().entidadDestino" />
+
+    <span
+      class="ac-tone report-card__severidad"
+      [attr.data-ac-tone]="severidad().tono"
+      [attr.title]="severidad().descripcion"
+    >
+      <lucide-icon
+        [img]="severidad().icono"
+        [size]="13"
+        [strokeWidth]="2"
+        aria-hidden="true"
+      />
+      Severidad {{ severidad().etiqueta }}
+    </span>
+
+    <button type="button" class="report-card__accion" (click)="verDetalle.emit(reporte())">
+      <span>{{ etiquetaAccion() }}</span>
+      <lucide-icon [img]="ArrowRight" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+    </button>
+  </footer>
+</article>

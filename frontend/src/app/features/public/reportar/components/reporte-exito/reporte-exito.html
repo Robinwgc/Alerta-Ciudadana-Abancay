@@ -1,0 +1,66 @@
+<section class="exito" aria-labelledby="titulo-exito">
+  <div class="exito__cabecera">
+    <div class="exito__lottie" aria-hidden="true">
+      @if (!sinAnimacion) {
+        <ng-lottie [options]="opcionesLottie" width="168px" height="168px" />
+      } @else {
+        <lucide-icon [img]="Check" [size]="52" [strokeWidth]="2" />
+      }
+    </div>
+
+    <span class="exito__eyebrow">
+      <lucide-icon [img]="Check" [size]="14" [strokeWidth]="2.6" aria-hidden="true" />
+      Reporte recibido
+    </span>
+
+    <h1 id="titulo-exito" class="exito__titulo" tabindex="-1">¡Gracias por cuidar Abancay!</h1>
+    <p class="exito__mensaje">
+      Tu reporte ya está en el radar. El equipo lo revisará y lo derivará a
+      <strong>{{ entidad() }}</strong> para su atención.
+    </p>
+  </div>
+
+  <div class="codigo">
+    <div class="codigo__texto">
+      <span class="codigo__etiqueta">Código de seguimiento</span>
+      <strong class="codigo__valor">{{ reporte().codigo }}</strong>
+      <span class="codigo__fecha">Registrado el {{ fecha() }}</span>
+    </div>
+
+    <button type="button" class="codigo__copiar" (click)="copiarCodigo()">
+      @if (copiado()) {
+        <lucide-icon [img]="Check" [size]="15" [strokeWidth]="2.6" aria-hidden="true" />
+        Copiado
+      } @else {
+        <lucide-icon [img]="Copy" [size]="15" [strokeWidth]="2.2" aria-hidden="true" />
+        Copiar código
+      }
+    </button>
+  </div>
+
+  <p class="exito__nota" role="status" aria-live="polite">
+    <lucide-icon [img]="House" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+    Guarda este código: con él puedes consultar el avance sin volver a escribir tus datos.
+  </p>
+
+  <div class="exito__seguimiento">
+    <h3 class="exito__subtitulo">¿Qué sigue?</h3>
+    <p class="exito__pasos">
+      Primero revisamos la información y la evidencia. Luego derivamos el caso a la entidad
+      competente y tú podrás seguir cada etapa desde el radar.
+    </p>
+    <app-status-timeline [estado]="reporte().estado" [fechaCreacion]="reporte().creadoEn" />
+  </div>
+
+  <div class="exito__acciones">
+    <button type="button" class="boton boton--primario" (click)="verRadar.emit()">
+      <lucide-icon [img]="Map" [size]="17" [strokeWidth]="2.2" aria-hidden="true" />
+      Ver mi reporte en el radar
+    </button>
+
+    <button type="button" class="boton boton--secundario" (click)="otroReporte.emit()">
+      <lucide-icon [img]="Plus" [size]="17" [strokeWidth]="2.2" aria-hidden="true" />
+      Hacer otro reporte
+    </button>
+  </div>
+</section>

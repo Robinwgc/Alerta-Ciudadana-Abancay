@@ -1,0 +1,175 @@
+<section class="paso" aria-labelledby="titulo-paso-2">
+  <header class="paso__cabecera">
+    <span class="paso__eyebrow">Paso 3 · Evidencias</span>
+    <h2 id="titulo-paso-2" class="paso__titulo" tabindex="-1">Suma fotos si puedes</h2>
+    <p class="paso__descripcion">
+      Las fotos ayudan a atender más rápido, pero este paso es opcional. Puedes enviar tu reporte
+      sin ellas.
+    </p>
+  </header>
+
+  <div
+    class="soltar"
+    [class.soltar--activo]="arrastrando()"
+    [class.soltar--lleno]="lleno()"
+    (dragover)="alArrastrarSobre($event)"
+    (dragleave)="alSalirArrastre($event)"
+    (drop)="alSoltar($event)"
+  >
+    <span class="soltar__icono" aria-hidden="true">
+      <lucide-icon [img]="UploadCloud" [size]="26" [strokeWidth]="1.8" />
+    </span>
+
+    <div class="soltar__texto">
+      <strong>
+        @if (lleno()) {
+          Ya adjuntaste las {{ maxImagenes() }} fotos
+        } @else {
+          Arrastra tus fotos aquí
+        }
+      </strong>
+      <span id="ayuda-evidencias">
+        Hasta {{ maxImagenes() }} imágenes de {{ pesoMaximoTexto() }} cada una. Las reducimos en tu
+        navegador antes de enviarlas.
+      </span>
+    </div>
+
+    <div class="soltar__botones">
+      <label class="boton-foto boton-foto--primario" [class.boton-foto--inactivo]="lleno()">
+        <lucide-icon [img]="ImagePlus" [size]="16" [strokeWidth]="2.1" aria-hidden="true" />
+        Elegir fotos
+        <input
+          class="entrada-oculta"
+          type="file"
+          accept="image/*"
+          multiple
+          [disabled]="lleno()"
+          (change)="alElegirArchivos($event)"
+        />
+      </label>
+
+      <label class="boton-foto solo-movil" [class.boton-foto--inactivo]="lleno()">
+        <lucide-icon [img]="Camera" [size]="16" [strokeWidth]="2.1" aria-hidden="true" />
+        Tomar foto
+        <input
+          class="entrada-oculta"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          [disabled]="lleno()"
+          (change)="alElegirArchivos($event)"
+        />
+      </label>
+    </div>
+
+    <span class="soltar__contador" [class.soltar__contador--completo]="lleno()">
+      {{ evidencias().length }}/{{ maxImagenes() }}
+    </span>
+  </div>
+
+  <p class="nota-fotos">
+    <lucide-icon [img]="Info" [size]="14" [strokeWidth]="2.2" aria-hidden="true" />
+    Evita mostrar rostros o datos personales de otras personas. Las imágenes no se publican en el
+    radar.
+  </p>
+
+  @if (errorArchivo(); as error) {
+    <p class="campo__error" role="alert" aria-live="polite">
+      <lucide-icon [img]="CircleAlert" [size]="14" [strokeWidth]="2.3" aria-hidden="true" />
+      {{ error }}
+    </p>
+  }
+
+  @if (evidencias().length > 0) {
+    <div class="evidencias">
+      <header class="evidencias__cabecera">
+        <h3>Fotos adjuntas</h3>
+        <span>
+          {{ evidencias().length }} de {{ maxImagenes() }} · {{ formatearBytes(pesoTotal()) }}
+        </span>
+      </header>
+
+      <ul class="evidencias__grid" [appAutoAnimate]="true">
+        @for (evidencia of evidencias(); track evidencia.id) {
+          <li class="evidencia" [attr.data-estado]="evidencia.estado">
+            <div class="evidencia__marco">
+              <img
+                class="evidencia__imagen"
+                [src]="evidencia.preview"
+                [alt]="'Vista previa de ' + evidencia.nombre"
+                loading="lazy"
+                decoding="async"
+              />
+
+              <button
+                type="button"
+                class="evidencia__quitar"
+                [attr.aria-label]="'Quitar ' + evidencia.nombre"
+                (click)="quitar(evidencia)"
+              >
+                <lucide-icon [img]="Trash2" [size]="15" [strokeWidth]="2.2" aria-hidden="true" />
+              </button>
+
+              @if (evidencia.estado === 'optimizando' || evidencia.estado === 'subiendo') {
+                <span class="evidencia__velo" aria-hidden="true">
+                  <span class="evidencia__spinner"></span>
+                </span>
+              }
+            </div>
+
+            <div class="evidencia__pie">
+              <span class="evidencia__nombre" [title]="evidencia.nombre">
+                {{ evidencia.nombre }}
+              </span>
+              <span class="evidencia__tamano">{{ tamanoVisible(evidencia) }}</span>
+
+              @if (evidencia.estado === 'optimizando' || evidencia.estado === 'subiendo') {
+                <div
+                  class="evidencia__barra"
+                  role="progressbar"
+                  [attr.aria-valuenow]="evidencia.progreso"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-label]="etiquetaEstado(evidencia)"
+                >
+                  <span [style.width.%]="evidencia.progreso"></span>
+                </div>
+                <span class="evidencia__estado">{{ etiquetaEstado(evidencia) }}</span>
+              } @else if (evidencia.estado === 'error') {
+                <span class="evidencia__estado evidencia__estado--error">
+                  <lucide-icon
+                    [img]="CircleAlert"
+                    [size]="12"
+                    [strokeWidth]="2.3"
+                    aria-hidden="true"
+                  />
+                  {{ etiquetaEstado(evidencia) }}
+                </span>
+                <button type="button" class="evidencia__reintentar" (click)="reintentar(evidencia)">
+                  <lucide-icon
+                    [img]="RotateCw"
+                    [size]="12"
+                    [strokeWidth]="2.3"
+                    aria-hidden="true"
+                  />
+                  Reintentar
+                </button>
+              } @else {
+                <span class="evidencia__estado evidencia__estado--lista">
+                  <lucide-icon [img]="Check" [size]="12" [strokeWidth]="2.6" aria-hidden="true" />
+                  {{ etiquetaEstado(evidencia) }}
+                </span>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (hayOptimizando()) {
+    <p class="espera" role="status" aria-live="polite">
+      Estamos preparando tus fotos. El reporte se enviará cuando terminen.
+    </p>
+  }
+</section>

@@ -1,0 +1,88 @@
+/* =========================================================
+   Alerta Ciudadana Abancay · Puente entre PrimeNG y --ac-*
+   El tema base se genera con el preset de Aura.
+   ========================================================= */
+
+.p-component {
+  font-family: var(--ac-font-sans);
+}
+
+.p-button {
+  font-weight: var(--ac-weight-semibold);
+  letter-spacing: 0.005em;
+}
+
+.p-button:focus-visible,
+.p-inputtext:focus-visible,
+.p-select:focus-visible,
+.p-textarea:focus-visible {
+  outline: 2px solid var(--ac-focus);
+  outline-offset: 2px;
+}
+
+.p-inputtext,
+.p-select {
+  min-height: var(--ac-tap-target);
+}
+
+.p-dialog {
+  border-radius: var(--ac-radius-lg);
+  box-shadow: var(--ac-shadow-lg);
+}
+
+.p-dialog .p-dialog-header {
+  padding-bottom: var(--ac-space-2);
+}
+
+.p-dialog .p-dialog-title {
+  font-family: var(--ac-font-display);
+  font-weight: var(--ac-weight-bold);
+  letter-spacing: var(--ac-tracking-tight);
+}
+
+.p-datatable .p-datatable-header {
+  background: var(--ac-surface-sunken);
+}
+
+.p-datatable .p-datatable-header-cell {
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-semibold);
+  letter-spacing: var(--ac-tracking-wider);
+  text-transform: uppercase;
+}
+
+.p-paginator {
+  border-radius: var(--ac-radius-md);
+}
+
+.p-tag {
+  font-weight: var(--ac-weight-semibold);
+}
+
+.p-skeleton {
+  background: var(--ac-skeleton-base);
+}
+
+/* ---------- ngx-sonner ---------- */
+[data-sonner-toaster] {
+  --normal-bg: var(--ac-surface-raised);
+  --normal-text: var(--ac-text);
+  --normal-border: var(--ac-border);
+  --border-radius: var(--ac-radius-md);
+  font-family: var(--ac-font-sans);
+}
+
+[data-sonner-toast] {
+  box-shadow: var(--ac-shadow-md);
+}
+
+[data-sonner-toast] [data-button] {
+  background: var(--ac-primary);
+  color: var(--ac-on-primary);
+}
+
+[data-sonner-toast] [data-close-button] {
+  border-color: var(--ac-border);
+  background: var(--ac-surface);
+  color: var(--ac-text-muted);
+}

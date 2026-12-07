@@ -1,0 +1,39 @@
+<ol
+  class="timeline"
+  [class.timeline--compacta]="compacto()"
+  aria-label="Progreso del reporte"
+>
+  @for (paso of pasos(); track paso.estado) {
+    <li
+      class="timeline__paso"
+      [attr.data-situacion]="paso.situacion"
+      [attr.aria-current]="paso.situacion === 'actual' ? 'step' : null"
+    >
+      <span
+        class="ac-tone timeline__marcador"
+        [attr.data-ac-tone]="
+          paso.situacion === 'completado'
+            ? 'success'
+            : paso.situacion === 'pendiente'
+              ? 'neutral'
+              : paso.tono
+        "
+      >
+        <lucide-icon
+          [img]="paso.situacion === 'completado' ? Check : paso.icono"
+          [size]="14"
+          [strokeWidth]="2.25"
+          aria-hidden="true"
+        />
+      </span>
+
+      <span class="timeline__texto">
+        <span class="timeline__etiqueta">{{ paso.etiqueta }}</span>
+        @if (paso.fecha) {
+          <time class="timeline__fecha" [attr.datetime]="paso.fechaIso">{{ paso.fecha }}</time>
+        }
+        <span class="ac-visually-hidden">{{ descripcionSituacion(paso.situacion) }}</span>
+      </span>
+    </li>
+  }
+</ol>

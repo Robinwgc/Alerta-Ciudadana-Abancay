@@ -1,0 +1,234 @@
+<div class="detalle-fondo" (click)="alFondo($event)">
+  <article
+    class="detalle"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detalle-titulo"
+    tabindex="-1"
+    [cdkTrapFocus]="!ampliada()"
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <button type="button" class="detalle__cerrar" aria-label="Cerrar detalle" (click)="cerrar.emit()">
+      <lucide-icon [img]="X" [size]="20" [strokeWidth]="2" aria-hidden="true" />
+    </button>
+
+    <div
+      class="detalle__visor"
+      (pointerdown)="iniciarSwipe($event)"
+      (pointerup)="terminarSwipe($event)"
+      (pointercancel)="cancelarSwipe()"
+    >
+      @if (evidenciaActual(); as url) {
+        <button
+          type="button"
+          class="detalle__imagen-boton"
+          [disabled]="errorEvidencia()"
+          [attr.aria-label]="'Ampliar evidencia ' + (indiceEvidencia() + 1) + ' de ' + totalEvidencias()"
+          (click)="ampliar()"
+        >
+          <span
+            class="ac-tone detalle__portada"
+            [attr.data-ac-tone]="categoria().tono"
+            aria-hidden="true"
+          >
+            <lucide-icon
+              [img]="errorEvidencia() ? ImageOff : categoria().icono"
+              [size]="errorEvidencia() ? 40 : 52"
+              [strokeWidth]="1.6"
+            />
+            <span class="detalle__portada-texto">
+              {{
+                errorEvidencia()
+                  ? 'Vista previa no disponible'
+                  : 'Cargando evidencia…'
+              }}
+            </span>
+          </span>
+
+          @if (!errorEvidencia()) {
+            <img
+              class="detalle__imagen"
+              [src]="url"
+              [alt]="'Evidencia ' + (indiceEvidencia() + 1) + ' de ' + totalEvidencias() + ': ' + descripcion()"
+              loading="eager"
+              decoding="async"
+              (error)="marcarErrorEvidencia()"
+            />
+            <span class="detalle__lupa" aria-hidden="true">
+              <lucide-icon [img]="ZoomIn" [size]="18" [strokeWidth]="2" />
+            </span>
+          }
+        </button>
+
+        <span class="detalle__contador">
+          {{ indiceEvidencia() + 1 }} / {{ totalEvidencias() }}
+        </span>
+
+        <p class="ac-visually-hidden" role="status" aria-live="polite">
+          @if (errorEvidencia()) {
+            No se pudo cargar la evidencia de este reporte.
+          }
+        </p>
+
+        @if (totalEvidencias() > 1) {
+          <button
+            type="button"
+            class="detalle__flecha detalle__flecha--izquierda"
+            aria-label="Evidencia anterior"
+            (click)="anterior()"
+          >
+            <lucide-icon [img]="ChevronLeft" [size]="22" [strokeWidth]="2.2" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="detalle__flecha detalle__flecha--derecha"
+            aria-label="Siguiente evidencia"
+            (click)="siguiente()"
+          >
+            <lucide-icon [img]="ChevronRight" [size]="22" [strokeWidth]="2.2" aria-hidden="true" />
+          </button>
+
+          <div class="detalle__indicadores" aria-label="Evidencias del reporte">
+            @for (evidencia of evidencias(); track $index) {
+              <button
+                type="button"
+                class="detalle__indicador"
+                [class.detalle__indicador--activo]="$index === indiceEvidencia()"
+                [attr.aria-label]="'Ver evidencia ' + ($index + 1)"
+                [attr.aria-current]="$index === indiceEvidencia() ? 'true' : null"
+                (click)="irA($index)"
+              ></button>
+            }
+          </div>
+        }
+      } @else {
+        <div class="detalle__sin-evidencia">
+          <lucide-icon [img]="ImageOff" [size]="36" [strokeWidth]="1.6" aria-hidden="true" />
+          <p>Este reporte no incluye evidencias visuales.</p>
+        </div>
+      }
+    </div>
+
+    <div class="detalle__contenido">
+      <header class="detalle__cabecera">
+        <div class="detalle__etiquetas">
+          <span class="ac-tone detalle__categoria" [attr.data-ac-tone]="categoria().tono">
+            <lucide-icon
+              [img]="categoria().icono"
+              [size]="13"
+              [strokeWidth]="2"
+              aria-hidden="true"
+            />
+            {{ categoria().etiqueta }}
+          </span>
+          <app-status-badge [estado]="reporte().estado" tamano="sm" />
+          <span class="ac-tone detalle__severidad" [attr.data-ac-tone]="severidad().tono">
+            <lucide-icon
+              [img]="severidad().icono"
+              [size]="12"
+              [strokeWidth]="2.2"
+              aria-hidden="true"
+            />
+            Severidad {{ severidad().etiqueta }}
+          </span>
+        </div>
+
+        <p class="detalle__folio">Reporte ciudadano #{{ reporte().id }}</p>
+        <h2 id="detalle-titulo" class="detalle__titulo">
+          {{ categoria().etiqueta }} en {{ ubicacion() }}
+        </h2>
+        <p class="detalle__ubicacion">
+          <lucide-icon [img]="MapPin" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+          {{ ubicacion() }}
+        </p>
+      </header>
+
+      <section class="detalle__bloque" aria-labelledby="detalle-descripcion">
+        <h3 id="detalle-descripcion" class="detalle__subtitulo">Descripción del reporte</h3>
+        <p class="detalle__descripcion">{{ descripcion() }}</p>
+      </section>
+
+      <dl class="detalle__datos">
+        <div class="detalle__dato">
+          <dt>
+            <lucide-icon [img]="Building2" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+            Entidad responsable
+          </dt>
+          <dd><app-entity-chip [entidad]="reporte().entidadDestino" /></dd>
+        </div>
+
+        <div class="detalle__dato">
+          <dt>
+            <lucide-icon [img]="CalendarDays" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+            Fecha del reporte
+          </dt>
+          <dd>
+            <time [attr.datetime]="reporte().creadoEn">{{ fecha() }}</time>
+          </dd>
+        </div>
+
+        <div class="detalle__dato">
+          <dt>
+            <lucide-icon [img]="Radio" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+            Canal de ingreso
+          </dt>
+          <dd>{{ canal() }}</dd>
+        </div>
+
+        <div class="detalle__dato">
+          <dt>
+            <lucide-icon [img]="ScanEye" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+            Veracidad estimada
+          </dt>
+          <dd>{{ reporte().scoreVeracidad }}%</dd>
+        </div>
+      </dl>
+
+      <section class="detalle__bloque" aria-labelledby="detalle-seguimiento">
+        <h3 id="detalle-seguimiento" class="detalle__subtitulo">Seguimiento del caso</h3>
+        <app-status-timeline
+          [estado]="reporte().estado"
+          [fechaCreacion]="reporte().creadoEn"
+          [fechaActualizacion]="reporte().actualizadoEn"
+        />
+      </section>
+
+      @if (notaAtencion(); as nota) {
+        <section class="detalle__nota" aria-labelledby="detalle-nota">
+          <h3 id="detalle-nota" class="detalle__subtitulo">
+            <lucide-icon [img]="MessageSquareQuote" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+            Nota de atención
+          </h3>
+          <p>{{ nota }}</p>
+        </section>
+      }
+    </div>
+  </article>
+</div>
+
+@if (ampliada() && evidenciaActual(); as url) {
+  <div
+    class="detalle-zoom"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Evidencia ampliada"
+    (click)="ampliada.set(false)"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <button
+      type="button"
+      class="detalle-zoom__cerrar"
+      aria-label="Cerrar evidencia ampliada"
+      (click)="ampliada.set(false)"
+    >
+      <lucide-icon [img]="X" [size]="22" [strokeWidth]="2" aria-hidden="true" />
+    </button>
+    <img
+      class="detalle-zoom__imagen"
+      [src]="url"
+      [alt]="'Evidencia ampliada del reporte: ' + descripcion()"
+      (click)="$event.stopPropagation()"
+    />
+  </div>
+}

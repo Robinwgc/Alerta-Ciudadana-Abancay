@@ -1,0 +1,213 @@
+<section class="analitica" aria-label="Tendencia, distribución por categoría y sectores">
+  @if (error(); as mensajeError) {
+    <div class="seccion-error" role="alert" aria-live="assertive">
+      <lucide-icon [img]="CircleAlert" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+      <span>{{ mensajeError }}</span>
+      <button type="button" class="btn-reintentar" (click)="reintentar.emit()">
+        <lucide-icon [img]="RotateCcw" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <div class="analitica__fila-graficos">
+      <!-- Gráfico de líneas: recibidos vs resueltos -->
+      <article class="tarjeta-analitica" aria-labelledby="titulo-tendencia">
+        <header class="tarjeta-analitica__cabecera">
+          <div>
+            <h2 id="titulo-tendencia" class="tarjeta-analitica__titulo">
+              <lucide-icon [img]="LineChart" [size]="17" [strokeWidth]="2" aria-hidden="true" />
+              Tendencia de atención
+            </h2>
+            <p class="tarjeta-analitica__desc">
+              Comparativa diaria de reportes recibidos frente a casos resueltos.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn-tabla"
+            (click)="tablaTendencia.set(!tablaTendencia())"
+            [attr.aria-pressed]="tablaTendencia()"
+          >
+            <lucide-icon [img]="tablaTendencia() ? BarChart3 : Table2" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+            <span>{{ tablaTendencia() ? 'Ver gráfico' : 'Ver como tabla' }}</span>
+          </button>
+        </header>
+
+        @if (cargando()) {
+          <p-skeleton width="100%" height="16.5rem" borderRadius="0.75rem" />
+        } @else if (!hayTendencia()) {
+          <app-empty-state
+            titulo="Sin tendencia disponible"
+            descripcion="No se registraron movimientos en el rango seleccionado."
+            [icono]="LineChart"
+          />
+        } @else if (!tablaTendencia()) {
+          <div class="grafico-caja">
+            <p-chart
+              type="line"
+              [data]="lineaData()"
+              [options]="lineaOptions()"
+              height="16.5rem"
+              ariaLabel="Gráfico de líneas comparando reportes recibidos y resueltos en el tiempo"
+            />
+          </div>
+        } @else {
+          <div class="tabla-wrap">
+            <table class="tabla-datos">
+              <caption class="ac-visually-hidden">Tabla de tendencia recibidos vs resueltos</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Recibidos</th>
+                  <th scope="col">Resueltos</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (punto of datos()!.tendencia; track punto.fecha) {
+                  <tr>
+                    <td>{{ punto.etiqueta }}</td>
+                    <td>{{ punto.recibidos }}</td>
+                    <td>{{ punto.resueltos }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </article>
+
+      <!-- Gráfico de dona: categorías -->
+      <article class="tarjeta-analitica" aria-labelledby="titulo-categorias">
+        <header class="tarjeta-analitica__cabecera">
+          <div>
+            <h2 id="titulo-categorias" class="tarjeta-analitica__titulo">
+              <lucide-icon [img]="PieChart" [size]="17" [strokeWidth]="2" aria-hidden="true" />
+              Distribución por categoría
+            </h2>
+            <p class="tarjeta-analitica__desc">
+              Proporción de incidencias según el tipo de atención requerida.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn-tabla"
+            (click)="tablaCategorias.set(!tablaCategorias())"
+            [attr.aria-pressed]="tablaCategorias()"
+          >
+            <lucide-icon [img]="tablaCategorias() ? BarChart3 : Table2" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+            <span>{{ tablaCategorias() ? 'Ver gráfico' : 'Ver como tabla' }}</span>
+          </button>
+        </header>
+
+        @if (cargando()) {
+          <p-skeleton width="100%" height="16.5rem" borderRadius="0.75rem" />
+        } @else if (!hayCategorias()) {
+          <app-empty-state
+            titulo="Sin datos por categoría"
+            descripcion="No hay incidencias registradas para calcular la distribución."
+            [icono]="PieChart"
+          />
+        } @else if (!tablaCategorias()) {
+          <div class="grafico-caja">
+            <p-chart
+              type="doughnut"
+              [data]="donaData()"
+              [options]="donaOptions()"
+              height="16.5rem"
+              ariaLabel="Gráfico de dona con distribución por categoría"
+            />
+          </div>
+        } @else {
+          <div class="tabla-wrap">
+            <table class="tabla-datos">
+              <caption class="ac-visually-hidden">Distribución numérica por categoría</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Categoría</th>
+                  <th scope="col">Cantidad</th>
+                  <th scope="col">Participación</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (cat of datos()!.categorias; track cat.categoria) {
+                  <tr>
+                    <td>{{ definicionCategoria(cat.categoria).etiqueta }}</td>
+                    <td>{{ cat.cantidad }}</td>
+                    <td>{{ cat.porcentaje }}%</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </article>
+    </div>
+
+    <!-- Resumen por sector de Abancay (tabla ordenable + mapa de calor) -->
+    <article class="tarjeta-analitica" aria-labelledby="titulo-sectores">
+      <header class="tarjeta-analitica__cabecera">
+        <div>
+          <h2 id="titulo-sectores" class="tarjeta-analitica__titulo">
+            <lucide-icon [img]="MapPin" [size]="17" [strokeWidth]="2" aria-hidden="true" />
+            Resumen por sector de Abancay
+          </h2>
+          <p class="tarjeta-analitica__desc">
+            Concentración territorial de incidencias y casos críticos activos por zona urbana.
+          </p>
+        </div>
+      </header>
+
+      @if (cargando()) {
+        <div class="sectores-grid">
+          <p-skeleton width="100%" height="18rem" borderRadius="0.75rem" />
+          <p-skeleton width="100%" height="18rem" borderRadius="0.75rem" />
+        </div>
+      } @else if (sectores().length === 0) {
+        <app-empty-state
+          titulo="Sin actividad territorial registrada"
+          descripcion="Cuando existan reportes geolocalizados en el período verás el detalle por sector."
+          [icono]="MapPin"
+        />
+      } @else {
+        <div class="sectores-grid">
+          <div class="sectores-tabla">
+            <p-table
+              [value]="$any(sectores())"
+              sortField="total"
+              [sortOrder]="-1"
+              [rowHover]="true"
+              styleClass="central-p-table"
+            >
+              <ng-template pTemplate="header">
+                <tr>
+                  <th scope="col" pSortableColumn="sector">Sector <p-sortIcon field="sector" /></th>
+                  <th scope="col" pSortableColumn="total">Total <p-sortIcon field="total" /></th>
+                  <th scope="col" pSortableColumn="abiertos">Abiertos <p-sortIcon field="abiertos" /></th>
+                  <th scope="col" pSortableColumn="criticos">Críticos <p-sortIcon field="criticos" /></th>
+                  <th scope="col" pSortableColumn="porcentaje">Peso <p-sortIcon field="porcentaje" /></th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-sector>
+                <tr>
+                  <td class="celda-sector">{{ sector.sector }}</td>
+                  <td class="celda-num"><strong>{{ sector.total }}</strong></td>
+                  <td class="celda-num">{{ sector.abiertos }}</td>
+                  <td class="celda-num">
+                    <span class="badge-critico" [class.badge-critico--cero]="sector.criticos === 0">
+                      {{ sector.criticos }}
+                    </span>
+                  </td>
+                  <td class="celda-num">{{ sector.porcentaje }}%</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+
+          <div class="sectores-mapa">
+            <app-sector-mapa-calor [sectores]="sectores()" />
+          </div>
+        </div>
+      }
+    </article>
+  }
+</section>

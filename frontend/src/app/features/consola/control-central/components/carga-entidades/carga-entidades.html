@@ -1,0 +1,158 @@
+<section class="panel-carga" aria-labelledby="carga-entidades-titulo">
+  <header class="panel-carga__cabecera">
+    <div>
+      <h2 id="carga-entidades-titulo" class="panel-carga__titulo">
+        <lucide-icon [img]="Building2" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+        Carga operativa por entidad
+      </h2>
+      <p class="panel-carga__descripcion">
+        Distribución segmentada por estado. Haz clic en una entidad para filtrar el resto del tablero.
+      </p>
+    </div>
+
+    <div class="panel-carga__acciones">
+      @if (entidadSeleccionada() !== 'TODAS') {
+        <button
+          type="button"
+          class="chip-filtro-activo"
+          (click)="seleccionarEntidad.emit('TODAS')"
+          [attr.aria-label]="'Quitar filtro de entidad ' + etiquetaEntidad(entidadSeleccionada())"
+        >
+          <span>Filtrado: {{ etiquetaEntidad(entidadSeleccionada()) }}</span>
+          <lucide-icon [img]="X" [size]="13" [strokeWidth]="2.4" aria-hidden="true" />
+        </button>
+      }
+
+      <button
+        type="button"
+        class="btn-vista"
+        (click)="alternarVistaTabla()"
+        [attr.aria-pressed]="verComoTabla()"
+      >
+        <lucide-icon [img]="verComoTabla() ? BarChart3 : Table2" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+        <span>{{ verComoTabla() ? 'Ver gráfico' : 'Ver como tabla' }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (error(); as mensajeError) {
+    <div class="seccion-error" role="alert" aria-live="assertive">
+      <lucide-icon [img]="CircleAlert" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+      <span>{{ mensajeError }}</span>
+      <button type="button" class="btn-reintentar" (click)="reintentar.emit()">
+        <lucide-icon [img]="RotateCcw" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+        Reintentar
+      </button>
+    </div>
+  } @else if (cargando()) {
+    <div class="carga-grid" aria-busy="true">
+      <div class="carga-grafico">
+        <p-skeleton width="100%" height="18rem" borderRadius="0.75rem" />
+      </div>
+      <div class="carga-tarjetas">
+        @for (item of [1, 2, 3, 4, 5]; track item) {
+          <p-skeleton width="100%" height="4.4rem" borderRadius="0.75rem" />
+        }
+      </div>
+    </div>
+  } @else if (!hayDatos()) {
+    <app-empty-state
+      titulo="Sin actividad por entidad en este período"
+      descripcion="Prueba ampliando el rango de fechas para visualizar la carga asignada a cada institución."
+      [icono]="Building2"
+    />
+  } @else {
+    <div class="carga-grid">
+      <div class="carga-grafico">
+        @if (!verComoTabla()) {
+          <div class="grafico-lienzo">
+            <p-chart
+              type="bar"
+              [data]="chartData()"
+              [options]="chartOptions()"
+              height="19.5rem"
+              ariaLabel="Gráfico de barras horizontales de reportes por entidad y estado"
+              (onDataSelect)="alSeleccionarBarra($event)"
+            />
+          </div>
+        } @else {
+          <div class="tabla-accesible-wrap">
+            <table class="tabla-accesible">
+              <caption class="ac-visually-hidden">
+                Desglose numérico de reportes por entidad y estado
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Entidad</th>
+                  <th scope="col">Pendiente</th>
+                  <th scope="col">Derivado</th>
+                  <th scope="col">En revisión</th>
+                  <th scope="col">Resuelto</th>
+                  <th scope="col">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of cargas(); track item.entidad) {
+                  <tr [class.fila-activa]="entidadSeleccionada() === item.entidad">
+                    <td>
+                      <button type="button" class="link-entidad" (click)="alternarEntidad(item.entidad)">
+                        {{ etiquetaEntidad(item.entidad) }}
+                      </button>
+                    </td>
+                    <td>{{ item.pendiente }}</td>
+                    <td>{{ item.derivado }}</td>
+                    <td>{{ item.enRevision }}</td>
+                    <td>{{ item.resuelto }}</td>
+                    <td><strong>{{ item.total }}</strong></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      <div class="carga-tarjetas" role="list" aria-label="Saturación por entidad">
+        @for (item of cargas(); track item.entidad) {
+          @let sat = saturacionDe(item);
+          @let activa = entidadSeleccionada() === item.entidad;
+          <button
+            type="button"
+            role="listitem"
+            class="entidad-card"
+            [class.entidad-card--activa]="activa"
+            [attr.aria-pressed]="activa"
+            (click)="alternarEntidad(item.entidad)"
+          >
+            <div class="entidad-card__top">
+              <app-entity-chip [entidad]="item.entidad" />
+              <span class="ac-tone saturacion-pill" [attr.data-ac-tone]="sat.tono">
+                <lucide-icon [img]="sat.icono" [size]="13" [strokeWidth]="2.1" aria-hidden="true" />
+                <span>{{ sat.etiqueta }}</span>
+              </span>
+            </div>
+
+            <dl class="entidad-card__metricas">
+              <div>
+                <dt>Abiertos</dt>
+                <dd>{{ item.abiertos }}</dd>
+              </div>
+              <div>
+                <dt>Resueltos</dt>
+                <dd>{{ item.resuelto }}</dd>
+              </div>
+              <div>
+                <dt>Tiempo prom.</dt>
+                <dd>{{ item.tiempoPromedioHoras }} h</dd>
+              </div>
+            </dl>
+          </button>
+        }
+
+        <p class="umbrales-nota">
+          Umbrales configurables: carga alta ≥ {{ umbrales.abiertosAlta }} abiertos o ≥ {{ umbrales.horasPromedioAlta }} h · carga crítica ≥ {{ umbrales.abiertosCritica }} abiertos o ≥ {{ umbrales.horasPromedioCritica }} h.
+        </p>
+      </div>
+    </div>
+  }
+</section>

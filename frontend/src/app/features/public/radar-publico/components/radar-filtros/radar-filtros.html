@@ -1,0 +1,73 @@
+<section class="filtros" aria-labelledby="filtros-titulo">
+  @if (mostrarEncabezado()) {
+    <header class="filtros__cabecera">
+      <h2 id="filtros-titulo" class="filtros__titulo">
+        <lucide-icon [img]="ListFilter" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+        Filtrar reportes
+      </h2>
+      <span class="filtros__contador" aria-live="polite">
+        {{ total() }} {{ total() === 1 ? 'reporte' : 'reportes' }}
+      </span>
+    </header>
+  }
+
+  <div class="filtros__grid" role="group" aria-label="Filtros del radar">
+    @for (campo of campos; track campo.clave) {
+      <div class="filtros__campo">
+        <span class="filtros__etiqueta" [id]="'filtro-etiqueta-' + campo.clave">
+          <lucide-icon [img]="campo.icono" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+          {{ campo.etiqueta }}
+        </span>
+
+        <p-select
+          [options]="opciones()[campo.clave]"
+          optionLabel="etiqueta"
+          optionValue="valor"
+          [ngModel]="filtros()[campo.clave]"
+          (ngModelChange)="actualizar(campo.clave, $event)"
+          [ariaLabel]="'Filtrar por ' + campo.etiqueta"
+          [scrollHeight]="'17rem'"
+          [style.width.%]="100"
+          styleClass="filtros__select"
+        />
+      </div>
+    }
+  </div>
+
+  @if (chips().length) {
+    <div class="filtros__activos" aria-label="Filtros activos">
+      @for (chip of chips(); track chip.clave) {
+        <button
+          type="button"
+          class="chip"
+          (click)="quitar(chip.clave)"
+          [attr.aria-label]="'Quitar filtro ' + chip.grupo + ': ' + chip.valor"
+        >
+          <span class="chip__grupo">{{ chip.grupo }}</span>
+          <span class="chip__valor">{{ chip.valor }}</span>
+          <lucide-icon [img]="X" [size]="12" [strokeWidth]="2.5" aria-hidden="true" />
+        </button>
+      }
+    </div>
+  }
+
+  <footer class="filtros__pie">
+    <span class="filtros__resultado">
+      @if (cargando()) {
+        Actualizando reportes…
+      } @else {
+        {{ total() }} resultados con estos filtros
+      }
+    </span>
+
+    <button
+      type="button"
+      class="filtros__limpiar"
+      [disabled]="!hayFiltros()"
+      (click)="limpiar()"
+    >
+      <lucide-icon [img]="RotateCcw" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+      Limpiar filtros
+    </button>
+  </footer>
+</section>

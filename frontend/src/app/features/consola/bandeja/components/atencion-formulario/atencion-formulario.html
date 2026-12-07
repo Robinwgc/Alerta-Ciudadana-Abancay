@@ -1,0 +1,178 @@
+<section class="atencion" aria-labelledby="atencion-form-titulo">
+  <header class="atencion__cabecera">
+    <div>
+      <p class="atencion__eyebrow">Gestión operativa</p>
+      <h3 id="atencion-form-titulo" class="atencion__titulo">Registrar atención</h3>
+    </div>
+    <app-status-badge [estado]="reporte().estado" tamano="sm" />
+  </header>
+
+  @if (reporte().notaAtencion; as notaPrevia) {
+    <div class="nota-previa">
+      <div class="nota-previa__cabecera">
+        <lucide-icon [img]="MessageSquareQuote" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+        <span>Último registro de atención</span>
+        <time class="nota-previa__fecha" [attr.datetime]="reporte().actualizadoEn">
+          {{ fechaActualizacion() }}
+        </time>
+      </div>
+      <p class="nota-previa__texto">{{ notaPrevia }}</p>
+    </div>
+  }
+
+  @if (recienResuelto()) {
+    <div class="resuelto-exito" role="status" aria-live="polite">
+      <div class="resuelto-exito__animacion" aria-hidden="true">
+        @if (!sinAnimacion) {
+          <ng-lottie [options]="opcionesLottie" width="64px" height="64px" />
+        } @else {
+          <span class="resuelto-exito__icono">
+            <lucide-icon [img]="CircleCheckBig" [size]="34" [strokeWidth]="2" />
+          </span>
+        }
+      </div>
+      <div class="resuelto-exito__texto">
+        <h4>Incidencia marcada como resuelta</h4>
+        <p>El cierre quedó registrado en el historial y la fila ya se actualizó en la bandeja.</p>
+      </div>
+      <button type="button" class="btn-secundario" (click)="cerrarSolicitado.emit()">
+        Volver a la bandeja
+      </button>
+    </div>
+  } @else if (yaResuelto()) {
+    <div class="atencion__cerrado" role="status">
+      <lucide-icon [img]="ShieldCheck" [size]="19" [strokeWidth]="2" aria-hidden="true" />
+      <div>
+        <strong>Caso cerrado ({{ estadoActualDefinicion().etiqueta }})</strong>
+        <p>Este reporte completó su ciclo operativo y no admite nuevas transiciones.</p>
+      </div>
+    </div>
+  } @else {
+    <form class="atencion-form" (submit)="solicitarGuardado($event)" novalidate>
+      <div class="campo">
+        <label class="campo__label" for="atencion-nuevo-estado">Nuevo estado</label>
+        <p-select
+          inputId="atencion-nuevo-estado"
+          [options]="$any(opcionesEstado())"
+          optionLabel="etiqueta"
+          optionValue="valor"
+          [ngModel]="estadoDestino()"
+          (ngModelChange)="alCambiarEstado($event)"
+          name="estadoDestino"
+          [disabled]="guardando() || opcionesEstado().length <= 1"
+          appendTo="body"
+          ariaLabel="Seleccionar nuevo estado del reporte"
+          [style.width.%]="100"
+        />
+        <p class="campo__ayuda">
+          Flujo configurado: Pendiente → Derivado → En revisión → Resuelto.
+        </p>
+      </div>
+
+      <div class="campo">
+        <div class="campo__cabecera">
+          <label class="campo__label" for="atencion-comentario">
+            Comentario de atención <span class="campo__requerido">*</span>
+          </label>
+          <span
+            class="campo__contador"
+            [class.campo__contador--alerta]="comentarioLimpio().length > maxComentario - 40"
+          >
+            {{ comentario().length }} / {{ maxComentario }}
+          </span>
+        </div>
+
+        <textarea
+          pTextarea
+          id="atencion-comentario"
+          name="comentario"
+          rows="4"
+          [maxlength]="maxComentario"
+          [disabled]="guardando()"
+          [ngModel]="comentario()"
+          (ngModelChange)="alEscribirComentario($event)"
+          placeholder="Describe la acción realizada, personal asignado o resultado de la verificación…"
+          [attr.aria-invalid]="!!errorValidacion()"
+          [attr.aria-describedby]="errorValidacion() ? 'atencion-error-validacion' : 'atencion-ayuda-comentario'"
+        ></textarea>
+
+        <p id="atencion-ayuda-comentario" class="campo__ayuda">
+          Mínimo {{ minComentario }} caracteres. Visible en la trazabilidad del caso.
+        </p>
+
+        <div aria-live="polite">
+          @if (errorValidacion(); as mensaje) {
+            <p id="atencion-error-validacion" class="campo__error">
+              <lucide-icon [img]="CircleAlert" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+              <span>{{ mensaje }}</span>
+            </p>
+          }
+        </div>
+      </div>
+
+      @if (errorGuardado(); as fallo) {
+        <div class="atencion__alerta-error" role="alert" aria-live="assertive">
+          <lucide-icon [img]="CircleAlert" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+          <div>
+            <strong>No se pudo guardar el cambio</strong>
+            <p>{{ fallo }}</p>
+          </div>
+        </div>
+      }
+
+      @if (confirmandoResuelto()) {
+        <div class="confirmacion-resuelto" role="region" aria-label="Confirmar cierre como Resuelto">
+          <p class="confirmacion-resuelto__titulo">
+            ¿Confirmas marcar este reporte como <strong>Resuelto</strong>?
+          </p>
+          <p class="confirmacion-resuelto__detalle">
+            Esta acción cerrará la atención operativa. Verifica que el comentario resuma la solución aplicada.
+          </p>
+          <div class="confirmacion-resuelto__acciones">
+            <button
+              type="button"
+              class="btn-secundario"
+              [disabled]="guardando()"
+              (click)="cancelarConfirmacion()"
+            >
+              Volver a revisar
+            </button>
+            <button
+              type="button"
+              class="btn-confirmar-cierre"
+              [disabled]="guardando()"
+              (click)="confirmarCierre()"
+            >
+              @if (guardando()) {
+                <lucide-icon class="spin" [img]="LoaderCircle" [size]="16" aria-hidden="true" />
+                Cerrando reporte…
+              } @else {
+                <lucide-icon [img]="Check" [size]="16" aria-hidden="true" />
+                Sí, marcar como Resuelto
+              }
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="atencion-form__acciones">
+          <button
+            type="submit"
+            class="btn-guardar"
+            [disabled]="!puedeEnviar()"
+          >
+            @if (guardando()) {
+              <lucide-icon class="spin" [img]="LoaderCircle" [size]="17" aria-hidden="true" />
+              Guardando atención…
+            } @else if (errorGuardado()) {
+              <lucide-icon [img]="RotateCcw" [size]="16" aria-hidden="true" />
+              Reintentar guardado ({{ etiquetaDestino() }})
+            } @else {
+              <lucide-icon [img]="Check" [size]="17" aria-hidden="true" />
+              Guardar como {{ etiquetaDestino() }}
+            }
+          </button>
+        </div>
+      }
+    </form>
+  }
+</section>

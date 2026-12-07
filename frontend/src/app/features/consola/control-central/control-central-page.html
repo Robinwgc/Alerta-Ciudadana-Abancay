@@ -1,0 +1,178 @@
+<section class="central" aria-labelledby="central-titulo">
+  <header class="cabecera">
+    <div>
+      <p class="cabecera__eyebrow">Supervisión global · Super administrador</p>
+      <h1 id="central-titulo" class="cabecera__titulo">Control Central</h1>
+      <p class="cabecera__fecha">
+        <lucide-icon [img]="CalendarDays" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+        <span class="cabecera__fecha-texto">{{ fechaActual }}</span>
+      </p>
+    </div>
+
+    <div class="cabecera__acciones">
+      <a class="btn-secundario" routerLink="/consola/bandeja">
+        Ir a bandeja completa
+        <lucide-icon [img]="ArrowRight" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+      </a>
+      <button
+        type="button"
+        class="btn-refrescar"
+        [disabled]="cargando()"
+        (click)="cargar()"
+      >
+        <lucide-icon
+          [class.spin]="cargando()"
+          [img]="RefreshCw"
+          [size]="16"
+          [strokeWidth]="2"
+          aria-hidden="true"
+        />
+        <span>Actualizar</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="Indicadores globales">
+    <article class="kpi">
+      <span class="kpi__icono kpi__icono--primary" aria-hidden="true">
+        <lucide-icon [img]="Activity" [size]="18" />
+      </span>
+      <div>
+        <p class="kpi__valor">
+          <app-contador-animado [valor]="totalReportes()" [duracion]="500" />
+        </p>
+        <p class="kpi__etiqueta">Total de reportes</p>
+      </div>
+    </article>
+
+    <article class="kpi">
+      <span class="kpi__icono kpi__icono--info" aria-hidden="true">
+        <lucide-icon [img]="Building2" [size]="18" />
+      </span>
+      <div>
+        <p class="kpi__valor">
+          <app-contador-animado [valor]="totalActivos()" [duracion]="500" />
+        </p>
+        <p class="kpi__etiqueta">En atención o espera</p>
+      </div>
+    </article>
+
+    <article class="kpi">
+      <span class="kpi__icono kpi__icono--success" aria-hidden="true">
+        <lucide-icon [img]="CircleCheckBig" [size]="18" />
+      </span>
+      <div>
+        <p class="kpi__valor">
+          <app-contador-animado [valor]="tasaResolucion()" [duracion]="500" />%
+        </p>
+        <p class="kpi__etiqueta">Tasa de resolución</p>
+      </div>
+    </article>
+
+    <article class="kpi">
+      <span class="kpi__icono kpi__icono--critical" aria-hidden="true">
+        <lucide-icon [img]="TriangleAlert" [size]="18" />
+      </span>
+      <div>
+        <p class="kpi__valor">
+          <app-contador-animado [valor]="criticosActivos().length" [duracion]="500" />
+        </p>
+        <p class="kpi__etiqueta">Críticos sin cierre</p>
+      </div>
+    </article>
+  </section>
+
+  <div class="paneles">
+    <section class="panel" aria-labelledby="panel-entidades-titulo">
+      <header class="panel__cabecera">
+        <h2 id="panel-entidades-titulo" class="panel__titulo">Carga por entidad responsable</h2>
+        <span class="panel__subtitulo">Activos vs. resueltos</span>
+      </header>
+
+      @if (cargando()) {
+        <div class="panel__esqueletos">
+          @for (item of [1, 2, 3]; track item) {
+            <app-skeleton-card [lineas]="2" [mostrarImagen]="false" />
+          }
+        </div>
+      } @else {
+        <ul class="entidades">
+          @for (item of cargaPorEntidad(); track item.entidad) {
+            <li class="entidad-fila">
+              <div class="entidad-fila__top">
+                <app-entity-chip [entidad]="item.entidad" />
+                <span class="entidad-fila__conteo">
+                  <strong>{{ item.activos }}</strong> activos · {{ item.resueltos }} resueltos
+                </span>
+              </div>
+              <div
+                class="barra"
+                role="progressbar"
+                [attr.aria-valuenow]="item.porcentajeActivos"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-label]="item.definicion.etiqueta + ': ' + item.total + ' reportes'"
+              >
+                <span class="barra__relleno" [style.width.%]="item.porcentajeActivos"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="panel-criticos-titulo">
+      <header class="panel__cabecera">
+        <h2 id="panel-criticos-titulo" class="panel__titulo">
+          <lucide-icon [img]="ShieldAlert" [size]="17" [strokeWidth]="2" aria-hidden="true" />
+          Prioridad alta pendiente
+        </h2>
+        <span class="panel__subtitulo">{{ criticosActivos().length }} casos</span>
+      </header>
+
+      <div class="criticos" [appAutoAnimate]="{ duration: 200 }">
+        @if (cargando()) {
+          @for (item of [1, 2, 3]; track item) {
+            <app-skeleton-card [lineas]="2" [mostrarImagen]="false" />
+          }
+        } @else if (criticosActivos().length === 0) {
+          <app-empty-state
+            titulo="Sin reportes críticos pendientes"
+            descripcion="Todos los reportes de severidad alta han sido atendidos y cerrados."
+            [icono]="CircleCheckBig"
+          />
+        } @else {
+          @for (reporte of criticosActivos(); track reporte.id) {
+            @let cat = categoriaDe(reporte.categoria);
+            <article class="critico-card">
+              <div class="critico-card__top">
+                <span class="critico-card__codigo">{{ reporte.codigo }}</span>
+                <app-status-badge [estado]="reporte.estado" tamano="sm" />
+              </div>
+
+              <p class="critico-card__desc">{{ reporte.descripcion }}</p>
+
+              <div class="critico-card__pie">
+                <span class="critico-card__meta">
+                  {{ cat.etiqueta }} · {{ reporte.sector }} · {{ fechaDe(reporte.creadoEn) }}
+                </span>
+                <button type="button" class="critico-card__btn" (click)="abrirModal(reporte)">
+                  Atender
+                </button>
+              </div>
+            </article>
+          }
+        }
+      </div>
+    </section>
+  </div>
+</section>
+
+@if (reporteSeleccionado(); as seleccionado) {
+  <app-atencion-reporte-modal
+    [reporte]="seleccionado"
+    [reglas]="reglasTransicion"
+    (cerrar)="cerrarModal()"
+    (actualizado)="alActualizarReporte($event)"
+  />
+}

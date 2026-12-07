@@ -1,0 +1,162 @@
+/* =========================================================
+   Alerta Ciudadana Abancay · Base y utilidades --ac-*
+   Solo añade capas nuevas; no reemplaza los estilos existentes.
+   ========================================================= */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--ac-font-sans);
+  color: var(--ac-text);
+}
+
+::selection {
+  background: var(--ac-selection);
+  color: var(--ac-text);
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ac-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Layout ---------- */
+.ac-container {
+  width: min(100% - (var(--ac-gutter) * 2), var(--ac-container));
+  margin-inline: auto;
+}
+
+.ac-container--narrow {
+  width: min(100% - (var(--ac-gutter) * 2), var(--ac-container-narrow));
+  margin-inline: auto;
+}
+
+.ac-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ac-space-4);
+}
+
+.ac-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ac-space-2);
+}
+
+.ac-divider {
+  border: 0;
+  border-top: 1px solid var(--ac-border);
+  margin: 0;
+}
+
+/* ---------- Accesibilidad ---------- */
+.ac-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.ac-skip-link {
+  position: fixed;
+  top: var(--ac-space-3);
+  left: var(--ac-space-3);
+  z-index: var(--ac-z-tooltip);
+  transform: translateY(-200%);
+  padding: var(--ac-space-3) var(--ac-space-5);
+  border-radius: var(--ac-radius-sm);
+  background: var(--ac-surface);
+  color: var(--ac-text);
+  font-weight: var(--ac-weight-semibold);
+  box-shadow: var(--ac-shadow-md);
+  transition: transform var(--ac-duration-fast) var(--ac-ease-standard);
+}
+
+.ac-skip-link:focus,
+.ac-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* ---------- Tonos semánticos reutilizables ---------- */
+.ac-tone {
+  --ac-tone-fg: var(--ac-tone-neutral);
+  --ac-tone-bg: var(--ac-tone-neutral-soft);
+  --ac-tone-border: var(--ac-tone-neutral-border);
+
+  color: var(--ac-tone-fg);
+  background-color: var(--ac-tone-bg);
+  border-color: var(--ac-tone-border);
+}
+
+.ac-tone[data-ac-tone='primary'] {
+  --ac-tone-fg: var(--ac-tone-primary);
+  --ac-tone-bg: var(--ac-tone-primary-soft);
+  --ac-tone-border: var(--ac-tone-primary-border);
+}
+
+.ac-tone[data-ac-tone='neutral'] {
+  --ac-tone-fg: var(--ac-tone-neutral);
+  --ac-tone-bg: var(--ac-tone-neutral-soft);
+  --ac-tone-border: var(--ac-tone-neutral-border);
+}
+
+.ac-tone[data-ac-tone='info'] {
+  --ac-tone-fg: var(--ac-tone-info);
+  --ac-tone-bg: var(--ac-tone-info-soft);
+  --ac-tone-border: var(--ac-tone-info-border);
+}
+
+.ac-tone[data-ac-tone='accent'] {
+  --ac-tone-fg: var(--ac-tone-accent);
+  --ac-tone-bg: var(--ac-tone-accent-soft);
+  --ac-tone-border: var(--ac-tone-accent-border);
+}
+
+.ac-tone[data-ac-tone='success'] {
+  --ac-tone-fg: var(--ac-tone-success);
+  --ac-tone-bg: var(--ac-tone-success-soft);
+  --ac-tone-border: var(--ac-tone-success-border);
+}
+
+.ac-tone[data-ac-tone='warning'] {
+  --ac-tone-fg: var(--ac-tone-warning);
+  --ac-tone-bg: var(--ac-tone-warning-soft);
+  --ac-tone-border: var(--ac-tone-warning-border);
+}
+
+.ac-tone[data-ac-tone='critical'] {
+  --ac-tone-fg: var(--ac-tone-critical);
+  --ac-tone-bg: var(--ac-tone-critical-soft);
+  --ac-tone-border: var(--ac-tone-critical-border);
+}
+
+/* ---------- Movimiento reducido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ac-duration-fast: 1ms;
+    --ac-duration-base: 1ms;
+    --ac-duration-slow: 1ms;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
