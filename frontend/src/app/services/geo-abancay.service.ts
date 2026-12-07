@@ -3,11 +3,11 @@ import {
   CoordenadaAbancay,
   EstadisticasRadar,
   ReportePublico,
-  ResumenEntidad
+  ResumenEntidad,
 } from '../models/alerta.models';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class GeoAbancayService {
   readonly sectoresAbancay: readonly string[] = [
@@ -16,8 +16,16 @@ export class GeoAbancayService {
     'Tamburco',
     'Condebamba',
     'Patibamba',
-    'Las Américas'
+    'Las Américas',
   ];
+
+  /** Límites aproximados del área urbana de Abancay. */
+  readonly limitesAbancay = {
+    sur: -13.67,
+    norte: -13.6,
+    oeste: -72.92,
+    este: -72.84,
+  } as const;
 
   // Viewbox aproximado de Abancay: lon_min,lat_min,lon_max,lat_max
   private readonly viewboxAbancay = '-72.92,-13.67,-72.84,-13.60';
@@ -32,12 +40,15 @@ export class GeoAbancayService {
     tamburco: { lat: -13.6215, lng: -72.8685 },
     condebamba: { lat: -13.6395, lng: -72.8935 },
     patibamba: { lat: -13.6425, lng: -72.8735 },
-    americas: { lat: -13.6295, lng: -72.8875 }
+    americas: { lat: -13.6295, lng: -72.8875 },
   };
 
   private readonly cacheGeocoding = new Map<string, CoordenadaAbancay>();
 
-  async resolverCoordenadaAsync(reporte: ReportePublico, index: number): Promise<CoordenadaAbancay> {
+  async resolverCoordenadaAsync(
+    reporte: ReportePublico,
+    index: number,
+  ): Promise<CoordenadaAbancay> {
     const rawUbicacion = (reporte.ubicacion || '').trim();
 
     // 1. Si ya viene como coordenadas numéricas (ej. ubicación en tiempo real de WhatsApp)
@@ -57,7 +68,10 @@ export class GeoAbancayService {
         return this.cacheGeocoding.get(claveCache)!;
       }
 
-      const sinNumero = rawUbicacion.replace(/\b\d+[a-zA-Z0-9-]*\b/g, '').replace(/\s{2,}/g, ' ').trim();
+      const sinNumero = rawUbicacion
+        .replace(/\b\d+[a-zA-Z0-9-]*\b/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
       const consultas = [rawUbicacion];
       if (sinNumero && sinNumero.toLowerCase() !== rawUbicacion.toLowerCase()) {
         consultas.push(sinNumero);
@@ -84,7 +98,7 @@ export class GeoAbancayService {
         `&viewbox=${this.viewboxAbancay}&bounded=1&limit=1`;
 
       const resp = await fetch(url, {
-        headers: { 'Accept-Language': 'es' }
+        headers: { 'Accept-Language': 'es' },
       });
       if (!resp.ok) return null;
 
@@ -123,7 +137,7 @@ export class GeoAbancayService {
         const radio = 0.0005 + (index % 3) * 0.0002;
         return {
           lat: base.lat + Math.sin(angulo) * radio,
-          lng: base.lng + Math.cos(angulo) * radio
+          lng: base.lng + Math.cos(angulo) * radio,
         };
       }
     }
@@ -132,8 +146,59 @@ export class GeoAbancayService {
     const radio = 0.0008 + (index % 4) * 0.0003;
     return {
       lat: -13.6339 + Math.sin(angulo) * radio,
-      lng: -72.8814 + Math.cos(angulo) * radio
+      lng: -72.8814 + Math.cos(angulo) * radio,
     };
+  }
+
+  /** Comprueba si una coordenada cae dentro del área urbana aproximada de Abancay. */
+  estaDentroDeAbancay(lat: number, lng: number): boolean {
+    return (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat >= this.limitesAbancay.sur &&
+      lat <= this.limitesAbancay.norte &&
+      lng >= this.limitesAbancay.oeste &&
+      lng <= this.limitesAbancay.este
+    );
+  }
+
+  /** Devuelve el sector más cercano al pin, o null si está fuera del área urbana. */
+  detectarSector(lat: number, lng: number): string | null {
+    if (!this.estaDentroDeAbancay(lat, lng)) return null;
+
+    const sectores: ReadonlyArray<{ nombre: string; coordenada: CoordenadaAbancay }> = [
+      { nombre: 'Centro / Díaz Bárcenas', coordenada: this.coordsSectores['centro'] },
+      { nombre: 'Tamburco', coordenada: this.coordsSectores['tamburco'] },
+      { nombre: 'Condebamba', coordenada: this.coordsSectores['condebamba'] },
+      { nombre: 'Patibamba', coordenada: this.coordsSectores['patibamba'] },
+      { nombre: 'Las Américas', coordenada: this.coordsSectores['americas'] },
+    ];
+
+    let mejor: { nombre: string; distancia: number } | null = null;
+
+    for (const sector of sectores) {
+      const distancia = Math.hypot(lat - sector.coordenada.lat, lng - sector.coordenada.lng);
+      if (!mejor || distancia < mejor.distancia) {
+        mejor = { nombre: sector.nombre, distancia };
+      }
+    }
+
+    return mejor && mejor.distancia <= 0.045 ? mejor.nombre : null;
+  }
+
+  /** Centro de referencia de un sector, útil para colocar el pin cuando aún no hay uno. */
+  coordenadaDeSector(sector: string): CoordenadaAbancay | null {
+    const clave = (sector || '').toLowerCase();
+
+    if (clave.includes('centro') || clave.includes('diaz') || clave.includes('barcenas')) {
+      return this.coordsSectores['centro'];
+    }
+    if (clave.includes('tamburco')) return this.coordsSectores['tamburco'];
+    if (clave.includes('condebamba')) return this.coordsSectores['condebamba'];
+    if (clave.includes('patibamba')) return this.coordsSectores['patibamba'];
+    if (clave.includes('america')) return this.coordsSectores['americas'];
+
+    return null;
   }
 
   calcularEstadisticas(lista: ReportePublico[]): EstadisticasRadar {
@@ -155,7 +220,7 @@ export class GeoAbancayService {
       .map(([entidad, cantidad]) => ({
         entidad,
         cantidad,
-        porcentaje: lista.length ? Math.round((cantidad / lista.length) * 100) : 0
+        porcentaje: lista.length ? Math.round((cantidad / lista.length) * 100) : 0,
       }))
       .sort((a, b) => b.cantidad - a.cantidad);
 
@@ -166,7 +231,7 @@ export class GeoAbancayService {
       criticas: lista.filter((r) => r.severidad === 'ALTA' && r.estado !== 'RESUELTO').length,
       whatsappCount,
       webCount,
-      porEntidad
+      porEntidad,
     };
   }
 }

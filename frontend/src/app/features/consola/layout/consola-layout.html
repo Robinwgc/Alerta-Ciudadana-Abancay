@@ -1,0 +1,161 @@
+<a class="ac-skip-link" href="#contenido-consola">Saltar al contenido principal</a>
+
+<div class="consola-shell">
+  @if (esMovil() && drawerAbierto()) {
+    <button
+      type="button"
+      class="drawer-fondo"
+      (click)="cerrarDrawer()"
+      aria-label="Cerrar menú de navegación"
+    ></button>
+  }
+
+  <aside
+    id="consola-sidebar"
+    class="sidebar"
+    [class.sidebar--abierta]="drawerAbierto()"
+    [attr.inert]="esMovil() && !drawerAbierto() ? '' : null"
+    [cdkTrapFocus]="esMovil() && drawerAbierto()"
+    aria-label="Navegación de la consola"
+  >
+    <div class="sidebar__marca">
+      <a
+        class="sidebar__logo"
+        routerLink="/consola/bandeja"
+        aria-label="Alerta Ciudadana Abancay, ir a la bandeja"
+      >
+        <app-logo [size]="36" />
+        <span class="sidebar__marca-texto">
+          <span class="sidebar__marca-nombre">Alerta Ciudadana</span>
+          <span class="sidebar__marca-lugar">Abancay · Consola</span>
+        </span>
+      </a>
+
+      <button
+        #botonCerrarDrawer
+        type="button"
+        class="sidebar__cerrar"
+        (click)="cerrarDrawer()"
+        aria-label="Cerrar menú"
+      >
+        <lucide-icon [img]="X" [size]="20" aria-hidden="true" />
+      </button>
+    </div>
+
+    <nav class="sidebar__nav" aria-labelledby="nav-operacion">
+      <p id="nav-operacion" class="sidebar__seccion">Operación</p>
+
+      <a
+        class="nav-enlace"
+        routerLink="/consola/bandeja"
+        routerLinkActive="nav-enlace--activo"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+      >
+        <span class="nav-enlace__icono" aria-hidden="true">
+          <lucide-icon [img]="Inbox" [size]="19" aria-hidden="true" />
+        </span>
+        <span class="nav-enlace__texto">
+          <span class="nav-enlace__titulo">Bandeja</span>
+          <span class="nav-enlace__ayuda">Reportes por atender</span>
+        </span>
+      </a>
+
+      @if (esSuperAdmin()) {
+        <a
+          class="nav-enlace"
+          routerLink="/consola/control-central"
+          routerLinkActive="nav-enlace--activo"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-enlace__icono" aria-hidden="true">
+            <lucide-icon [img]="LayoutDashboard" [size]="19" aria-hidden="true" />
+          </span>
+          <span class="nav-enlace__texto">
+            <span class="nav-enlace__titulo">Control Central</span>
+            <span class="nav-enlace__ayuda">Supervisión global</span>
+          </span>
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar__pie">
+      @if (operador(); as operadorActual) {
+        <div class="operador">
+          <span class="operador__avatar" aria-hidden="true">{{ iniciales() }}</span>
+          <div class="operador__datos">
+            <p class="operador__nombre">{{ operadorActual.nombre }}</p>
+            <p class="operador__rol">{{ rolEtiqueta() }}</p>
+            <p class="operador__entidad">{{ entidadEtiqueta() }}</p>
+          </div>
+        </div>
+      }
+
+      @if (auth.modoDemo) {
+        <p class="sidebar__demo">
+          <span class="sidebar__demo-punto" aria-hidden="true"></span>
+          Modo demostración
+        </p>
+      }
+
+      <div class="sidebar__acciones">
+        <button type="button" class="sidebar__accion" (click)="alternarTema()">
+          <lucide-icon
+            [img]="tema.esOscuro() ? Sun : Moon"
+            [size]="18"
+            aria-hidden="true"
+          />
+          <span>{{ tema.esOscuro() ? 'Tema claro' : 'Tema oscuro' }}</span>
+        </button>
+
+        <button type="button" class="sidebar__accion sidebar__accion--salir" (click)="cerrarSesion()">
+          <lucide-icon [img]="LogOut" [size]="18" aria-hidden="true" />
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="contenido">
+    <header class="topbar">
+      <button
+        #botonMenu
+        type="button"
+        class="topbar__icono"
+        (click)="abrirDrawer()"
+        [attr.aria-expanded]="drawerAbierto()"
+        aria-controls="consola-sidebar"
+        aria-label="Abrir menú de navegación"
+      >
+        <lucide-icon [img]="Menu" [size]="21" aria-hidden="true" />
+      </button>
+
+      <a class="topbar__marca" routerLink="/consola/bandeja">
+        <app-logo [size]="26" />
+        <span>
+          <strong>Alerta Ciudadana</strong>
+          <small>Consola operativa</small>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        class="topbar__icono"
+        (click)="alternarTema()"
+        [attr.aria-label]="tema.etiquetaAccion()"
+        [attr.title]="tema.etiquetaAccion()"
+      >
+        <lucide-icon
+          [img]="tema.esOscuro() ? Sun : Moon"
+          [size]="20"
+          aria-hidden="true"
+        />
+      </button>
+    </header>
+
+    <main #contenidoPrincipal id="contenido-consola" class="contenido__principal" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

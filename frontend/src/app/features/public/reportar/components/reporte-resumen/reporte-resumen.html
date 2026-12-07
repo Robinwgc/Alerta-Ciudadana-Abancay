@@ -1,0 +1,178 @@
+<section class="paso" aria-labelledby="titulo-paso-3">
+  <header class="paso__cabecera">
+    <span class="paso__eyebrow">Paso 4 · Revisar y enviar</span>
+    <h2 id="titulo-paso-3" class="paso__titulo" tabindex="-1">Revisa antes de enviar</h2>
+    <p class="paso__descripcion">
+      Así se verá tu reporte. Puedes corregir cualquier dato con los enlaces “Editar” antes de
+      enviarlo.
+    </p>
+  </header>
+
+  @if (errorEnvio(); as error) {
+    <div class="error-envio" role="alert" aria-live="assertive">
+      <span class="error-envio__icono" aria-hidden="true">
+        <lucide-icon [img]="CircleAlert" [size]="20" [strokeWidth]="2.1" />
+      </span>
+      <div class="error-envio__texto">
+        <strong>No pudimos enviar tu reporte</strong>
+        <p>{{ error }}</p>
+        <p class="error-envio__nota">
+          Tus datos siguen aquí. Revisa tu conexión y vuelve a intentarlo.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="error-envio__reintentar"
+        [disabled]="enviando()"
+        (click)="reintentar.emit()"
+      >
+        <lucide-icon [img]="RotateCw" [size]="15" [strokeWidth]="2.3" aria-hidden="true" />
+        {{ enviando() ? 'Reintentando…' : 'Reintentar' }}
+      </button>
+    </div>
+  }
+
+  <div class="resumen">
+    <article class="bloque" aria-labelledby="resumen-que">
+      <header class="bloque__cabecera">
+        <h3 id="resumen-que" class="bloque__titulo">Qué pasó</h3>
+        <button type="button" class="bloque__editar" (click)="editar.emit(0)">
+          <lucide-icon [img]="Pencil" [size]="13" [strokeWidth]="2.3" aria-hidden="true" />
+          Editar
+        </button>
+      </header>
+
+      <div class="bloque__cuerpo">
+        @if (categoria(); as definicion) {
+          <div class="categoria-resumen">
+            <span
+              class="ac-tone categoria-resumen__icono"
+              [attr.data-ac-tone]="definicion.tono"
+              aria-hidden="true"
+            >
+              <lucide-icon [img]="definicion.icono" [size]="21" [strokeWidth]="1.9" />
+            </span>
+            <div>
+              <strong>{{ definicion.etiqueta }}</strong>
+              <p>{{ definicion.descripcion }}</p>
+            </div>
+          </div>
+        }
+
+        <div class="dato">
+          <span class="dato__etiqueta">Descripción</span>
+          <p class="dato__valor dato__valor--parrafo">{{ descripcion() }}</p>
+        </div>
+
+        @if (nombre() || telefono()) {
+          <div class="dato contacto-resumen">
+            <span class="dato__etiqueta">Contacto</span>
+            <p class="dato__valor">
+              @if (nombre()) {
+                <span class="contacto-resumen__item">
+                  <lucide-icon [img]="User" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+                  {{ nombre() }}
+                </span>
+              }
+              @if (telefono()) {
+                <span class="contacto-resumen__item">
+                  <lucide-icon [img]="Phone" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+                  {{ telefono() }}
+                </span>
+              }
+            </p>
+          </div>
+        } @else {
+          <p class="dato__nota">Sin datos de contacto. El reporte se enviará de forma anónima.</p>
+        }
+      </div>
+    </article>
+
+    <article class="bloque" aria-labelledby="resumen-donde">
+      <header class="bloque__cabecera">
+        <h3 id="resumen-donde" class="bloque__titulo">Dónde</h3>
+        <button type="button" class="bloque__editar" (click)="editar.emit(1)">
+          <lucide-icon [img]="Pencil" [size]="13" [strokeWidth]="2.3" aria-hidden="true" />
+          Editar
+        </button>
+      </header>
+
+      <div class="bloque__cuerpo bloque__cuerpo--ubicacion">
+        @if (tieneUbicacion()) {
+          <div
+            class="resumen__mini-mapa"
+            role="img"
+            [attr.aria-label]="'Mini mapa con el punto del reporte en ' + (sector() || 'Abancay')"
+          ></div>
+        }
+
+        <div class="ubicacion-resumen">
+          <div class="dato">
+            <span class="dato__etiqueta">
+              <lucide-icon [img]="MapPin" [size]="13" [strokeWidth]="2.2" aria-hidden="true" />
+              Sector
+            </span>
+            <p class="dato__valor">{{ sector() || 'Por confirmar' }}</p>
+          </div>
+
+          @if (referencia()) {
+            <div class="dato">
+              <span class="dato__etiqueta">Referencia</span>
+              <p class="dato__valor">{{ referencia() }}</p>
+            </div>
+          }
+
+          @if (coordenadas(); as coordenadas) {
+            <span class="coordenadas-resumen">{{ coordenadas }}</span>
+          }
+        </div>
+      </div>
+    </article>
+
+    <article class="bloque" aria-labelledby="resumen-fotos">
+      <header class="bloque__cabecera">
+        <h3 id="resumen-fotos" class="bloque__titulo">Fotos</h3>
+        <button type="button" class="bloque__editar" (click)="editar.emit(2)">
+          <lucide-icon [img]="Pencil" [size]="13" [strokeWidth]="2.3" aria-hidden="true" />
+          Editar
+        </button>
+      </header>
+
+      <div class="bloque__cuerpo">
+        @if (imagenesListas().length > 0) {
+          <ul class="fotos-resumen" aria-label="Fotos adjuntas al reporte">
+            @for (evidencia of imagenesListas(); track evidencia.id) {
+              <li class="foto-resumen">
+                <img
+                  [src]="evidencia.preview"
+                  [alt]="'Evidencia: ' + evidencia.nombre"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </li>
+            }
+          </ul>
+          <p class="fotos-resumen__pie">
+            <lucide-icon [img]="Images" [size]="14" [strokeWidth]="2.1" aria-hidden="true" />
+            {{ imagenesListas().length }}
+            {{ imagenesListas().length === 1 ? 'foto' : 'fotos' }} ·
+            {{ formatearBytes(pesoImagenes()) }}
+          </p>
+        } @else {
+          <p class="sin-fotos">
+            <lucide-icon [img]="Images" [size]="16" [strokeWidth]="2" aria-hidden="true" />
+            Sin fotos. Puedes enviar igual; las imágenes ayudan a atender más rápido.
+          </p>
+        }
+      </div>
+    </article>
+  </div>
+
+  <aside class="confirmacion" role="note">
+    <lucide-icon [img]="MapPin" [size]="16" [strokeWidth]="2.1" aria-hidden="true" />
+    <p>
+      Al enviar, tu reporte entra al radar público y se deriva a la entidad correspondiente. Te
+      daremos un código para seguir su estado.
+    </p>
+  </aside>
+</section>

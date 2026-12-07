@@ -1,0 +1,53 @@
+<section class="resumen" aria-label="Resumen operativo por estado">
+  <div class="resumen__grid">
+    @for (tarjeta of tarjetas(); track tarjeta.estado) {
+      @let activo = estadoActivo() === tarjeta.estado;
+      <button
+        type="button"
+        class="tarjeta-estado"
+        [class.tarjeta-estado--activa]="activo"
+        [attr.data-ac-tone]="tarjeta.definicion.tono"
+        [attr.aria-pressed]="activo"
+        [attr.aria-label]="
+          tarjeta.definicion.etiqueta +
+          ': ' +
+          tarjeta.conteo +
+          ' reportes. ' +
+          (activo ? 'Quitar filtro de estado' : 'Filtrar por este estado')
+        "
+        (click)="alternar(tarjeta.estado)"
+      >
+        <div class="tarjeta-estado__top">
+          <span class="ac-tone tarjeta-estado__icono" [attr.data-ac-tone]="tarjeta.definicion.tono" aria-hidden="true">
+            <lucide-icon [img]="tarjeta.definicion.icono" [size]="18" [strokeWidth]="2" />
+          </span>
+          <span class="tarjeta-estado__subtitulo">{{ tarjeta.subtitulo }}</span>
+        </div>
+
+        <div class="tarjeta-estado__cuerpo">
+          <span class="tarjeta-estado__valor">
+            @if (cargando()) {
+              <span class="tarjeta-estado__skeleton" aria-hidden="true"></span>
+            } @else {
+              <app-contador-animado [valor]="tarjeta.conteo" [duracion]="550" />
+            }
+          </span>
+          <span class="tarjeta-estado__etiqueta">{{ tarjeta.definicion.etiqueta }}</span>
+        </div>
+
+        <span class="tarjeta-estado__indicador" aria-hidden="true"></span>
+      </button>
+    }
+  </div>
+
+  @if (!cargando() && resumen().criticos > 0) {
+    <p class="resumen__nota" role="status">
+      <lucide-icon [img]="TriangleAlert" [size]="15" [strokeWidth]="2.1" aria-hidden="true" />
+      <span>
+        <strong>{{ resumen().criticos }}</strong>
+        {{ resumen().criticos === 1 ? 'reporte de severidad alta pendiente de cierre' : 'reportes de severidad alta pendientes de cierre' }}
+        en un total de <strong>{{ resumen().total }}</strong> registros.
+      </span>
+    </p>
+  }
+</section>

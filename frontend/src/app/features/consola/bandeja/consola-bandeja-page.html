@@ -1,0 +1,344 @@
+<section class="bandeja" aria-labelledby="bandeja-titulo">
+  <header class="cabecera">
+    <div class="cabecera__info">
+      <p class="cabecera__eyebrow">Consola operativa · {{ entidadSubtitulo() }}</p>
+      <h1 id="bandeja-titulo" class="cabecera__titulo">Bandeja de reportes</h1>
+      <p class="cabecera__fecha">
+        <lucide-icon [img]="CalendarDays" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+        <span class="cabecera__fecha-texto">{{ fechaActual }}</span>
+      </p>
+    </div>
+
+    <div class="cabecera__acciones">
+      @if (nuevosPendientes() > 0) {
+        <button
+          type="button"
+          class="aviso-nuevos"
+          (click)="cargarNuevos()"
+          aria-live="polite"
+        >
+          <lucide-icon [img]="BellRing" [size]="16" [strokeWidth]="2.1" aria-hidden="true" />
+          <span>
+            Hay {{ nuevosPendientes() }}
+            {{ nuevosPendientes() === 1 ? 'reporte nuevo' : 'reportes nuevos' }}
+          </span>
+          <strong>Cargar</strong>
+        </button>
+      }
+
+      <button
+        type="button"
+        class="btn-refrescar"
+        [disabled]="actualizando() || cargandoTabla()"
+        (click)="cargarTodo(true)"
+        aria-label="Actualizar reportes de la bandeja"
+      >
+        <lucide-icon
+          [class.spin]="actualizando() || cargandoTabla()"
+          [img]="RefreshCw"
+          [size]="16"
+          [strokeWidth]="2"
+          aria-hidden="true"
+        />
+        <span>{{ actualizando() ? 'Actualizando…' : 'Actualizar' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <app-consola-resumen
+    [resumen]="resumen()"
+    [estadoActivo]="filtros().estado"
+    [cargando]="cargandoResumen()"
+    (seleccionarEstado)="alFiltrarPorResumen($event)"
+  />
+
+  <app-consola-filtros
+    [filtros]="filtros()"
+    [total]="total()"
+    [cargando]="cargandoTabla()"
+    (cambio)="alCambiarFiltros($event)"
+  />
+
+  @if (errorCarga(); as error) {
+    <div class="bandeja__error" role="alert" aria-live="assertive">
+      <lucide-icon [img]="CircleAlert" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+      <span>{{ error }}</span>
+      <button type="button" class="bandeja__reintentar" (click)="cargarTodo(true)">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <section class="tabla-contenedor" aria-labelledby="tabla-reportes-titulo">
+    <div class="tabla-contenedor__barra">
+      <div class="tabla-contenedor__resumen">
+        <h2 id="tabla-reportes-titulo" class="tabla-contenedor__titulo">Listado de incidencias</h2>
+        <span class="tabla-contenedor__rango" aria-live="polite">{{ rangoVisible() }}</span>
+      </div>
+
+      <div class="tabla-contenedor__orden-movil">
+        <label class="ac-visually-hidden" for="bandeja-orden-movil">Ordenar reportes</label>
+        <lucide-icon [img]="ArrowUpDown" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+        <p-select
+          inputId="bandeja-orden-movil"
+          [options]="$any(opcionesOrden)"
+          optionLabel="etiqueta"
+          optionValue="valor"
+          [ngModel]="orden()"
+          (ngModelChange)="alCambiarOrdenMovil($event)"
+          ariaLabel="Ordenar reportes"
+          appendTo="body"
+          [style.minWidth.rem]="10.5"
+        />
+      </div>
+    </div>
+
+    <!-- Vista escritorio: PrimeNG Table con paginación del lado del servidor -->
+    <div class="tabla-escritorio">
+      <p-table
+        [value]="cargandoTabla() ? $any(filasEsqueleto) : reportes()"
+        [lazy]="true"
+        [lazyLoadOnInit]="false"
+        [paginator]="!cargandoTabla() && total() > 0"
+        [rows]="tamanio()"
+        [first]="(pagina() - 1) * tamanio()"
+        [totalRecords]="total()"
+        [rowsPerPageOptions]="tamaniosPagina"
+        [sortField]="campoOrden()"
+        [sortOrder]="direccionOrden()"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="{first}–{last} de {totalRecords} reportes"
+        [rowHover]="true"
+        dataKey="id"
+        (onLazyLoad)="alCargarTabla($event)"
+        styleClass="consola-p-table"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th scope="col" class="col-id">ID</th>
+            <th scope="col">Categoría</th>
+            <th scope="col" class="col-desc">Descripción</th>
+            <th scope="col">Sector</th>
+            <th scope="col">Entidad</th>
+            <th scope="col">Estado</th>
+            <th scope="col" pSortableColumn="severidad">
+              Severidad <p-sortIcon field="severidad" />
+            </th>
+            <th scope="col" pSortableColumn="creadoEn">
+              Fecha <p-sortIcon field="creadoEn" />
+            </th>
+            <th scope="col" class="col-accion">Acción</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-reporte>
+          @if (esEsqueleto(reporte)) {
+            <tr class="fila-esqueleto" aria-hidden="true">
+              <td><p-skeleton width="5.5rem" height="1.15rem" /></td>
+              <td><p-skeleton width="5.5rem" height="1.4rem" borderRadius="999px" /></td>
+              <td><p-skeleton width="100%" height="1.15rem" /></td>
+              <td><p-skeleton width="6.5rem" height="1.15rem" /></td>
+              <td><p-skeleton width="6.5rem" height="1.4rem" borderRadius="999px" /></td>
+              <td><p-skeleton width="5.5rem" height="1.4rem" borderRadius="999px" /></td>
+              <td><p-skeleton width="4.5rem" height="1.4rem" borderRadius="999px" /></td>
+              <td><p-skeleton width="6.5rem" height="1.15rem" /></td>
+              <td><p-skeleton width="4.75rem" height="2rem" borderRadius="0.5rem" /></td>
+            </tr>
+          } @else {
+            @let cat = infoCategoria(reporte.categoria);
+            @let sev = infoSeveridad(reporte.severidad);
+            <tr
+              class="fila-reporte"
+              [class.fila-reporte--critica]="reporte.severidad === 'ALTA' && reporte.estado !== 'RESUELTO'"
+            >
+              <td class="celda-id">
+                <span class="codigo-reporte">{{ reporte.codigo }}</span>
+                <span class="numero-reporte">#{{ reporte.id }}</span>
+              </td>
+
+              <td>
+                <span class="ac-tone chip-categoria" [attr.data-ac-tone]="cat.tono">
+                  <lucide-icon [img]="cat.icono" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+                  <span>{{ cat.etiqueta }}</span>
+                </span>
+              </td>
+
+              <td class="celda-desc">
+                <p class="desc-resumida" [title]="reporte.descripcion">
+                  {{ reporte.descripcion }}
+                </p>
+              </td>
+
+              <td class="celda-sector">{{ reporte.sector }}</td>
+
+              <td>
+                <app-entity-chip [entidad]="reporte.entidadDestino" />
+              </td>
+
+              <td>
+                <app-status-badge [estado]="reporte.estado" tamano="sm" />
+              </td>
+
+              <td>
+                <span
+                  class="ac-tone chip-severidad"
+                  [class.chip-severidad--alta]="reporte.severidad === 'ALTA'"
+                  [attr.data-ac-tone]="sev.tono"
+                >
+                  <lucide-icon [img]="sev.icono" [size]="13" [strokeWidth]="2.2" aria-hidden="true" />
+                  <span>{{ sev.etiqueta }}</span>
+                </span>
+              </td>
+
+              <td class="celda-fecha">
+                <time [attr.datetime]="reporte.creadoEn">{{ formatoFecha(reporte.creadoEn) }}</time>
+              </td>
+
+              <td class="celda-accion">
+                <button
+                  type="button"
+                  class="btn-atender"
+                  [class.btn-atender--ver]="reporte.estado === 'RESUELTO'"
+                  (click)="abrirModal(reporte)"
+                  [attr.aria-label]="
+                    (reporte.estado === 'RESUELTO' ? 'Ver detalle del reporte ' : 'Atender reporte ') +
+                    reporte.codigo
+                  "
+                >
+                  <lucide-icon
+                    [img]="reporte.estado === 'RESUELTO' ? Eye : Wrench"
+                    [size]="14"
+                    [strokeWidth]="2"
+                    aria-hidden="true"
+                  />
+                  <span>{{ reporte.estado === 'RESUELTO' ? 'Ver' : 'Atender' }}</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="9" class="celda-vacia">
+              <app-empty-state
+                [titulo]="hayFiltrosActivos() ? 'No hay reportes con estos filtros' : 'Sin reportes en esta bandeja'"
+                [descripcion]="
+                  hayFiltrosActivos()
+                    ? 'Prueba ampliando el rango de fechas o limpiando alguno de los filtros activos.'
+                    : 'Cuando ingresen incidencias para tu entidad aparecerán aquí para su atención.'
+                "
+                [icono]="hayFiltrosActivos() ? SearchX : Inbox"
+                [etiquetaAccion]="hayFiltrosActivos() ? 'Limpiar filtros' : null"
+                (accion)="limpiarFiltros()"
+              />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <!-- Vista móvil y tablet: lista de tarjetas -->
+    <div class="lista-movil" [appAutoAnimate]="{ duration: 220, easing: 'ease-in-out' }">
+      @if (cargandoTabla()) {
+        @for (item of [1, 2, 3, 4]; track item) {
+          <app-skeleton-card [lineas]="3" [mostrarImagen]="false" />
+        }
+      } @else if (reportes().length === 0) {
+        <app-empty-state
+          [titulo]="hayFiltrosActivos() ? 'No hay reportes con estos filtros' : 'Sin reportes en esta bandeja'"
+          [descripcion]="
+            hayFiltrosActivos()
+              ? 'Prueba ampliando el rango de fechas o limpiando alguno de los filtros activos.'
+              : 'Cuando ingresen incidencias para tu entidad aparecerán aquí para su atención.'
+          "
+          [icono]="hayFiltrosActivos() ? SearchX : Inbox"
+          [etiquetaAccion]="hayFiltrosActivos() ? 'Limpiar filtros' : null"
+          (accion)="limpiarFiltros()"
+        />
+      } @else {
+        @for (reporte of reportes(); track reporte.id) {
+          @let cat = infoCategoria(reporte.categoria);
+          @let sev = infoSeveridad(reporte.severidad);
+          <article
+            class="tarjeta-movil"
+            [class.tarjeta-movil--critica]="reporte.severidad === 'ALTA' && reporte.estado !== 'RESUELTO'"
+          >
+            <header class="tarjeta-movil__cabecera">
+              <div class="tarjeta-movil__ids">
+                <span class="codigo-reporte">{{ reporte.codigo }}</span>
+                <span class="ac-tone chip-severidad" [class.chip-severidad--alta]="reporte.severidad === 'ALTA'" [attr.data-ac-tone]="sev.tono">
+                  <lucide-icon [img]="sev.icono" [size]="12" [strokeWidth]="2.2" aria-hidden="true" />
+                  <span>{{ sev.etiqueta }}</span>
+                </span>
+              </div>
+              <app-status-badge [estado]="reporte.estado" tamano="sm" />
+            </header>
+
+            <div class="tarjeta-movil__meta">
+              <span class="ac-tone chip-categoria" [attr.data-ac-tone]="cat.tono">
+                <lucide-icon [img]="cat.icono" [size]="12" [strokeWidth]="2" aria-hidden="true" />
+                <span>{{ cat.etiqueta }}</span>
+              </span>
+              <span class="tarjeta-movil__sector">
+                <lucide-icon [img]="MapPin" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+                {{ reporte.sector }}
+              </span>
+            </div>
+
+            <p class="tarjeta-movil__desc">{{ reporte.descripcion }}</p>
+
+            <footer class="tarjeta-movil__pie">
+              <div class="tarjeta-movil__datos">
+                <app-entity-chip [entidad]="reporte.entidadDestino" />
+                <time class="tarjeta-movil__fecha" [attr.datetime]="reporte.creadoEn">
+                  {{ formatoFecha(reporte.creadoEn) }}
+                </time>
+              </div>
+
+              <button
+                type="button"
+                class="btn-atender"
+                [class.btn-atender--ver]="reporte.estado === 'RESUELTO'"
+                (click)="abrirModal(reporte)"
+                [attr.aria-label]="
+                  (reporte.estado === 'RESUELTO' ? 'Ver detalle del reporte ' : 'Atender reporte ') +
+                  reporte.codigo
+                "
+              >
+                <lucide-icon
+                  [img]="reporte.estado === 'RESUELTO' ? Eye : Wrench"
+                  [size]="14"
+                  [strokeWidth]="2"
+                  aria-hidden="true"
+                />
+                <span>{{ reporte.estado === 'RESUELTO' ? 'Ver' : 'Atender' }}</span>
+              </button>
+            </footer>
+          </article>
+        }
+
+        @if (total() > 0) {
+          <p-paginator
+            [first]="(pagina() - 1) * tamanio()"
+            [rows]="tamanio()"
+            [totalRecords]="total()"
+            [rowsPerPageOptions]="tamaniosPagina"
+            [pageLinkSize]="3"
+            [showFirstLastIcon]="false"
+            (onPageChange)="alCambiarPaginaMovil($event)"
+          />
+        }
+      }
+    </div>
+  </section>
+</section>
+
+@if (reporteSeleccionado(); as seleccionado) {
+  <app-atencion-reporte-modal
+    [reporte]="seleccionado"
+    [reglas]="reglasTransicion"
+    (cerrar)="cerrarModal()"
+    (actualizado)="alActualizarReporte($event)"
+  />
+}

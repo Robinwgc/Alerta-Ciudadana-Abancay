@@ -1,11 +1,42 @@
 <!doctype html>
-<html lang="en">
+<html lang="es" data-theme="oscuro" class="dark">
 <head>
   <meta charset="utf-8">
-  <title>Frontend</title>
+  <title>Alerta Ciudadana Abancay · Radar en vivo</title>
   <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Reporta incidencias urbanas en Abancay por web o WhatsApp. La inteligencia artificial las clasifica y deriva a la entidad competente en tiempo real.">
+  <meta name="theme-color" content="#0b100c">
+  <meta property="og:title" content="Alerta Ciudadana Abancay">
+  <meta property="og:description" content="Una ciudad que reporta, una IA que clasifica, entidades que responden. Radar ciudadano en tiempo real.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="alternate icon" type="image/x-icon" href="favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var clave = 'alerta_abancay_tema';
+        var tema = localStorage.getItem(clave);
+        if (tema !== 'claro' && tema !== 'oscuro') {
+          tema = window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro';
+        }
+        document.documentElement.setAttribute('data-theme', tema);
+        document.documentElement.classList.toggle('dark', tema === 'oscuro');
+        document.documentElement.classList.toggle('light', tema === 'claro');
+        document.documentElement.style.colorScheme = tema === 'oscuro' ? 'dark' : 'light';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute('content', tema === 'oscuro' ? '#0b100c' : '#f8f7f3');
+        }
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'oscuro');
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

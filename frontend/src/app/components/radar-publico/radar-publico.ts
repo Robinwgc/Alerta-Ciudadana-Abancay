@@ -2,10 +2,12 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
   computed,
+  effect,
   inject,
   signal
 } from '@angular/core';
@@ -16,7 +18,9 @@ import { firstValueFrom } from 'rxjs';
 import { AlertaService } from '../../services/alerta.service';
 import { AlertaModalService } from '../../services/alerta-modal.service';
 import { GeoAbancayService } from '../../services/geo-abancay.service';
+import { ThemeService } from '../../services/theme.service';
 import { ReporteDetalle, ReportePublico } from '../../models/alerta.models';
+import { IconComponent } from '../icon/icon';
 
 type TipoMedia = 'IMAGEN' | 'AUDIO' | 'VIDEO';
 
@@ -33,10 +37,16 @@ interface CarruselEvidencia {
   descripcion: string;
 }
 
+interface CategoriaFiltro {
+  valor: string;
+  etiqueta: string;
+  icono: string;
+}
+
 @Component({
   selector: 'app-radar-publico',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconComponent],
   templateUrl: './radar-publico.html',
   styleUrl: './radar-publico.css'
 })
@@ -44,6 +54,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly alertaService = inject(AlertaService);
   private readonly alertaModal = inject(AlertaModalService);
   private readonly geoService = inject(GeoAbancayService);
+  private readonly themeService = inject(ThemeService);
 
   @ViewChild('fileInputEvidencia')
   private fileInputEvidencia?: ElementRef<HTMLInputElement>;
@@ -51,11 +62,25 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   private pollingTimer: ReturnType<typeof setInterval> | null = null;
   private map: L.Map | null = null;
   private markersLayer: L.LayerGroup | null = null;
+  private tileLayer: L.TileLayer | null = null;
+  private readonly markersPorId = new Map<number, L.Marker>();
+  private ultimaFirmaMapa = '';
 
   readonly sectoresAbancay = this.geoService.sectoresAbancay;
+  readonly esqueletos = [1, 2, 3];
+
+  readonly categoriasFiltro: CategoriaFiltro[] = [
+    { valor: 'TODAS', etiqueta: 'Todas', icono: 'layers' },
+    { valor: 'SEGURIDAD', etiqueta: 'Seguridad', icono: 'shield' },
+    { valor: 'LIMPIEZA', etiqueta: 'Limpieza', icono: 'trash' },
+    { valor: 'VIALIDAD', etiqueta: 'Vialidad', icono: 'navigation' },
+    { valor: 'SERVICIOS', etiqueta: 'Servicios', icono: 'activity' },
+    { valor: 'OTRO', etiqueta: 'Otros', icono: 'grid' }
+  ];
 
   readonly reportes = signal<ReportePublico[]>([]);
   readonly cargando = signal(false);
+  readonly errorCarga = signal(false);
   readonly ultimaActualizacion = signal<Date | null>(null);
   readonly reporteEnfocado = signal<ReportePublico | null>(null);
 
@@ -80,6 +105,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly aceptaPrivacidadIA = signal(true);
   readonly enviando = signal(false);
   readonly errorEnvio = signal<string | null>(null);
+  readonly arrastrandoArchivos = signal(false);
 
   readonly reportesFiltrados = computed(() => {
     const q = this.textoBusqueda().trim().toLowerCase();
@@ -101,6 +127,23 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   });
 
+  readonly hayFiltrosActivos = computed(
+    () =>
+      this.textoBusqueda().trim() !== '' ||
+      this.filtroCategoria() !== 'TODAS' ||
+      this.filtroEntidad() !== 'TODAS' ||
+      this.filtroSector() !== 'TODOS' ||
+      this.filtroEstado() !== 'TODOS'
+  );
+
+  readonly conteoCategorias = computed(() => {
+    const mapa = new Map<string, number>([['TODAS', this.reportes().length]]);
+    for (const reporte of this.reportes()) {
+      mapa.set(reporte.categoria, (mapa.get(reporte.categoria) || 0) + 1);
+    }
+    return mapa;
+  });
+
   readonly totalPaginas = computed(() => {
     const total = this.reportesFiltrados().length;
     return Math.max(1, Math.ceil(total / this.tamanioPagina));
@@ -112,7 +155,39 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.reportesFiltrados().slice(inicio, inicio + this.tamanioPagina);
   });
 
+  readonly paginasVisibles = computed(() => {
+    const total = this.totalPaginas();
+    const actual = Math.min(this.paginaActual(), total);
+    const inicio = Math.max(1, Math.min(actual - 2, total - 4));
+    const fin = Math.min(total, inicio + 4);
+    return Array.from({ length: fin - inicio + 1 }, (_, i) => inicio + i);
+  });
+
   readonly stats = computed(() => this.geoService.calcularEstadisticas(this.reportes()));
+
+  readonly tasaResolucion = computed(() => {
+    const s = this.stats();
+    return s.total ? Math.round((s.resueltas / s.total) * 100) : 0;
+  });
+
+  readonly porcentajeWhatsApp = computed(() => {
+    const s = this.stats();
+    return s.total ? Math.round((s.whatsappCount / s.total) * 100) : 0;
+  });
+
+  readonly porcentajeWeb = computed(() => {
+    const s = this.stats();
+    return s.total ? Math.round((s.webCount / s.total) * 100) : 0;
+  });
+
+  constructor() {
+    effect(() => {
+      this.themeService.tema();
+      if (this.map) {
+        this.aplicarCapaBase();
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.cargarReportes();
@@ -134,70 +209,165 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.modalEvidencia()) {
+      this.modalEvidencia.set(null);
+      return;
+    }
+    if (this.mostrarFormulario() && !this.enviando()) {
+      this.cerrarModalReporte();
+    }
+  }
+
   private initMapa(): void {
     const el = document.getElementById('mapa-abancay');
     if (!el || this.map) return;
 
     this.map = L.map('mapa-abancay', {
       center: [-13.6339, -72.8814],
-      zoom: 14
+      zoom: 14,
+      zoomControl: false
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap'
-    }).addTo(this.map);
-
+    L.control.zoom({ position: 'bottomright' }).addTo(this.map);
+    this.aplicarCapaBase();
     this.markersLayer = L.layerGroup().addTo(this.map);
+    this.renderSiCambio();
+  }
+
+  private aplicarCapaBase(): void {
+    if (!this.map) return;
+
+    if (this.tileLayer) {
+      this.map.removeLayer(this.tileLayer);
+      this.tileLayer = null;
+    }
+
+    const oscuro = this.themeService.esOscuro();
+    this.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+      maxZoom: 19,
+      className: oscuro ? 'map-tiles-dark' : ''
+    }).addTo(this.map);
+  }
+
+  private renderSiCambio(): void {
+    const firma = JSON.stringify(
+      this.reportesFiltrados().map((r) => [r.id, r.severidad, r.estado, r.ubicacion, r.categoria])
+    );
+    if (firma === this.ultimaFirmaMapa) return;
+    this.ultimaFirmaMapa = firma;
+    this.renderMarcadores();
+  }
+
+  private renderMarcadores(): void {
+    if (!this.map || !this.markersLayer) return;
+
+    this.markersLayer.clearLayers();
+    this.markersPorId.clear();
+
+    this.reportesFiltrados().forEach((reporte, index) => {
+      const pos = this.geoService.resolverCoordenada(reporte, index);
+      const severidad = (reporte.severidad || 'BAJA').toLowerCase();
+      const claseSeveridad = ['alta', 'media', 'baja'].includes(severidad) ? severidad : 'baja';
+
+      const icono = L.divIcon({
+        className: 'map-pin-wrap',
+        html: `<span class="pin-marker pin-${claseSeveridad}"></span>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 22],
+        popupAnchor: [0, -22]
+      });
+
+      const marcador = L.marker([pos.lat, pos.lng], {
+        icon: icono,
+        title: `Reporte #${reporte.id} · ${this.formatearEtiqueta(reporte.categoria)}`,
+        riseOnHover: true
+      });
+
+      marcador.bindPopup(this.construirPopup(reporte));
+      marcador.addTo(this.markersLayer!);
+      this.markersPorId.set(reporte.id, marcador);
+    });
+  }
+
+  private construirPopup(reporte: ReportePublico): string {
+    const descripcion = reporte.descripcion || '';
+    const recortada = descripcion.length > 130 ? `${descripcion.slice(0, 130)}…` : descripcion;
+    return `<div class="map-popup">
+      <span class="map-popup-id">#${reporte.id} · ${this.escaparHtml(reporte.severidad)}</span>
+      <strong>${this.escaparHtml(this.etiquetaCategoria(reporte.categoria))}</strong>
+      <p>${this.escaparHtml(recortada)}</p>
+      <div class="map-popup-meta">
+        <span class="tag">${this.escaparHtml(reporte.ubicacion || 'Abancay')}</span>
+        <span class="tag entidad">${this.escaparHtml(this.formatearEtiqueta(reporte.entidadDestino))}</span>
+      </div>
+    </div>`;
   }
 
   async centrarEnReporte(reporte: ReportePublico, index: number): Promise<void> {
-    if (!this.map || !this.markersLayer) return;
+    if (!this.map) return;
 
     this.reporteEnfocado.set(reporte);
     const pos = await this.geoService.resolverCoordenadaAsync(reporte, index);
-
-    this.markersLayer.clearLayers();
-    const color =
-      reporte.severidad === 'ALTA' ? '#ef4444' : reporte.severidad === 'MEDIA' ? '#f59e0b' : '#38bdf8';
-
-    const marker = L.circleMarker([pos.lat, pos.lng], {
-      radius: 10,
-      color: '#f8fafc',
-      weight: 2.5,
-      fillColor: color,
-      fillOpacity: 0.95
-    });
-
-    marker.bindPopup(
-      `<strong>#${reporte.id} · ${this.formatearEtiqueta(reporte.categoria)}</strong><br/>` +
-        `${this.escaparHtml(reporte.descripcion)}<br/>` +
-        `<small>${this.escaparHtml(reporte.ubicacion || 'Abancay')} · ${this.formatearEtiqueta(reporte.entidadDestino)}</small>`
-    );
-
-    marker.addTo(this.markersLayer);
     this.map.setView([pos.lat, pos.lng], 17, { animate: true });
-    marker.openPopup();
+
+    const marcador = this.markersPorId.get(reporte.id);
+    if (marcador) {
+      marcador.setLatLng([pos.lat, pos.lng]);
+      marcador.openPopup();
+    }
+
+    document.getElementById('mapa-incidencias')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
   }
 
   limpiarMapa(): void {
     this.reporteEnfocado.set(null);
-    if (this.markersLayer) {
-      this.markersLayer.clearLayers();
-    }
-    if (this.map) {
-      this.map.setView([-13.6339, -72.8814], 14, { animate: true });
-    }
+    this.map?.closePopup();
+    this.map?.setView([-13.6339, -72.8814], 14, { animate: true });
   }
 
   cambiarFiltro(fn: () => void): void {
     fn();
     this.paginaActual.set(1);
+    const enfocado = this.reporteEnfocado();
+    if (enfocado && !this.reportesFiltrados().some((r) => r.id === enfocado.id)) {
+      this.reporteEnfocado.set(null);
+    }
+    this.renderSiCambio();
+  }
+
+  limpiarFiltros(): void {
+    this.textoBusqueda.set('');
+    this.filtroCategoria.set('TODAS');
+    this.filtroEntidad.set('TODAS');
+    this.filtroSector.set('TODOS');
+    this.filtroEstado.set('TODOS');
+    this.paginaActual.set(1);
+    this.reporteEnfocado.set(null);
+    this.renderSiCambio();
+  }
+
+  contarCategoria(valor: string): number {
+    return this.conteoCategorias().get(valor) || 0;
   }
 
   irAPagina(pag: number): void {
     if (pag >= 1 && pag <= this.totalPaginas()) {
       this.paginaActual.set(pag);
     }
+  }
+
+  irAlMapa(): void {
+    document.getElementById('mapa-incidencias')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
   }
 
   cargarReportes(silencioso = false): void {
@@ -208,10 +378,13 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (data: ReportePublico[]) => {
         this.reportes.set(data);
         this.ultimaActualizacion.set(new Date());
+        this.errorCarga.set(false);
         this.cargando.set(false);
+        this.renderSiCambio();
       },
       error: () => {
         this.cargando.set(false);
+        this.errorCarga.set(true);
       }
     });
   }
@@ -226,6 +399,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.enviando()) return;
     this.mostrarFormulario.set(false);
     this.errorEnvio.set(null);
+    this.arrastrandoArchivos.set(false);
   }
 
   usarUbicacionActual(): void {
@@ -258,9 +432,13 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
       (err) => {
         this.obteniendoUbicacion.set(false);
         if (err.code === err.PERMISSION_DENIED) {
-          this.estadoUbicacion.set('Permiso de ubicación denegado. Puedes escribir la ubicación manualmente.');
+          this.estadoUbicacion.set(
+            'Permiso de ubicación denegado. Puedes escribir la ubicación manualmente.'
+          );
         } else {
-          this.estadoUbicacion.set('No se pudo obtener la ubicación actual. Intenta de nuevo o escribe una referencia.');
+          this.estadoUbicacion.set(
+            'No se pudo obtener la ubicación actual. Intenta de nuevo o escribe una referencia.'
+          );
         }
       },
       {
@@ -274,7 +452,10 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   detectarTipoPorMime(mime: string | undefined, nombre: string): TipoMedia {
     const m = (mime || '').toLowerCase();
     const n = (nombre || '').toLowerCase();
-    if (m.startsWith('audio/') || (/\.(mp3|wav|ogg|m4a|aac|opus|webm)$/.test(n) && m.startsWith('audio'))) {
+    if (
+      m.startsWith('audio/') ||
+      (/\.(mp3|wav|ogg|m4a|aac|opus|webm)$/.test(n) && m.startsWith('audio'))
+    ) {
       return 'AUDIO';
     }
     if (m.startsWith('video/') || /\.(mp4|mov|avi|mkv|webm)$/.test(n)) {
@@ -317,17 +498,39 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   onArchivoSeleccionado(event: Event): void {
     const input = event.target as HTMLInputElement;
     const files = input.files ? Array.from(input.files) : [];
-    if (!files.length) return;
+    this.agregarArchivos(files);
+    input.value = '';
+  }
 
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.arrastrandoArchivos.set(true);
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.arrastrandoArchivos.set(false);
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.arrastrandoArchivos.set(false);
+    const files = event.dataTransfer?.files ? Array.from(event.dataTransfer.files) : [];
+    this.agregarArchivos(files);
+  }
+
+  private agregarArchivos(files: File[]): void {
+    if (!files.length) return;
     const nuevas: EvidenciaPendiente[] = files.map((file) => ({
       file,
       nombre: file.name,
       preview: URL.createObjectURL(file),
       tipo: this.detectarTipoPorMime(file.type, file.name)
     }));
-
     this.evidenciasPendientes.update((prev) => [...prev, ...nuevas]);
-    input.value = '';
   }
 
   quitarImagenEn(index: number): void {
@@ -455,10 +658,41 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  etiquetaCategoriaCorta(categoria: string): string {
+    switch (categoria) {
+      case 'SEGURIDAD':
+        return 'Seguridad';
+      case 'VIALIDAD':
+        return 'Vialidad';
+      case 'LIMPIEZA':
+        return 'Limpieza';
+      case 'SERVICIOS':
+        return 'Servicios';
+      default:
+        return 'Otros';
+    }
+  }
+
+  iconoCategoria(categoria: string): string {
+    switch (categoria) {
+      case 'SEGURIDAD':
+        return 'shield';
+      case 'VIALIDAD':
+        return 'navigation';
+      case 'LIMPIEZA':
+        return 'trash';
+      case 'SERVICIOS':
+        return 'activity';
+      default:
+        return 'grid';
+    }
+  }
+
   private escaparHtml(txt: string): string {
     return (txt || '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 }

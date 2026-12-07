@@ -1,0 +1,58 @@
+<section class="kpis" aria-labelledby="kpis-titulo">
+  <h2 id="kpis-titulo" class="ac-visually-hidden">Indicadores clave de Control Central</h2>
+
+  @if (error(); as mensajeError) {
+    <div class="kpis__error" role="alert" aria-live="assertive">
+      <lucide-icon [img]="CircleAlert" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+      <span>{{ mensajeError }}</span>
+      <button type="button" class="kpis__reintentar" (click)="reintentar.emit()">
+        <lucide-icon [img]="RotateCcw" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+        Reintentar
+      </button>
+    </div>
+  } @else if (cargando()) {
+    <div class="kpis__grid" aria-busy="true" aria-label="Cargando indicadores principales">
+      @for (item of esqueletos; track item) {
+        <article class="kpi-card kpi-card--skeleton" aria-hidden="true">
+          <div class="kpi-card__top">
+            <p-skeleton width="2.35rem" height="2.35rem" borderRadius="0.625rem" />
+            <p-skeleton width="4.5rem" height="1rem" borderRadius="999px" />
+          </div>
+          <p-skeleton width="5rem" height="1.85rem" />
+          <p-skeleton width="8.5rem" height="0.95rem" />
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="kpis__grid">
+      @for (tarjeta of tarjetas(); track tarjeta.clave) {
+        <article class="kpi-card">
+          <div class="kpi-card__top">
+            <span class="ac-tone kpi-card__icono" [attr.data-ac-tone]="tarjeta.tono" aria-hidden="true">
+              <lucide-icon [img]="tarjeta.icono" [size]="18" [strokeWidth]="2" />
+            </span>
+
+            <span
+              class="kpi-card__delta"
+              [attr.data-polaridad]="tarjeta.variacion.polaridad"
+              [attr.aria-label]="tarjeta.prefijoSentido + tarjeta.variacion.texto"
+            >
+              <lucide-icon [img]="tarjeta.iconoVariacion" [size]="13" [strokeWidth]="2.2" aria-hidden="true" />
+              <span>{{ tarjeta.variacion.texto }}</span>
+            </span>
+          </div>
+
+          <p class="kpi-card__valor">
+            <app-contador-animado
+              [valor]="tarjeta.valor"
+              [decimales]="tarjeta.decimales"
+              [duracion]="600"
+            />{{ tarjeta.sufijo }}
+          </p>
+
+          <p class="kpi-card__etiqueta">{{ tarjeta.etiqueta }}</p>
+        </article>
+      }
+    </div>
+  }
+</section>

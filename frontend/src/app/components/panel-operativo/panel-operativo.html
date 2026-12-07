@@ -1,62 +1,214 @@
 @if (!sesion()) {
-  <section class="login-wrapper">
-    <div class="card login-card">
-      <span class="login-kicker">ADMINISTRACIÓN CENTRAL DEL SISTEMA</span>
-      <h2>Acceso Super Admin</h2>
-      <p class="muted">
-        Ingresa con tus credenciales de administración para supervisar reportes y auditar el sistema.
-      </p>
+  <!-- ================= LOGIN INSTITUCIONAL ================= -->
+  <section class="login-shell" aria-labelledby="login-titulo">
+    <div class="login-visual" aria-hidden="true">
+      <span class="login-grid"></span>
+      <span class="login-glow"></span>
+      <span class="login-ring login-ring-1"></span>
+      <span class="login-ring login-ring-2"></span>
+      <span class="login-ring login-ring-3"></span>
 
-      <div class="field">
-        <label>Correo administrador</label>
-        <input
-          type="email"
-          [ngModel]="loginEmail()"
-          (ngModelChange)="loginEmail.set($event)"
-        />
+      <div class="login-brand">
+        <app-logo [size]="44" />
+        <div>
+          <strong>Alerta Abancay</strong>
+          <span>Consola institucional</span>
+        </div>
       </div>
 
-      <div class="field">
-        <label>Contraseña</label>
-        <input
-          type="password"
-          [ngModel]="loginPassword()"
-          (ngModelChange)="loginPassword.set($event)"
-        />
+      <div class="login-visual-copy">
+        <span class="eyebrow login-eyebrow">Acceso institucional</span>
+        <h2>El pulso de la ciudad,<br />en una sola consola.</h2>
+        <p>
+          Supervisa reportes ciudadanos, coordina la atención con cada entidad y mantén el radar
+          público actualizado en tiempo real.
+        </p>
       </div>
 
-      @if (errorLogin()) {
-        <div class="error-box">{{ errorLogin() }}</div>
-      }
+      <ul class="login-points">
+        <li>
+          <span class="login-point-icon"><app-icon name="inbox" [size]="16" /></span>
+          <div>
+            <strong>Bandeja unificada</strong>
+            <span>Web y WhatsApp clasificados por IA</span>
+          </div>
+        </li>
+        <li>
+          <span class="login-point-icon"><app-icon name="shield-check" [size]="16" /></span>
+          <div>
+            <strong>Derivación responsable</strong>
+            <span>Cada caso llega a la entidad competente</span>
+          </div>
+        </li>
+        <li>
+          <span class="login-point-icon"><app-icon name="activity" [size]="16" /></span>
+          <div>
+            <strong>Métricas en vivo</strong>
+            <span>Seguimiento y transparencia para la ciudad</span>
+          </div>
+        </li>
+      </ul>
 
-      <button
-        type="button"
-        class="btn-primary full-btn"
-        [disabled]="cargandoLogin()"
-        (click)="iniciarSesion()"
-      >
-        {{ cargandoLogin() ? 'Verificando...' : 'Iniciar sesión' }}
-      </button>
+      <div class="login-visual-foot">
+        <span class="badge badge-live"><span class="live-dot"></span> Radar en vivo</span>
+        <span class="login-visual-meta">Actualización automática cada 8 segundos</span>
+      </div>
+    </div>
+
+    <div class="login-form-panel">
+      <div class="login-form-head">
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="tema.alternar()"
+          [attr.aria-label]="tema.etiquetaAccion()"
+          [attr.title]="tema.etiquetaAccion()"
+        >
+          <app-icon [name]="tema.esOscuro() ? 'sun' : 'moon'" [size]="18" />
+        </button>
+        <button type="button" class="link-btn" (click)="irRadarPublico.emit()">
+          <app-icon name="arrow-left" [size]="14" />
+          Volver al radar
+        </button>
+      </div>
+
+      <div class="login-copy">
+        <span class="eyebrow">Panel operativo</span>
+        <h1 id="login-titulo">Acceso institucional</h1>
+        <p>
+          Ingresa con tus credenciales para gestionar la bandeja de incidencias, actualizar estados
+          y supervisar la atención ciudadana.
+        </p>
+      </div>
+
+      <form class="login-form" (ngSubmit)="iniciarSesion()">
+        <div class="field">
+          <label for="login-email">Correo institucional</label>
+          <div class="input-shell">
+            <app-icon name="mail" [size]="17" />
+            <input
+              id="login-email"
+              type="email"
+              autocomplete="username"
+              inputmode="email"
+              [ngModel]="loginEmail()"
+              (ngModelChange)="loginEmail.set($event)"
+              placeholder="tu.correo@alertaabancay.pe"
+              name="email"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="login-password">Contraseña</label>
+          <div class="input-shell">
+            <app-icon name="lock" [size]="17" />
+            <input
+              id="login-password"
+              [type]="mostrarPassword() ? 'text' : 'password'"
+              autocomplete="current-password"
+              [ngModel]="loginPassword()"
+              (ngModelChange)="loginPassword.set($event)"
+              placeholder="Tu contraseña"
+              name="password"
+              required
+            />
+            <button
+              type="button"
+              class="input-action"
+              (click)="mostrarPassword.set(!mostrarPassword())"
+              [attr.aria-label]="mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="mostrarPassword()"
+            >
+              <app-icon [name]="mostrarPassword() ? 'eye-off' : 'eye'" [size]="17" />
+            </button>
+          </div>
+        </div>
+
+        @if (errorLogin()) {
+          <div class="error-inline" role="alert" aria-live="polite">
+            <app-icon name="alert" [size]="16" />
+            {{ errorLogin() }}
+          </div>
+        }
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="cargandoLogin()">
+          @if (cargandoLogin()) {
+            <span class="spin"><app-icon name="refresh" [size]="17" /></span>
+            Verificando credenciales...
+          } @else {
+            <app-icon name="shield-check" [size]="18" />
+            Iniciar sesión
+          }
+        </button>
+
+        <p class="login-demo">
+          <app-icon name="info" [size]="14" />
+          Demo: admin@alertaabancay.pe · Admin2026!
+        </p>
+      </form>
+
+      <div class="login-security">
+        <app-icon name="lock" [size]="14" />
+        Conexión protegida · Acceso restringido a personal autorizado
+      </div>
     </div>
   </section>
 } @else {
+  <!-- ================= CONSOLA ADMINISTRATIVA ================= -->
   <div class="admin-console">
-    <aside class="sidebar">
+    <div
+      class="drawer-overlay"
+      [class.visible]="drawerAbierto()"
+      (click)="drawerAbierto.set(false)"
+      aria-hidden="true"
+    ></div>
+
+    <aside
+      class="sidebar"
+      [class.open]="drawerAbierto()"
+      aria-label="Navegación del panel operativo"
+    >
       <div class="sidebar-brand">
-        <span class="sidebar-badge">{{ sesion()!.rol === 'SUPER_ADMIN' ? 'SUPER ADMIN' : 'ADMIN' }}</span>
-        <h2>Alerta Abancay</h2>
-        <p>{{ sesion()!.nombre }}</p>
-        <small>Monitoreo y orientación ciudadana</small>
+        <app-logo [size]="40" />
+        <div class="sidebar-brand-copy">
+          <strong>Alerta <span class="text-gradient">Abancay</span></strong>
+          <small>Consola institucional</small>
+        </div>
+        <button
+          type="button"
+          class="icon-btn sidebar-close"
+          (click)="drawerAbierto.set(false)"
+          aria-label="Cerrar menú"
+        >
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="sidebar-user">
+        <span class="avatar">{{ iniciales() }}</span>
+        <div class="sidebar-user-copy">
+          <strong>{{ sesion()!.nombre }}</strong>
+          <span>{{ etiquetaRol() }}</span>
+        </div>
+        <span class="sidebar-online" title="Sesión activa">
+          <span class="live-dot"></span>
+        </span>
       </div>
 
       <nav class="sidebar-nav">
+        <span class="sidebar-label">Operación</span>
+
         <button
           type="button"
           class="nav-item"
           [class.active]="seccionActiva() === 'BANDEJA'"
+          [attr.aria-current]="seccionActiva() === 'BANDEJA' ? 'page' : null"
           (click)="seleccionarSeccion('BANDEJA')"
         >
-          <span>Bandeja de Incidencias</span>
+          <span class="nav-icon"><app-icon name="inbox" [size]="17" /></span>
+          <span class="nav-text">Bandeja de incidencias</span>
           <span class="nav-count">{{ reportesFiltrados().length }}</span>
         </button>
 
@@ -65,36 +217,51 @@
             type="button"
             class="nav-item"
             [class.active]="seccionActiva() === 'CONTROL_ADMIN'"
+            [attr.aria-current]="seccionActiva() === 'CONTROL_ADMIN' ? 'page' : null"
             (click)="seleccionarSeccion('CONTROL_ADMIN')"
           >
-            <span>Control Central (Admin)</span>
+            <span class="nav-icon"><app-icon name="grid" [size]="17" /></span>
+            <span class="nav-text">Control Central</span>
+            <span class="nav-count">{{ metricas().total }}</span>
           </button>
         }
+
+        <span class="sidebar-label">Análisis</span>
 
         <button
           type="button"
           class="nav-item"
           [class.active]="seccionActiva() === 'RESUMEN'"
+          [attr.aria-current]="seccionActiva() === 'RESUMEN' ? 'page' : null"
           (click)="seleccionarSeccion('RESUMEN')"
         >
-          <span>Resumen y Métricas</span>
+          <span class="nav-icon"><app-icon name="activity" [size]="17" /></span>
+          <span class="nav-text">Resumen y métricas</span>
         </button>
 
         <button
           type="button"
           class="nav-item"
           [class.active]="seccionActiva() === 'MAPA'"
+          [attr.aria-current]="seccionActiva() === 'MAPA' ? 'page' : null"
           (click)="seleccionarSeccion('MAPA')"
         >
-          <span>Mapa Operativo</span>
+          <span class="nav-icon"><app-icon name="map" [size]="17" /></span>
+          <span class="nav-text">Mapa operativo</span>
         </button>
       </nav>
 
-      <div class="sidebar-footer">
-        <button type="button" class="btn-secondary side-btn" (click)="irRadarPublico.emit()">
-          Ver Radar Público
+      <div class="sidebar-foot">
+        <span class="sidebar-status">
+          <span class="live-dot"></span>
+          Radar conectado
+        </span>
+        <button type="button" class="btn btn-secondary btn-block" (click)="irRadarPublico.emit()">
+          <app-icon name="globe" [size]="16" />
+          Ver radar público
         </button>
-        <button type="button" class="btn-danger side-btn" (click)="cerrarSesion()">
+        <button type="button" class="btn btn-danger btn-block" (click)="cerrarSesion()">
+          <app-icon name="log-out" [size]="16" />
           Cerrar sesión
         </button>
       </div>
@@ -102,421 +269,869 @@
 
     <div class="console-main">
       <header class="console-topbar">
-        <div>
-          <span class="console-sub">
-            {{
-              seccionActiva() === 'BANDEJA'
-                ? 'Seguimiento y auditoría de reportes ciudadanos'
-                : seccionActiva() === 'CONTROL_ADMIN'
-                  ? 'Supervisión global, auditoría de veracidad y clasificación por entidad'
-                  : seccionActiva() === 'RESUMEN'
-                    ? 'Indicadores y distribución por entidad y canal'
-                    : 'Geolocalización de incidencias en Abancay'
-            }}
-          </span>
-          <h3>
-            {{
-              seccionActiva() === 'BANDEJA'
-                ? 'Bandeja de Incidencias'
-                : seccionActiva() === 'CONTROL_ADMIN'
-                  ? 'Control Central · Super Admin'
-                  : seccionActiva() === 'RESUMEN'
-                    ? 'Resumen del Sistema'
-                    : 'Mapa de Incidencias · Abancay'
-            }}
-          </h3>
+        <div class="topbar-lead">
+          <button
+            type="button"
+            class="icon-btn menu-btn"
+            (click)="drawerAbierto.set(true)"
+            aria-label="Abrir menú"
+            [attr.aria-expanded]="drawerAbierto()"
+          >
+            <app-icon name="menu" [size]="19" />
+          </button>
+          <div class="topbar-title">
+            <span class="console-sub">{{ subtituloSeccion() }}</span>
+            <h1>{{ tituloSeccion() }}</h1>
+          </div>
         </div>
 
         <div class="console-controls">
           @if (sesion()!.rol === 'SUPER_ADMIN') {
-            <select
-              [ngModel]="filtroEntidad()"
-              (ngModelChange)="filtroEntidad.set($event); paginaActual.set(1); cargarBandeja()"
-            >
-              <option value="TODAS">Todas las entidades</option>
-              <option value="SERENAZGO">Serenazgo</option>
-              <option value="PNP">PNP</option>
-              <option value="LIMPIEZA_PUBLICA">Limpieza Pública</option>
-              <option value="MUNICIPALIDAD">Municipalidad</option>
-              <option value="SERVICIOS_PUBLICOS">Servicios Públicos</option>
-            </select>
+            <label class="entity-filter" for="filtro-entidad-top">
+              <app-icon name="building" [size]="15" />
+              <select
+                id="filtro-entidad-top"
+                [ngModel]="filtroEntidad()"
+                (ngModelChange)="cambiarEntidad($event)"
+                aria-label="Filtrar por entidad"
+              >
+                <option value="TODAS">Todas las entidades</option>
+                <option value="SERENAZGO">Serenazgo</option>
+                <option value="PNP">PNP</option>
+                <option value="LIMPIEZA_PUBLICA">Limpieza Pública</option>
+                <option value="MUNICIPALIDAD">Municipalidad</option>
+                <option value="SERVICIOS_PUBLICOS">Servicios Públicos</option>
+              </select>
+            </label>
           }
 
-          <button type="button" class="btn-secondary" (click)="cargarBandeja()">
-            {{ cargandoBandeja() ? 'Actualizando...' : 'Refrescar' }}
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="cargarBandeja()"
+            [disabled]="cargandoBandeja()"
+            [attr.aria-label]="cargandoBandeja() ? 'Actualizando bandeja' : 'Actualizar bandeja'"
+            title="Actualizar bandeja"
+          >
+            <span [class.spin]="cargandoBandeja()"><app-icon name="refresh" [size]="17" /></span>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="tema.alternar()"
+            [attr.aria-label]="tema.etiquetaAccion()"
+            [attr.title]="tema.etiquetaAccion()"
+          >
+            <app-icon [name]="tema.esOscuro() ? 'sun' : 'moon'" [size]="18" />
+          </button>
+
+          <span class="user-chip">
+            <span class="avatar avatar-sm">{{ iniciales() }}</span>
+            <span class="user-chip-copy">
+              <strong>{{ sesion()!.nombre }}</strong>
+              <small>{{ etiquetaRol() }}</small>
+            </span>
+          </span>
+
+          <button
+            type="button"
+            class="icon-btn icon-btn-danger"
+            (click)="cerrarSesion()"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+          >
+            <app-icon name="log-out" [size]="17" />
           </button>
         </div>
       </header>
 
-      @if (seccionActiva() === 'CONTROL_ADMIN' && sesion()!.rol === 'SUPER_ADMIN') {
-        <section class="stats-grid">
-          <div class="stat-box">
-            <span>Reportes globales</span>
-            <strong>{{ metricas().total }}</strong>
-          </div>
-          <div class="stat-box info">
-            <span>Derivados</span>
-            <strong>{{ metricas().derivados }}</strong>
-          </div>
-          <div class="stat-box warn">
-            <span>En revisión</span>
-            <strong>{{ metricas().enRevision }}</strong>
-          </div>
-          <div class="stat-box ok">
-            <span>Resueltos</span>
-            <strong>{{ metricas().resueltos }}</strong>
-          </div>
-          <div class="stat-box danger">
-            <span>Baja veracidad (&lt;40%) / Descartados</span>
-            <strong>{{ metricas().bajaVeracidad }} / {{ metricas().descartados }}</strong>
-          </div>
-        </section>
+      <div class="console-body">
+        <!-- ================= CONTROL CENTRAL ================= -->
+        @if (seccionActiva() === 'CONTROL_ADMIN' && sesion()!.rol === 'SUPER_ADMIN') {
+          <section class="stats-grid" aria-label="Indicadores globales">
+            <article class="stat-box">
+              <div class="stat-top">
+                <span class="stat-icon"><app-icon name="inbox" [size]="18" /></span>
+                <span class="stat-label">Reportes globales</span>
+              </div>
+              <strong class="stat-value">{{ metricas().total }}</strong>
+              <span class="stat-foot">En todas las entidades</span>
+            </article>
 
-        <section class="card">
-          <div class="admin-section-head">
-            <div>
-              <h4>Clasificación de reportes por entidad competente</h4>
-              <span class="muted">Haz clic en una entidad para filtrar directamente su bandeja</span>
-            </div>
-            <button
-              type="button"
-              class="btn-secondary"
-              (click)="filtrarDesdeControlAdmin('TODAS', true)"
-            >
-              Auditar baja veracidad / descartados
-            </button>
-          </div>
+            <article class="stat-box info">
+              <div class="stat-top">
+                <span class="stat-icon"><app-icon name="send" [size]="18" /></span>
+                <span class="stat-label">Derivados</span>
+              </div>
+              <strong class="stat-value">{{ metricas().derivados }}</strong>
+              <span class="stat-foot">En manos de una entidad</span>
+            </article>
 
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead>
-                <tr>
-                  <th>Entidad</th>
-                  <th>Total</th>
-                  <th>Activos</th>
-                  <th>Resueltos</th>
-                  <th>Descartados</th>
-                  <th>Acción</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of metricas().detalleEntidades; track row.entidad) {
-                  <tr>
-                    <td><strong>{{ formatearEtiqueta(row.entidad) }}</strong></td>
-                    <td>{{ row.total }}</td>
-                    <td>{{ row.activos }}</td>
-                    <td>{{ row.resueltos }}</td>
-                    <td>{{ row.descartados }}</td>
-                    <td>
-                      <button
-                        type="button"
-                        class="link-map"
-                        (click)="filtrarDesdeControlAdmin(row.entidad, false)"
-                      >
-                        Ver en bandeja
-                      </button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
-      }
+            <article class="stat-box warn">
+              <div class="stat-top">
+                <span class="stat-icon"><app-icon name="activity" [size]="18" /></span>
+                <span class="stat-label">En revisión</span>
+              </div>
+              <strong class="stat-value">{{ metricas().enRevision }}</strong>
+              <span class="stat-foot">Atención en curso</span>
+            </article>
 
-      @if (seccionActiva() === 'RESUMEN') {
-        <section class="stats-grid">
-          <div class="stat-box">
-            <span>Total en bandeja</span>
-            <strong>{{ metricas().total }}</strong>
-          </div>
-          <div class="stat-box warn">
-            <span>Pendientes</span>
-            <strong>{{ metricas().pendientes }}</strong>
-          </div>
-          <div class="stat-box info">
-            <span>En revisión</span>
-            <strong>{{ metricas().enRevision }}</strong>
-          </div>
-          <div class="stat-box ok">
-            <span>Resueltos</span>
-            <strong>{{ metricas().resueltos }}</strong>
-          </div>
-          <div class="stat-box danger">
-            <span>Alta severidad activa</span>
-            <strong>{{ metricas().altaSeveridad }}</strong>
-          </div>
-        </section>
+            <article class="stat-box ok">
+              <div class="stat-top">
+                <span class="stat-icon"><app-icon name="check-circle" [size]="18" /></span>
+                <span class="stat-label">Resueltos</span>
+              </div>
+              <strong class="stat-value">{{ metricas().resueltos }}</strong>
+              <span class="stat-foot">{{ tasaResolucion() }}% del total</span>
+            </article>
 
-        <section class="panel-grid-2">
-          <div class="card">
-            <h4>Distribución por entidad</h4>
-            <div class="dist-list">
-              @for (row of metricas().porEntidad; track row.entidad) {
-                <div class="dist-item">
-                  <div class="dist-head">
-                    <span>{{ formatearEtiqueta(row.entidad) }}</span>
-                    <strong>{{ row.cantidad }} ({{ row.porcentaje }}%)</strong>
-                  </div>
-                  <div class="dist-bar">
-                    <div class="dist-fill" [style.width.%]="row.porcentaje"></div>
-                  </div>
+            <article class="stat-box danger">
+              <div class="stat-top">
+                <span class="stat-icon"><app-icon name="alert" [size]="18" /></span>
+                <span class="stat-label">Baja veracidad / descartados</span>
+              </div>
+              <strong class="stat-value">
+                {{ metricas().bajaVeracidad }} <span class="stat-divider">/</span>
+                {{ metricas().descartados }}
+              </strong>
+              <span class="stat-foot">Requieren auditoría</span>
+            </article>
+          </section>
+
+          <section class="console-card">
+            <div class="admin-section-head">
+              <div class="section-title">
+                <span class="section-icon"><app-icon name="grid" [size]="19" /></span>
+                <div>
+                  <h2>Clasificación por entidad competente</h2>
+                  <p>Haz clic en una entidad para abrir su bandeja filtrada.</p>
                 </div>
-              } @empty {
-                <p class="muted">Sin reportes registrados.</p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="filtrarDesdeControlAdmin('TODAS', true)"
+              >
+                <app-icon name="alert" [size]="15" />
+                Auditar baja veracidad
+              </button>
+            </div>
+
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Entidad</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Activos</th>
+                    <th scope="col">Resueltos</th>
+                    <th scope="col">Descartados</th>
+                    <th scope="col">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of metricas().detalleEntidades; track row.entidad) {
+                    <tr>
+                      <td>
+                        <span class="entity-cell">
+                          <app-icon name="building" [size]="15" />
+                          <strong>{{ formatearEtiqueta(row.entidad) }}</strong>
+                        </span>
+                      </td>
+                      <td><span class="table-num">{{ row.total }}</span></td>
+                      <td><span class="table-num table-num-info">{{ row.activos }}</span></td>
+                      <td><span class="table-num table-num-ok">{{ row.resueltos }}</span></td>
+                      <td><span class="table-num table-num-muted">{{ row.descartados }}</span></td>
+                      <td>
+                        <button
+                          type="button"
+                          class="link-btn"
+                          (click)="filtrarDesdeControlAdmin(row.entidad, false)"
+                        >
+                          Ver en bandeja
+                          <app-icon name="arrow-up-right" [size]="13" />
+                        </button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6">
+                        <div class="table-empty">Aún no hay reportes registrados.</div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ================= RESUMEN ================= -->
+        @if (seccionActiva() === 'RESUMEN') {
+          <section class="stats-grid" aria-label="Indicadores del sistema">
+            <article class="stat-box">
+              <div class="stat-top">
+                <span class="stat-icon"><app-icon name="inbox" [size]="18" /></span>
+                <span class="stat-label">Total en bandeja</span>
+              </div>
+              <strong class="stat-value">{{ metricas().total }}</strong>
+              <span class="stat-foot">Reportes recibidos</span>
+            </article>
+
+            <article class="stat-box warn">
+              <div class="stat-top">
+                <span class="stat-icon"><app-icon name="clock" [size]="18" /></span>
+                <span class="stat-label">Pendientes</span>
+              </div>
+              <strong class="stat-value">{{ metricas().pendientes }}</strong>
+              <span class="stat-foot">Esperan derivación</span>
+            </article>
+
+            <article class="stat-box info">
+              <div class="stat-top">
+                <span class="stat-icon"><app-icon name="activity" [size]="18" /></span>
+                <span class="stat-label">En revisión</span>
+              </div>
+              <strong class="stat-value">{{ metricas().enRevision }}</strong>
+              <span class="stat-foot">Atención en curso</span>
+            </article>
+
+            <article class="stat-box ok">
+              <div class="stat-top">
+                <span class="stat-icon"><app-icon name="check-circle" [size]="18" /></span>
+                <span class="stat-label">Resueltos</span>
+              </div>
+              <strong class="stat-value">{{ metricas().resueltos }}</strong>
+              <span class="stat-foot">{{ tasaResolucion() }}% de resolución</span>
+            </article>
+
+            <article class="stat-box danger">
+              <div class="stat-top">
+                <span class="stat-icon"><app-icon name="alert" [size]="18" /></span>
+                <span class="stat-label">Alta severidad activa</span>
+              </div>
+              <strong class="stat-value">{{ metricas().altaSeveridad }}</strong>
+              <span class="stat-foot">Atención prioritaria</span>
+            </article>
+          </section>
+
+          <section class="panel-grid-2">
+            <article class="console-card">
+              <div class="card-head">
+                <div>
+                  <h2>Distribución por entidad</h2>
+                  <p>Casos asignados a cada entidad competente.</p>
+                </div>
+                <span class="section-icon"><app-icon name="building" [size]="18" /></span>
+              </div>
+
+              <div class="dist-list">
+                @for (row of metricas().porEntidad; track row.entidad) {
+                  <div class="dist-item">
+                    <div class="dist-head">
+                      <span>{{ formatearEtiqueta(row.entidad) }}</span>
+                      <strong>{{ row.cantidad }} <small>({{ row.porcentaje }}%)</small></strong>
+                    </div>
+                    <div class="bar-track">
+                      <div
+                        class="bar-fill"
+                        [attr.data-entidad]="row.entidad"
+                        [style.width.%]="row.porcentaje"
+                      ></div>
+                    </div>
+                  </div>
+                } @empty {
+                  <p class="muted">Sin reportes registrados.</p>
+                }
+              </div>
+            </article>
+
+            <article class="console-card">
+              <div class="card-head">
+                <div>
+                  <h2>Origen por canal</h2>
+                  <p>De dónde llegan los reportes ciudadanos.</p>
+                </div>
+                <span class="section-icon"><app-icon name="globe" [size]="18" /></span>
+              </div>
+
+              <div class="channel-summary">
+                <div class="channel-tile">
+                  <span class="channel-icon channel-whatsapp">
+                    <app-icon name="message" [size]="18" />
+                  </span>
+                  <strong>{{ metricas().whatsapp }}</strong>
+                  <span>WhatsApp Cloud API</span>
+                  <div class="bar-track">
+                    <div
+                      class="bar-fill bar-whatsapp"
+                      [style.width.%]="porcentajeWhatsApp()"
+                    ></div>
+                  </div>
+                  <small>{{ porcentajeWhatsApp() }}% del total</small>
+                </div>
+
+                <div class="channel-tile">
+                  <span class="channel-icon channel-web"><app-icon name="globe" [size]="18" /></span>
+                  <strong>{{ metricas().web }}</strong>
+                  <span>Portal web</span>
+                  <div class="bar-track">
+                    <div class="bar-fill bar-web" [style.width.%]="porcentajeWeb()"></div>
+                  </div>
+                  <small>{{ porcentajeWeb() }}% del total</small>
+                </div>
+              </div>
+
+              <div class="resolution-row">
+                <div
+                  class="resolution-ring"
+                  role="img"
+                  [attr.aria-label]="'Tasa de resolución: ' + tasaResolucion() + '%'"
+                  [style.background]="
+                    'conic-gradient(var(--ok) ' +
+                    tasaResolucion() +
+                    '%, var(--surface-3) ' +
+                    tasaResolucion() +
+                    '%)'
+                  "
+                >
+                  <span>{{ tasaResolucion() }}%</span>
+                </div>
+                <div>
+                  <strong>Tasa de resolución</strong>
+                  <p>Porcentaje de incidencias atendidas y cerradas con éxito.</p>
+                </div>
+              </div>
+            </article>
+          </section>
+        }
+
+        <!-- ================= MAPA ================= -->
+        @if (seccionActiva() === 'MAPA') {
+          <section class="console-card map-section">
+            <div class="card-head map-card-head">
+              <div class="section-title">
+                <span class="section-icon"><app-icon name="map" [size]="19" /></span>
+                <div>
+                  <h2>Mapa de incidencias</h2>
+                  <p>{{ reportesFiltrados().length }} puntos georreferenciados en Abancay.</p>
+                </div>
+              </div>
+
+              <div class="legend" aria-label="Leyenda de severidad">
+                <span><i class="dot alta"></i>Alta</span>
+                <span><i class="dot media"></i>Media</span>
+                <span><i class="dot baja"></i>Baja</span>
+              </div>
+            </div>
+
+            <div class="map-frame">
+              <div id="mapa-operativo-abancay" class="mapa-ops-canvas"></div>
+              <span class="map-hint">
+                <app-icon name="info" [size]="14" />
+                Toca un punto para ver el reporte
+              </span>
+            </div>
+          </section>
+        }
+
+        <!-- ================= BANDEJA ================= -->
+        @if (seccionActiva() === 'BANDEJA') {
+          <section class="filter-strip" aria-label="Filtros de la bandeja">
+            <div class="field search-field">
+              <label for="ops-busqueda">Buscar reporte</label>
+              <div class="input-shell">
+                <app-icon name="search" [size]="16" />
+                <input
+                  id="ops-busqueda"
+                  type="text"
+                  [ngModel]="busquedaTexto()"
+                  (ngModelChange)="cambiarFiltro(() => busquedaTexto.set($event))"
+                  placeholder="ID, descripción, calle o entidad..."
+                />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="ops-severidad">Severidad</label>
+              <select
+                id="ops-severidad"
+                [ngModel]="filtroSeveridad()"
+                (ngModelChange)="cambiarFiltro(() => filtroSeveridad.set($event))"
+              >
+                <option value="TODAS">Toda severidad</option>
+                <option value="ALTA">Alta</option>
+                <option value="MEDIA">Media</option>
+                <option value="BAJA">Baja</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="ops-estado">Estado</label>
+              <select
+                id="ops-estado"
+                [ngModel]="filtroEstado()"
+                (ngModelChange)="cambiarFiltro(() => filtroEstado.set($event))"
+              >
+                <option value="TODOS">Todos los estados</option>
+                <option value="PENDIENTE">Pendiente</option>
+                <option value="DERIVADO">Derivado</option>
+                <option value="EN_REVISION">En revisión</option>
+                <option value="RESUELTO">Resuelto</option>
+                <option value="DESCARTADO">Descartado</option>
+              </select>
+            </div>
+
+            <div class="filter-actions">
+              @if (sesion()!.rol === 'SUPER_ADMIN') {
+                <button
+                  type="button"
+                  class="chip audit-chip"
+                  [class.is-active]="soloBajaVeracidad()"
+                  [attr.aria-pressed]="soloBajaVeracidad()"
+                  (click)="cambiarFiltro(() => soloBajaVeracidad.set(!soloBajaVeracidad()))"
+                >
+                  <app-icon name="alert" [size]="14" />
+                  Baja veracidad
+                </button>
+              }
+              @if (hayFiltrosActivos()) {
+                <button type="button" class="btn btn-ghost btn-sm" (click)="limpiarFiltros()">
+                  <app-icon name="x" [size]="14" />
+                  Limpiar
+                </button>
               }
             </div>
+          </section>
+
+          <div class="list-head">
+            <div>
+              <span class="eyebrow">Bandeja operativa</span>
+              <h2>
+                {{ reportesFiltrados().length }}
+                {{ reportesFiltrados().length === 1 ? 'incidencia' : 'incidencias' }}
+              </h2>
+            </div>
+            <span class="sync-chip">
+              <span class="live-dot"></span>
+              Datos en vivo
+            </span>
           </div>
 
-          <div class="card">
-            <h4>Origen por canal</h4>
-            <div class="channel-summary">
-              <div class="channel-tile">
-                <strong>{{ metricas().whatsapp }}</strong>
-                <span>WhatsApp Cloud API</span>
-              </div>
-              <div class="channel-tile">
-                <strong>{{ metricas().web }}</strong>
-                <span>Portal Web</span>
+          @if (cargandoBandeja() && reportes().length === 0) {
+            <div class="loading-panel">
+              <span class="spin"><app-icon name="refresh" [size]="22" /></span>
+              <div>
+                <strong>Cargando bandeja</strong>
+                <span>Consultando los reportes ciudadanos...</span>
               </div>
             </div>
-          </div>
-        </section>
-      }
+          } @else {
+            <section class="ops-list" aria-label="Reportes ciudadanos">
+              @for (rep of reportesPaginados(); track rep.id; let i = $index) {
+                @let imgs = obtenerImagenes(rep.imagenUrl);
+                @let esPublico = rep.publico;
 
-      @if (seccionActiva() === 'MAPA') {
-        <section class="card map-section">
-          <div id="mapa-operativo-abancay" class="mapa-ops-canvas"></div>
-        </section>
-      }
+                <article class="ops-card" [attr.data-sev]="rep.severidad">
+                  <span class="severity-rail" aria-hidden="true"></span>
 
-      @if (seccionActiva() === 'BANDEJA') {
-        <section class="filter-strip">
-          <input
-            type="text"
-            class="search-input"
-            [ngModel]="busquedaTexto()"
-            (ngModelChange)="cambiarFiltro(() => busquedaTexto.set($event))"
-            placeholder="Buscar por ID, descripción, calle o sector..."
-          />
+                  <div class="ops-card-head">
+                    <div class="tags">
+                      <span class="tag id-tag">#{{ rep.id }}</span>
+                      <span class="tag cat">
+                        <app-icon [name]="iconoCategoria(rep.categoria)" [size]="12" />
+                        {{ formatearEtiqueta(rep.categoria) }}
+                      </span>
+                      <span class="tag sev" [attr.data-sev]="rep.severidad">
+                        <span class="sev-dot"></span>
+                        {{ rep.severidad }}
+                      </span>
+                      <span class="tag entidad">
+                        <app-icon name="building" [size]="12" />
+                        {{ formatearEtiqueta(rep.entidadDestino) }}
+                      </span>
+                      <span class="tag vis-tag" [class.privado]="!esPublico">
+                        <app-icon [name]="esPublico ? 'eye' : 'lock'" [size]="12" />
+                        {{ esPublico ? 'Público' : 'Privado' }}
+                      </span>
+                    </div>
 
-          <select
-            [ngModel]="filtroSeveridad()"
-            (ngModelChange)="cambiarFiltro(() => filtroSeveridad.set($event))"
-          >
-            <option value="TODAS">Toda severidad</option>
-            <option value="ALTA">Alta</option>
-            <option value="MEDIA">Media</option>
-            <option value="BAJA">Baja</option>
-          </select>
+                    <span class="status-pill" [attr.data-status]="rep.estado">
+                      {{ formatearEtiqueta(rep.estado) }}
+                    </span>
+                  </div>
 
-          <select
-            [ngModel]="filtroEstado()"
-            (ngModelChange)="cambiarFiltro(() => filtroEstado.set($event))"
-          >
-            <option value="TODOS">Todos los estados</option>
-            <option value="PENDIENTE">Pendiente</option>
-            <option value="DERIVADO">Derivado</option>
-            <option value="EN_REVISION">En revisión</option>
-            <option value="RESUELTO">Resuelto</option>
-            <option value="DESCARTADO">Descartado</option>
-          </select>
+                  <div class="ops-body" [class.no-evidence]="imgs.length === 0">
+                    @if (imgs.length > 0) {
+                      <div class="ops-evidence" aria-label="Evidencias del reporte">
+                        @for (u of imgs; track u; let imgIdx = $index) {
+                          @let tMedia = detectarTipoPorUrl(u);
 
-          @if (sesion()!.rol === 'SUPER_ADMIN') {
-            <button
-              type="button"
-              class="btn-secondary"
-              (click)="cambiarFiltro(() => soloBajaVeracidad.set(!soloBajaVeracidad()))"
-            >
-              {{ soloBajaVeracidad() ? 'Filtro baja veracidad: ON' : 'Auditar baja veracidad' }}
-            </button>
-          }
-        </section>
-
-        <section class="ops-list">
-          @for (rep of reportesPaginados(); track rep.id; let i = $index) {
-            @let imgs = obtenerImagenes(rep.imagenUrl);
-            @let esPublico = rep.publico;
-            <article class="card ops-card">
-              <div class="report-top">
-                <div class="tags">
-                  <span class="tag id-tag">#{{ rep.id }}</span>
-                  <span class="tag cat">{{ rep.categoria }}</span>
-                  <span class="tag sev" [attr.data-sev]="rep.severidad">{{ rep.severidad }}</span>
-                  <span class="tag entidad">{{ formatearEtiqueta(rep.entidadDestino) }}</span>
-                  <span class="tag vis-tag" [class.privado]="!esPublico">
-                    {{ esPublico ? 'PÚBLICO' : 'PRIVADO' }}
-                  </span>
-                </div>
-                <span class="status-pill" [attr.data-status]="rep.estado">
-                  {{ formatearEtiqueta(rep.estado) }}
-                </span>
-              </div>
-
-              <p class="report-desc">{{ rep.descripcion }}</p>
-
-              @if (imgs.length > 0) {
-                <div class="report-img-wrap">
-                  @for (u of imgs; track u; let imgIdx = $index) {
-                    @let tMedia = detectarTipoPorUrl(u);
-                    @if (tMedia === 'VIDEO') {
-                      <video [src]="u" controls preload="metadata" class="ops-video"></video>
-                    } @else if (tMedia === 'AUDIO') {
-                      <audio [src]="u" controls preload="metadata" class="ops-audio"></audio>
-                    } @else {
-                      <img
-                        [src]="u"
-                        alt="Evidencia del reporte"
-                        (click)="abrirEvidenciaOperativa(imgs, imgIdx, rep.descripcion)"
-                      />
+                          @if (tMedia === 'VIDEO') {
+                            <video
+                              [src]="u"
+                              controls
+                              preload="metadata"
+                              class="ops-video"
+                            ></video>
+                          } @else if (tMedia === 'AUDIO') {
+                            <div class="evidence-audio-card">
+                              <span class="media-chip">
+                                <app-icon name="music" [size]="12" />
+                                Audio {{ imgIdx + 1 }}
+                              </span>
+                              <audio [src]="u" controls preload="metadata"></audio>
+                            </div>
+                          } @else {
+                            <button
+                              type="button"
+                              class="ops-thumb"
+                              (click)="abrirEvidenciaOperativa(imgs, imgIdx, rep.descripcion)"
+                              [attr.aria-label]="'Ampliar evidencia ' + (imgIdx + 1)"
+                            >
+                              <img [src]="u" alt="Evidencia del reporte" loading="lazy" />
+                              <span class="thumb-zoom"><app-icon name="search" [size]="16" /></span>
+                              @if (imgs.length > 1) {
+                                <span class="multi-badge">{{ imgIdx + 1 }}/{{ imgs.length }}</span>
+                              }
+                            </button>
+                          }
+                        }
+                      </div>
                     }
+
+                    <div class="ops-content">
+                      <p class="report-desc">{{ rep.descripcion }}</p>
+
+                      @if (rep.notaAtencion) {
+                        <div class="nota-guardada">
+                          <app-icon name="info" [size]="15" />
+                          <div>
+                            <strong>Seguimiento:</strong>
+                            <span>{{ rep.notaAtencion }}</span>
+                          </div>
+                        </div>
+                      }
+
+                      <div class="report-meta">
+                        <span>
+                          <app-icon name="map-pin" [size]="14" />
+                          {{ rep.ubicacion || 'Abancay' }}
+                        </span>
+                        <span>
+                          <app-icon name="user" [size]="14" />
+                          {{ rep.origenContacto || 'Anónimo' }}
+                        </span>
+                        <span class="veracity">
+                          <app-icon name="shield-check" [size]="14" />
+                          {{ rep.scoreVeracidad }}% veracidad
+                        </span>
+                        <span>
+                          <app-icon
+                            [name]="rep.canal === 'WHATSAPP' ? 'message' : 'globe'"
+                            [size]="14"
+                          />
+                          {{ rep.canal === 'WHATSAPP' ? 'WhatsApp' : 'Portal web' }}
+                        </span>
+                        <span>
+                          <app-icon name="calendar" [size]="14" />
+                          {{ rep.creadoEn | date: 'dd/MM/yyyy · HH:mm' }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  @if (puedeGestionar(rep.estado) || sesion()!.rol === 'SUPER_ADMIN') {
+                    <div class="ops-card-foot">
+                      <div class="ops-actions">
+                        @if (puedeGestionar(rep.estado)) {
+                          <button
+                            type="button"
+                            class="btn btn-primary btn-sm"
+                            (click)="abrirModalAtencion(rep)"
+                          >
+                            <app-icon name="check-circle" [size]="15" />
+                            Gestionar reporte
+                          </button>
+                        }
+
+                        @if (sesion()!.rol === 'SUPER_ADMIN') {
+                          <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            (click)="alternarVisibilidad(rep)"
+                          >
+                            <app-icon [name]="esPublico ? 'lock' : 'eye'" [size]="15" />
+                            {{ esPublico ? 'Marcar privado' : 'Publicar' }}
+                          </button>
+                        }
+                      </div>
+
+                      <div class="ops-foot-right">
+                        <span class="ops-hint">
+                          Derivado a
+                          <strong>{{ formatearEtiqueta(rep.entidadDestino) }}</strong>
+                        </span>
+                        <button type="button" class="link-btn" (click)="enfocarEnMapa(rep, i)">
+                          <app-icon name="map-pin" [size]="13" />
+                          Ver en mapa
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </article>
+              } @empty {
+                <div class="empty-state">
+                  <span class="empty-icon"><app-icon name="inbox" [size]="26" /></span>
+                  <h3>Sin reportes para mostrar</h3>
+                  <p>
+                    No encontramos incidencias que coincidan con los filtros actuales. Prueba con
+                    otro estado, severidad o palabra clave.
+                  </p>
+                  @if (hayFiltrosActivos()) {
+                    <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">
+                      <app-icon name="refresh" [size]="15" />
+                      Limpiar filtros
+                    </button>
                   }
                 </div>
               }
+            </section>
 
-              @if (rep.notaAtencion) {
-                <div class="nota-guardada">
-                  <strong>Comentario de seguimiento:</strong> {{ rep.notaAtencion }}
-                </div>
-              }
-
-              <div class="report-meta">
-                <span>{{ rep.ubicacion || 'Abancay' }}</span>
-                <span>Contacto: <strong>{{ rep.origenContacto || 'Anónimo' }}</strong></span>
-                <span>Veracidad: <strong>{{ rep.scoreVeracidad }}%</strong></span>
-                <span>Canal: {{ rep.canal }}</span>
-                <span>{{ rep.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</span>
-                <button type="button" class="link-map" (click)="enfocarEnMapa(rep, i)">
-                  Ver en mapa
+            @if (reportesFiltrados().length > 0) {
+              <nav class="pagination-bar" aria-label="Paginación de la bandeja">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  [disabled]="paginaActual() <= 1"
+                  (click)="irAPagina(paginaActual() - 1)"
+                >
+                  <app-icon name="chevron-left" [size]="15" />
+                  Anterior
                 </button>
-              </div>
 
-              @if (puedeGestionar(rep.estado) || sesion()!.rol === 'SUPER_ADMIN') {
-                <div class="ops-footer">
-                  <div class="ops-actions-group">
-                    @if (puedeGestionar(rep.estado)) {
-                      <button
-                        type="button"
-                        class="btn-primary"
-                        (click)="abrirModalAtencion(rep)"
-                      >
-                        Gestionar reporte
-                      </button>
-                    }
-
-                    @if (sesion()!.rol === 'SUPER_ADMIN') {
-                      <button
-                        type="button"
-                        class="btn-secondary"
-                        (click)="alternarVisibilidad(rep)"
-                      >
-                        {{ esPublico ? 'Marcar como Privado' : 'Publicar en Radar' }}
-                      </button>
-                    }
-                  </div>
-
-                  <span class="ops-hint">
-                    Orientado a <strong>{{ formatearEtiqueta(rep.entidadDestino) }}</strong> · Actualiza estado, visibilidad o comentario
-                  </span>
+                <div class="page-numbers">
+                  @for (pag of paginasVisibles(); track pag) {
+                    <button
+                      type="button"
+                      class="page-num"
+                      [class.active]="paginaActual() === pag"
+                      [attr.aria-current]="paginaActual() === pag ? 'page' : null"
+                      (click)="irAPagina(pag)"
+                    >
+                      {{ pag }}
+                    </button>
+                  }
                 </div>
-              }
-            </article>
-          } @empty {
-            <div class="empty-box">No hay reportes que coincidan con el filtro actual.</div>
+
+                <span class="page-info">
+                  Página <strong>{{ paginaActual() }}</strong> de
+                  <strong>{{ totalPaginas() }}</strong>
+                  · {{ reportesFiltrados().length }} reportes
+                </span>
+
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  [disabled]="paginaActual() >= totalPaginas()"
+                  (click)="irAPagina(paginaActual() + 1)"
+                >
+                  Siguiente
+                  <app-icon name="chevron-right" [size]="15" />
+                </button>
+              </nav>
+            }
           }
-        </section>
-
-        @if (reportesFiltrados().length > 0) {
-          <nav class="pagination-bar">
-            <button
-              type="button"
-              class="btn-secondary"
-              [disabled]="paginaActual() <= 1"
-              (click)="irAPagina(paginaActual() - 1)"
-            >
-              Anterior
-            </button>
-
-            <span class="page-info">
-              Página <strong>{{ paginaActual() }}</strong> de <strong>{{ totalPaginas() }}</strong>
-            </span>
-
-            <button
-              type="button"
-              class="btn-secondary"
-              [disabled]="paginaActual() >= totalPaginas()"
-              (click)="irAPagina(paginaActual() + 1)"
-            >
-              Siguiente
-            </button>
-          </nav>
         }
-      }
+      </div>
     </div>
   </div>
 }
 
+<!-- ================= MODAL DE ATENCIÓN ================= -->
 @if (modalAtencion(); as m) {
   <div class="modal-backdrop" (click)="cerrarModalAtencion()">
-    <div class="card modal-panel" (click)="$event.stopPropagation()">
-      <div class="modal-head">
-        <div>
-          <span class="login-kicker">SEGUIMIENTO DE INCIDENCIA #{{ m.reporte.id }}</span>
-          <h4>{{ formatearEtiqueta(m.reporte.categoria) }} · {{ formatearEtiqueta(m.reporte.entidadDestino) }}</h4>
+    <section
+      class="modal-card ops-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="atencion-titulo"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-head">
+        <div class="modal-title-group">
+          <span class="modal-icon"><app-icon name="check-circle" [size]="21" /></span>
+          <div>
+            <span class="eyebrow">Gestión del reporte #{{ m.reporte.id }}</span>
+            <h3 id="atencion-titulo">{{ formatearEtiqueta(m.reporte.categoria) }}</h3>
+            <p>{{ formatearEtiqueta(m.reporte.entidadDestino) }}</p>
+          </div>
         </div>
-        <button type="button" class="btn-secondary" (click)="cerrarModalAtencion()">Cerrar</button>
-      </div>
-
-      <p class="modal-desc">{{ m.reporte.descripcion }}</p>
-
-      <div class="field">
-        <label>Estado a asignar</label>
-        <select
-          [ngModel]="m.estadoDestino"
-          (ngModelChange)="actualizarEstadoModal($event)"
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="cerrarModalAtencion()"
+          [disabled]="guardandoAtencion()"
+          aria-label="Cerrar"
         >
-          @if (puedeMarcarEnRevision(m.reporte.estado)) {
-            <option value="EN_REVISION">En revisión</option>
-          }
-          <option value="RESUELTO">Resuelto</option>
-          <option value="DESCARTADO">Descartado</option>
-        </select>
+          <app-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <div class="modal-report-summary">
+        <div class="tags">
+          <span class="tag sev" [attr.data-sev]="m.reporte.severidad">
+            <span class="sev-dot"></span>
+            {{ m.reporte.severidad }}
+          </span>
+          <span class="status-pill" [attr.data-status]="m.reporte.estado">
+            {{ formatearEtiqueta(m.reporte.estado) }}
+          </span>
+          <span class="tag">
+            <app-icon [name]="m.reporte.canal === 'WHATSAPP' ? 'message' : 'globe'" [size]="12" />
+            {{ m.reporte.canal === 'WHATSAPP' ? 'WhatsApp' : 'Portal web' }}
+          </span>
+          <span class="tag">
+            <app-icon name="shield-check" [size]="12" />
+            {{ m.reporte.scoreVeracidad }}% veracidad
+          </span>
+        </div>
+        <p>{{ m.reporte.descripcion }}</p>
+        <div class="report-meta">
+          <span>
+            <app-icon name="map-pin" [size]="14" />
+            {{ m.reporte.ubicacion || 'Abancay' }}
+          </span>
+          <span>
+            <app-icon name="user" [size]="14" />
+            {{ m.reporte.origenContacto || 'Anónimo' }}
+          </span>
+          <span>
+            <app-icon name="calendar" [size]="14" />
+            {{ m.reporte.creadoEn | date: 'dd/MM/yyyy HH:mm' }}
+          </span>
+        </div>
       </div>
 
-      <div class="field">
-        <label>Comentario o nota de seguimiento</label>
+      <div class="field full">
+        <span class="field-label" id="estado-label">Estado a asignar</span>
+        <div class="state-options" role="group" aria-labelledby="estado-label">
+          <button
+            type="button"
+            class="state-option state-revision"
+            [class.active]="m.estadoDestino === 'EN_REVISION'"
+            [disabled]="!puedeMarcarEnRevision(m.reporte.estado)"
+            (click)="actualizarEstadoModal('EN_REVISION')"
+          >
+            <span class="state-icon"><app-icon name="activity" [size]="17" /></span>
+            <strong>En revisión</strong>
+            <span>La entidad está atendiendo el caso</span>
+          </button>
+
+          <button
+            type="button"
+            class="state-option state-resuelto"
+            [class.active]="m.estadoDestino === 'RESUELTO'"
+            (click)="actualizarEstadoModal('RESUELTO')"
+          >
+            <span class="state-icon"><app-icon name="check-circle" [size]="17" /></span>
+            <strong>Resuelto</strong>
+            <span>La incidencia fue atendida</span>
+          </button>
+
+          <button
+            type="button"
+            class="state-option state-descartado"
+            [class.active]="m.estadoDestino === 'DESCARTADO'"
+            (click)="actualizarEstadoModal('DESCARTADO')"
+          >
+            <span class="state-icon"><app-icon name="trash" [size]="17" /></span>
+            <strong>Descartado</strong>
+            <span>No corresponde o no es válido</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="field full">
+        <label for="nota-atencion">Comentario o nota de seguimiento</label>
         <textarea
+          id="nota-atencion"
           rows="3"
           [ngModel]="m.nota"
           (ngModelChange)="actualizarNotaModal($event)"
-          placeholder="Registra una observación, verificación o motivo del estado..."
+          placeholder="Registra una observación, verificación o el motivo del estado..."
         ></textarea>
+        <span class="field-hint">
+          El comentario se mostrará en el radar público como respuesta de la entidad.
+        </span>
       </div>
 
-      <div class="modal-actions">
-        <button type="button" class="btn-secondary" (click)="cerrarModalAtencion()">Cancelar</button>
-        <button
-          type="button"
-          class="btn-primary"
-          [disabled]="guardandoAtencion()"
-          (click)="confirmarAtencion()"
-        >
-          {{ guardandoAtencion() ? 'Guardando...' : 'Guardar cambios' }}
-        </button>
-      </div>
-    </div>
+      <footer class="modal-foot">
+        <span class="field-hint modal-safe">
+          <app-icon name="shield-check" [size]="14" />
+          El cambio queda registrado para auditoría
+        </span>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            (click)="cerrarModalAtencion()"
+            [disabled]="guardandoAtencion()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="guardandoAtencion()"
+            (click)="confirmarAtencion()"
+          >
+            @if (guardandoAtencion()) {
+              <span class="spin"><app-icon name="refresh" [size]="16" /></span>
+              Guardando...
+            } @else {
+              <app-icon name="check" [size]="16" />
+              Guardar cambios
+            }
+          </button>
+        </div>
+      </footer>
+    </section>
   </div>
 }
 
+<!-- ================= MODAL DE EVIDENCIA ================= -->
 @if (modalEvidencia(); as ev) {
-  <div class="modal-backdrop" (click)="modalEvidencia.set(null)">
-    <div class="card modal-panel" (click)="$event.stopPropagation()">
+  <div class="modal-backdrop evidence-backdrop" (click)="modalEvidencia.set(null)">
+    <section
+      class="modal-card ops-evidence-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Evidencia ampliada del reporte"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="evidence-head">
+        <div>
+          <span class="eyebrow">Evidencia</span>
+          <h3>Archivo adjunto al reporte</h3>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="modalEvidencia.set(null)"
+          aria-label="Cerrar evidencia"
+        >
+          <app-icon name="x" [size]="18" />
+        </button>
+      </header>
+
       <div class="carousel-stage">
         @if (ev.urls.length > 1) {
           <button
             type="button"
             class="carousel-arrow left"
-            aria-label="Imagen anterior"
+            aria-label="Archivo anterior"
             (click)="imagenAnterior()"
           >
             &#8249;
@@ -525,22 +1140,26 @@
 
         @let urlActual = ev.urls[ev.indice];
         @let tipoActual = detectarTipoPorUrl(urlActual);
+
         @if (tipoActual === 'VIDEO') {
-          <video [src]="urlActual" controls autoplay class="evidencia-ampliada"></video>
+          <video [src]="urlActual" controls autoplay class="ops-media-lg"></video>
         } @else if (tipoActual === 'AUDIO') {
           <div class="audio-modal-ops">
-            <span class="login-kicker">AUDIO DE EVIDENCIA</span>
+            <span class="media-chip">
+              <app-icon name="headphones" [size]="13" />
+              Audio de evidencia
+            </span>
             <audio [src]="urlActual" controls autoplay class="ops-audio-lg"></audio>
           </div>
         } @else {
-          <img class="evidencia-ampliada" [src]="urlActual" alt="Evidencia ampliada" />
+          <img class="ops-media-lg" [src]="urlActual" alt="Evidencia ampliada del reporte" />
         }
 
         @if (ev.urls.length > 1) {
           <button
             type="button"
             class="carousel-arrow right"
-            aria-label="Siguiente imagen"
+            aria-label="Siguiente archivo"
             (click)="imagenSiguiente()"
           >
             &#8250;
@@ -549,13 +1168,37 @@
       </div>
 
       @if (ev.urls.length > 1) {
-        <div class="carousel-counter">
-          Archivo {{ ev.indice + 1 }} de {{ ev.urls.length }}
+        <div class="carousel-counter">Archivo {{ ev.indice + 1 }} de {{ ev.urls.length }}</div>
+      }
+
+      <p class="evidence-caption">{{ ev.descripcion }}</p>
+
+      @if (ev.urls.length > 1) {
+        <div class="evidence-thumbs" aria-label="Miniaturas de evidencia">
+          @for (u of ev.urls; track u; let idx = $index) {
+            @let tipoMini = detectarTipoPorUrl(u);
+            <button
+              type="button"
+              class="evidence-thumb"
+              [class.active]="ev.indice === idx"
+              (click)="abrirEvidenciaOperativa(ev.urls, idx, ev.descripcion)"
+              [attr.aria-label]="'Ver archivo ' + (idx + 1)"
+            >
+              @if (tipoMini === 'IMAGEN') {
+                <img [src]="u" alt="" />
+              } @else {
+                <app-icon [name]="tipoMini === 'VIDEO' ? 'video' : 'headphones'" [size]="18" />
+              }
+            </button>
+          }
         </div>
       }
 
-      <p class="modal-desc">{{ ev.descripcion }}</p>
-      <button type="button" class="btn-secondary" (click)="modalEvidencia.set(null)">Cerrar</button>
-    </div>
+      <footer class="evidence-foot">
+        <button type="button" class="btn btn-secondary" (click)="modalEvidencia.set(null)">
+          Cerrar
+        </button>
+      </footer>
+    </section>
   </div>
 }

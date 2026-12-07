@@ -1,0 +1,14 @@
+<span
+  class="ac-tone status-badge"
+  [attr.data-ac-tone]="definicion().tono"
+  [attr.data-size]="tamano()"
+  [attr.title]="definicion().descripcion"
+>
+  <lucide-icon
+    [img]="definicion().icono"
+    [size]="tamanoIcono()"
+    [strokeWidth]="2"
+    aria-hidden="true"
+  />
+  <span class="status-badge__texto">{{ definicion().etiqueta }}</span>
+</span>

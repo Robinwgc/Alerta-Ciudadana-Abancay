@@ -1,0 +1,29 @@
+<div class="skeleton-card" role="status" aria-live="polite" [attr.aria-label]="etiqueta()">
+  <span class="ac-visually-hidden">{{ etiqueta() }}…</span>
+
+  <div class="skeleton-card__cabecera" aria-hidden="true">
+    <span class="skeleton-card__bloque skeleton-card__bloque--chip"></span>
+    <span class="skeleton-card__bloque skeleton-card__bloque--chip skeleton-card__bloque--corto"></span>
+  </div>
+
+  <div class="skeleton-card__cuerpo" aria-hidden="true">
+    @if (mostrarImagen()) {
+      <span class="skeleton-card__bloque skeleton-card__imagen"></span>
+    }
+
+    <div class="skeleton-card__lineas">
+      @for (marcador of marcadores(); track marcador) {
+        <span
+          class="skeleton-card__bloque skeleton-card__linea"
+          [class.skeleton-card__linea--corta]="marcador === marcadores().length - 1"
+        ></span>
+      }
+      <span class="skeleton-card__bloque skeleton-card__linea skeleton-card__linea--meta"></span>
+    </div>
+  </div>
+
+  <div class="skeleton-card__pie" aria-hidden="true">
+    <span class="skeleton-card__bloque skeleton-card__bloque--chip"></span>
+    <span class="skeleton-card__bloque skeleton-card__bloque--chip skeleton-card__bloque--corto"></span>
+  </div>
+</div>

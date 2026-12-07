@@ -1,41 +1,9 @@
-<div class="app-shell">
-  @if (!(vistaActiva() === 'OPERATIVO' && sesionActual())) {
-    <header class="topbar">
-      <div class="brand">
-        <span class="pulse-dot"></span>
-        <div>
-          <h1>Alerta Ciudadana Abancay</h1>
-          <p>Enrutamiento inteligente en tiempo real · Apurímac</p>
-        </div>
-      </div>
+<router-outlet />
 
-      <nav class="nav-tabs">
-        <button
-          type="button"
-          [class.active]="vistaActiva() === 'PUBLICO'"
-          (click)="vistaActiva.set('PUBLICO')"
-        >
-          Radar Ciudadano (En vivo)
-        </button>
-        <button
-          type="button"
-          [class.active]="vistaActiva() === 'OPERATIVO'"
-          (click)="vistaActiva.set('OPERATIVO')"
-        >
-          {{ sesionActual() ? 'Panel: ' + formatearEntidad(sesionActual()!.rol) : 'Acceso Admin' }}
-        </button>
-      </nav>
-    </header>
-  }
-
-  <main [class.container]="!(vistaActiva() === 'OPERATIVO' && sesionActual())">
-    @if (vistaActiva() === 'PUBLICO') {
-      <app-radar-publico />
-    } @else {
-      <app-panel-operativo
-        (sesionCambiada)="sesionActual.set($event)"
-        (irRadarPublico)="vistaActiva.set('PUBLICO')"
-      />
-    }
-  </main>
-</div>
+<ngx-sonner-toaster
+  position="bottom-right"
+  [theme]="tema.esOscuro() ? 'dark' : 'light'"
+  [richColors]="true"
+  [closeButton]="true"
+  [expand]="false"
+/>

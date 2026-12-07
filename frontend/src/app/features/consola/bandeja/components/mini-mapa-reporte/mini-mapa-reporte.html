@@ -1,0 +1,20 @@
+<div class="mini-mapa" [attr.aria-label]="'Mapa con la ubicación aproximada en ' + sector()">
+  <div class="mini-mapa__lienzo"></div>
+
+  <div class="mini-mapa__barra">
+    <span class="mini-mapa__coords">
+      <lucide-icon [img]="MapPin" [size]="13" [strokeWidth]="2.1" aria-hidden="true" />
+      <span>{{ sector() }} · {{ coordenadasTexto() }}</span>
+    </span>
+
+    <button
+      type="button"
+      class="mini-mapa__centrar"
+      (click)="centrar()"
+      aria-label="Centrar mapa en el reporte"
+      title="Centrar mapa"
+    >
+      <lucide-icon [img]="LocateFixed" [size]="15" [strokeWidth]="2.1" aria-hidden="true" />
+    </button>
+  </div>
+</div>

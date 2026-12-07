@@ -1,0 +1,239 @@
+<main class="acceso">
+  <section class="acceso__marca" aria-labelledby="marca-titulo">
+    <div class="marca__top">
+      <a class="marca__volver" routerLink="/radar">
+        <lucide-icon [img]="ArrowLeft" [size]="16" aria-hidden="true" />
+        Volver al radar ciudadano
+      </a>
+      <span class="marca__sello">
+        <lucide-icon [img]="ShieldCheck" [size]="15" aria-hidden="true" />
+        Uso institucional
+      </span>
+    </div>
+
+    <div class="marca__contenido">
+      <div class="marca__identidad">
+        <app-logo [size]="46" />
+        <div>
+          <p class="marca__nombre">Alerta Ciudadana</p>
+          <p class="marca__lugar">Abancay · Consola operativa</p>
+        </div>
+      </div>
+
+      <p class="marca__eyebrow">Coordinación interinstitucional</p>
+      <h1 id="marca-titulo" class="marca__titulo">
+        La respuesta empieza cuando el reporte llega a las manos correctas.
+      </h1>
+      <p class="marca__descripcion">
+        Revisa, deriva y resuelve las incidencias de la ciudad con trazabilidad,
+        evidencia y una sola fuente de verdad.
+      </p>
+
+      <ul class="marca__beneficios">
+        <li>
+          <span class="beneficio__icono" aria-hidden="true">
+            <lucide-icon [img]="BadgeCheck" [size]="17" />
+          </span>
+          <span>
+            <strong>Bandeja priorizada</strong>
+            <small>Severidad, sector y entidad en una vista.</small>
+          </span>
+        </li>
+        <li>
+          <span class="beneficio__icono" aria-hidden="true">
+            <lucide-icon [img]="Building2" [size]="17" />
+          </span>
+          <span>
+            <strong>Derivación con contexto</strong>
+            <small>Evidencias y clasificación de apoyo para decidir mejor.</small>
+          </span>
+        </li>
+        <li>
+          <span class="beneficio__icono" aria-hidden="true">
+            <lucide-icon [img]="LockKeyhole" [size]="17" />
+          </span>
+          <span>
+            <strong>Trazabilidad de la atención</strong>
+            <small>Cada cambio de estado queda documentado.</small>
+          </span>
+        </li>
+      </ul>
+    </div>
+
+    <p class="marca__pie">
+      Acceso restringido a personal autorizado de la Municipalidad Provincial de Abancay.
+    </p>
+  </section>
+
+  <section class="acceso__panel" aria-labelledby="acceso-titulo">
+    <div class="panel__acciones">
+      <a class="panel__enlace" routerLink="/radar">
+        <lucide-icon [img]="ArrowLeft" [size]="15" aria-hidden="true" />
+        Radar público
+      </a>
+      <button
+        type="button"
+        class="panel__tema"
+        (click)="tema.alternar()"
+        [attr.aria-label]="tema.etiquetaAccion()"
+        [attr.title]="tema.etiquetaAccion()"
+      >
+        <lucide-icon
+          [img]="tema.esOscuro() ? Sun : Moon"
+          [size]="18"
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+
+    <div class="panel__movil">
+      <app-logo [size]="38" />
+      <div>
+        <p class="panel__movil-nombre">Alerta Ciudadana</p>
+        <p class="panel__movil-lugar">Consola operativa · Abancay</p>
+      </div>
+    </div>
+
+    <div class="panel__formulario">
+      <div class="panel__encabezado">
+        <p class="panel__eyebrow">Acceso institucional</p>
+        <h2 id="acceso-titulo">Inicia sesión</h2>
+        <p class="panel__ayuda">
+          Usa las credenciales asignadas a tu entidad para entrar a la bandeja operativa.
+        </p>
+        <span class="panel__conexion" [class.panel__conexion--demo]="modoDemo">
+          <span class="panel__conexion-punto" aria-hidden="true"></span>
+          {{ modoDemo ? 'Demostración · datos simulados' : 'Conexión institucional' }}
+        </span>
+      </div>
+
+      <form class="acceso-form" (submit)="enviar($event)" novalidate>
+        <div class="campo">
+          <label class="campo__label" for="acceso-usuario">Usuario o correo</label>
+          <div class="campo__control" [class.campo__control--error]="error()">
+            <lucide-icon
+              class="campo__icono"
+              [img]="UserRound"
+              [size]="18"
+              aria-hidden="true"
+            />
+            <input
+              #usuarioInput
+              id="acceso-usuario"
+              class="campo__input"
+              type="text"
+              name="usuario"
+              inputmode="email"
+              autocomplete="username"
+              spellcheck="false"
+              placeholder="nombre@entidad.gob.pe"
+              [value]="usuario()"
+              (input)="actualizarUsuario($event)"
+              [attr.aria-invalid]="enviado() && !usuario().trim()"
+              [attr.aria-describedby]="error() ? 'acceso-error' : null"
+            />
+          </div>
+        </div>
+
+        <div class="campo">
+          <label class="campo__label" for="acceso-password">Contraseña</label>
+          <div class="campo__control" [class.campo__control--error]="error()">
+            <lucide-icon
+              class="campo__icono"
+              [img]="KeyRound"
+              [size]="18"
+              aria-hidden="true"
+            />
+            <input
+              id="acceso-password"
+              class="campo__input campo__input--password"
+              [type]="mostrarPassword() ? 'text' : 'password'"
+              name="password"
+              autocomplete="current-password"
+              placeholder="Tu contraseña"
+              [value]="password()"
+              (input)="actualizarPassword($event)"
+              [attr.aria-invalid]="enviado() && !password()"
+              [attr.aria-describedby]="error() ? 'acceso-error' : null"
+            />
+            <button
+              type="button"
+              class="campo__mostrar"
+              (click)="alternarPassword()"
+              [attr.aria-pressed]="mostrarPassword()"
+              [attr.aria-label]="
+                mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'
+              "
+              [attr.title]="mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            >
+              <lucide-icon
+                [img]="mostrarPassword() ? EyeOff : Eye"
+                [size]="18"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+        </div>
+
+        @if (error()) {
+          <div id="acceso-error" class="acceso-form__error" role="alert" aria-live="assertive">
+            <lucide-icon [img]="CircleAlert" [size]="18" aria-hidden="true" />
+            <span>{{ error() }}</span>
+          </div>
+        }
+
+        <button type="submit" class="acceso-form__enviar" [disabled]="cargando()">
+          @if (cargando()) {
+            <lucide-icon
+              class="spin"
+              [img]="LoaderCircle"
+              [size]="19"
+              aria-hidden="true"
+            />
+            Verificando acceso…
+          } @else {
+            Entrar a la consola
+            <lucide-icon [img]="ArrowRight" [size]="18" aria-hidden="true" />
+          }
+        </button>
+      </form>
+
+      @if (modoDemo) {
+        <div class="demo" aria-labelledby="demo-titulo">
+          <div class="demo__cabecera">
+            <p id="demo-titulo" class="demo__titulo">Credenciales de demostración</p>
+            <span class="demo__aviso">Solo entorno local</span>
+          </div>
+          <div class="demo__lista">
+            @for (credencial of credencialesDemo; track credencial.usuario) {
+              <button
+                type="button"
+                class="demo__credencial"
+                (click)="usarCredencialDemo(credencial.usuario, credencial.password)"
+              >
+                <span class="demo__rol">{{ credencial.etiqueta }}</span>
+                <span class="demo__datos">
+                  <code>{{ credencial.usuario }}</code>
+                  <span aria-hidden="true">·</span>
+                  <code>{{ credencial.password }}</code>
+                </span>
+                <span class="demo__usar">
+                  Usar
+                  <lucide-icon [img]="ArrowRight" [size]="14" aria-hidden="true" />
+                </span>
+              </button>
+            }
+          </div>
+          <p class="demo__nota">
+            Al conectar el backend, estas credenciales desaparecen y se valida el token real.
+          </p>
+        </div>
+      }
+
+      <p class="panel__seguridad">
+        <lucide-icon [img]="LockKeyhole" [size]="15" aria-hidden="true" />
+        La sesión se conserva solo en este dispositivo. Cierra sesión al terminar.
+      </p>
+    </div>
+  </section>
+</main>

@@ -1,0 +1,116 @@
+:host {
+  display: block;
+}
+
+.metricas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ac-space-2);
+}
+
+.metrica {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ac-space-2);
+  min-width: 0;
+  padding: var(--ac-space-3);
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-md);
+  background: var(--ac-surface-sunken);
+}
+
+.metrica__icono {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid;
+  border-radius: var(--ac-radius-sm);
+}
+
+.metrica__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.metrica__valor {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.1rem;
+  color: var(--ac-text);
+  font-family: var(--ac-font-display);
+  font-size: var(--ac-text-xl);
+  font-weight: var(--ac-weight-extrabold);
+  letter-spacing: var(--ac-tracking-tight);
+  line-height: 1.1;
+}
+
+.metrica__valor--vacio {
+  color: var(--ac-text-muted);
+}
+
+.metrica__sufijo {
+  font-size: var(--ac-text-sm);
+  font-weight: var(--ac-weight-semibold);
+  color: var(--ac-text-secondary);
+}
+
+.metrica__etiqueta {
+  overflow: hidden;
+  color: var(--ac-text-muted);
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-medium);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+}
+
+.metrica__esqueleto {
+  width: 2.8rem;
+  height: 1.2rem;
+  margin-block: 0.1rem;
+  border-radius: var(--ac-radius-xs);
+  background: linear-gradient(
+    90deg,
+    var(--ac-skeleton-base) 25%,
+    var(--ac-skeleton-highlight) 50%,
+    var(--ac-skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: brillo-esqueleto 1.4s ease-in-out infinite;
+}
+
+.metricas--compacto .metrica {
+  padding: var(--ac-space-2);
+}
+
+.metricas--compacto .metrica__icono {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.metricas--compacto .metrica__valor {
+  font-size: var(--ac-text-lg);
+}
+
+@keyframes brillo-esqueleto {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 22rem) {
+  .metrica {
+    padding: var(--ac-space-2);
+  }
+
+  .metrica__icono {
+    display: none;
+  }
+}

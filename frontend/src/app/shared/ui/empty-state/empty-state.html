@@ -1,0 +1,17 @@
+<section class="empty-state">
+  <span class="empty-state__icono" aria-hidden="true">
+    <lucide-icon [img]="icono()" [size]="30" [strokeWidth]="1.75" />
+  </span>
+
+  <h3 class="empty-state__titulo">{{ titulo() }}</h3>
+  <p class="empty-state__descripcion">{{ descripcion() }}</p>
+
+  <div class="empty-state__acciones">
+    @if (etiquetaAccion()) {
+      <button type="button" class="empty-state__boton" (click)="accion.emit()">
+        {{ etiquetaAccion() }}
+      </button>
+    }
+    <ng-content />
+  </div>
+</section>

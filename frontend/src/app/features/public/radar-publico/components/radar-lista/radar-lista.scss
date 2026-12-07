@@ -1,0 +1,96 @@
+:host {
+  display: block;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ac-space-3);
+}
+
+.lista__cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ac-space-3);
+}
+
+.lista__resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.lista__titulo {
+  margin: 0;
+  color: var(--ac-text);
+  font-family: var(--ac-font-display);
+  font-size: var(--ac-text-md);
+  font-weight: var(--ac-weight-bold);
+  letter-spacing: var(--ac-tracking-tight);
+}
+
+.lista__rango {
+  color: var(--ac-text-muted);
+  font-size: var(--ac-text-xs);
+}
+
+.lista__orden {
+  flex: 0 0 auto;
+}
+
+.lista__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ac-space-3);
+  min-height: 8rem;
+}
+
+.lista__item {
+  border-radius: var(--ac-radius-lg);
+  transition: outline-color var(--ac-duration-fast) var(--ac-ease-standard);
+}
+
+.lista__item--resaltado {
+  outline: 2px solid var(--ac-focus);
+  outline-offset: 3px;
+}
+
+.lista__item--resaltado app-report-card {
+  display: block;
+}
+
+.lista__paginador {
+  display: block;
+}
+
+:host ::ng-deep .lista__paginador .p-paginator {
+  justify-content: center;
+  padding: var(--ac-space-2) 0 0;
+  border: 0;
+  background: transparent;
+}
+
+:host ::ng-deep .lista__paginador .p-paginator-page,
+:host ::ng-deep .lista__paginador .p-paginator-prev,
+:host ::ng-deep .lista__paginador .p-paginator-next {
+  min-width: 2.25rem;
+  height: 2.25rem;
+}
+
+:host ::ng-deep .lista__paginador .p-paginator-page.p-paginator-page-selected {
+  background: var(--ac-primary);
+  color: var(--ac-on-primary);
+}
+
+@media (max-width: 27rem) {
+  .lista__cabecera {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .lista__orden {
+    width: 100%;
+  }
+}

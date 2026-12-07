@@ -1,0 +1,224 @@
+<a class="ac-skip-link" href="#contenido-reportar">Saltar al formulario de reporte</a>
+
+<div class="reportar">
+  <header class="reportar__header">
+    <a class="marca" routerLink="/radar" aria-label="Alerta Ciudadana Abancay, ir al radar">
+      <app-logo [size]="36" />
+      <span class="marca__texto">
+        <strong>Alerta Ciudadana</strong>
+        <small>Abancay · Reporte ciudadano</small>
+      </span>
+    </a>
+
+    <div class="reportar__acciones">
+      <a class="volver" routerLink="/radar">
+        <lucide-icon [img]="ArrowLeft" [size]="16" [strokeWidth]="2.1" aria-hidden="true" />
+        <span>Volver al radar</span>
+      </a>
+
+      <button
+        type="button"
+        class="boton-icono"
+        [attr.aria-label]="tema.etiquetaAccion()"
+        [attr.title]="tema.etiquetaAccion()"
+        (click)="tema.alternar()"
+      >
+        @if (tema.esOscuro()) {
+          <lucide-icon [img]="Sun" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+        } @else {
+          <lucide-icon [img]="Moon" [size]="18" [strokeWidth]="2" aria-hidden="true" />
+        }
+      </button>
+    </div>
+  </header>
+
+  <main id="contenido-reportar" class="reportar__main" tabindex="-1">
+    @if (vista() === 'exito' && reporteCreado(); as reporte) {
+      <app-reporte-exito
+        [reporte]="reporte"
+        (verRadar)="verRadar()"
+        (otroReporte)="hacerOtroReporte()"
+      />
+    } @else {
+      <div class="wizard">
+        <header class="wizard__intro">
+          <span class="wizard__eyebrow">Reporte ciudadano</span>
+          <h1 class="wizard__titulo">Cuéntanos qué necesita Abancay</h1>
+          <p class="wizard__descripcion">
+            Un reporte claro ayuda a que la entidad correcta llegue antes. Te acompañamos paso a
+            paso; puedes salir y volver sin perder lo que escribiste.
+          </p>
+
+          <ul class="wizard__garantias">
+            <li>
+              <lucide-icon [img]="Clock3" [size]="15" [strokeWidth]="2.1" aria-hidden="true" />
+              Toma menos de 2 minutos
+            </li>
+            <li>
+              <lucide-icon [img]="ShieldCheck" [size]="15" [strokeWidth]="2.1" aria-hidden="true" />
+              Puedes reportar sin dar tu nombre
+            </li>
+            <li>
+              <lucide-icon [img]="Check" [size]="15" [strokeWidth]="2.4" aria-hidden="true" />
+              Recibes un código de seguimiento
+            </li>
+          </ul>
+        </header>
+
+        <app-reporte-stepper [paso]="paso()" />
+
+        @if (borradorDisponible(); as borrador) {
+          <aside class="borrador" role="status" aria-live="polite">
+            <span class="borrador__icono" aria-hidden="true">
+              <lucide-icon [img]="Clock3" [size]="19" [strokeWidth]="2.1" />
+            </span>
+            <div class="borrador__texto">
+              <strong>Tienes un borrador sin enviar</strong>
+              <span>Guardado el {{ fechaBorrador() }}. Puedes continuar donde lo dejaste.</span>
+            </div>
+            <div class="borrador__acciones">
+              <button
+                type="button"
+                class="boton-borrador boton-borrador--primario"
+                (click)="restaurarBorrador()"
+              >
+                Restaurar
+              </button>
+              <button type="button" class="boton-borrador" (click)="descartarBorrador()">
+                Empezar de nuevo
+              </button>
+            </div>
+          </aside>
+        }
+
+        @if (hayErroresEnPaso()) {
+          <p class="alerta-validacion" role="alert">
+            <lucide-icon [img]="CircleAlert" [size]="15" [strokeWidth]="2.2" aria-hidden="true" />
+            Revisa los campos marcados antes de continuar. Tus datos no se pierden.
+          </p>
+        }
+
+        <div class="wizard__tarjeta" [attr.aria-busy]="enviando()">
+          @switch (paso()) {
+            @case (0) {
+              <div class="wizard__transicion">
+                <app-categoria-selector
+                  [(categoria)]="categoria"
+                  [(descripcion)]="descripcion"
+                  [(nombre)]="nombre"
+                  [(telefono)]="telefono"
+                  [mostrarErrores]="mostrarErrores()"
+                  [errores]="erroresPaso1()"
+                />
+              </div>
+            }
+
+            @case (1) {
+              <div class="wizard__transicion">
+                <app-ubicacion-selector
+                  [(lat)]="lat"
+                  [(lng)]="lng"
+                  [(sector)]="sector"
+                  [(referencia)]="referencia"
+                  [mostrarErrores]="mostrarErrores()"
+                  [errores]="erroresPaso2()"
+                />
+              </div>
+            }
+
+            @case (2) {
+              <div class="wizard__transicion">
+                <app-evidencias-selector [(evidencias)]="evidencias" />
+              </div>
+            }
+
+            @case (3) {
+              <div class="wizard__transicion">
+                <app-reporte-resumen
+                  [categoria]="resumenCategoria()"
+                  [descripcion]="descripcion()"
+                  [nombre]="nombre()"
+                  [telefono]="telefono()"
+                  [lat]="lat()"
+                  [lng]="lng()"
+                  [sector]="sector()"
+                  [referencia]="referencia()"
+                  [evidencias]="evidencias()"
+                  [errorEnvio]="errorEnvio()"
+                  [enviando]="enviando()"
+                  (editar)="editarPaso($event)"
+                  (reintentar)="enviar()"
+                />
+              </div>
+            }
+          }
+        </div>
+
+        <footer class="wizard__pie" aria-label="Navegación del reporte">
+          <button
+            type="button"
+            class="boton-pie boton-pie--atras"
+            [disabled]="enviando()"
+            (click)="atras()"
+          >
+            <lucide-icon [img]="ArrowLeft" [size]="16" [strokeWidth]="2.2" aria-hidden="true" />
+            {{ paso() === 0 ? 'Salir' : 'Atrás' }}
+          </button>
+
+          @if (enviando()) {
+            <div class="progreso-envio" role="status" aria-live="polite">
+              <div class="progreso-envio__texto">
+                <span>{{ detalleEnvio() }}</span>
+                <strong>{{ porcentajeEnvio() }}%</strong>
+              </div>
+              <div
+                class="progreso-envio__barra"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="porcentajeEnvio()"
+                [attr.aria-label]="'Enviando reporte: ' + porcentajeEnvio() + '%'"
+              >
+                <span [style.width.%]="porcentajeEnvio()"></span>
+              </div>
+            </div>
+          } @else {
+            <span class="wizard__pie-paso">Paso {{ paso() + 1 }} de {{ totalPasos }}</span>
+          }
+
+          <button
+            type="button"
+            class="boton-pie boton-pie--siguiente"
+            [disabled]="enviando()"
+            (click)="siguiente()"
+          >
+            @if (enviando()) {
+              <lucide-icon
+                class="girando"
+                [img]="LoaderCircle"
+                [size]="16"
+                [strokeWidth]="2.3"
+                aria-hidden="true"
+              />
+              Enviando…
+            } @else if (paso() === 3) {
+              <lucide-icon [img]="Send" [size]="16" [strokeWidth]="2.2" aria-hidden="true" />
+              {{ etiquetaSiguiente() }}
+            } @else {
+              {{ etiquetaSiguiente() }}
+              <lucide-icon [img]="ArrowRight" [size]="16" [strokeWidth]="2.2" aria-hidden="true" />
+            }
+          </button>
+        </footer>
+      </div>
+    }
+  </main>
+
+  <footer class="reportar__legal">
+    <p>
+      Tus datos se usan solo para atender este reporte. Si hay una emergencia, llama al
+      <a href="tel:105">105 (PNP)</a>.
+    </p>
+    <a routerLink="/radar">Ir al radar público</a>
+  </footer>
+</div>

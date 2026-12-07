@@ -1,0 +1,64 @@
+<section class="lista" aria-labelledby="lista-titulo">
+  <header class="lista__cabecera">
+    <div class="lista__resumen">
+      <h2 id="lista-titulo" class="lista__titulo">Reportes en el radar</h2>
+      <span class="lista__rango" aria-live="polite">{{ rango() }}</span>
+    </div>
+
+    @if (mostrarOrden()) {
+      <div class="lista__orden">
+        <p-select
+          [options]="opcionesOrden"
+          optionLabel="etiqueta"
+          optionValue="valor"
+          [ngModel]="orden()"
+          (ngModelChange)="ordenCambio.emit($event)"
+          ariaLabel="Ordenar reportes"
+          [style.minWidth.px]="150"
+        />
+      </div>
+    }
+  </header>
+
+  <div class="lista__contenido" [appAutoAnimate]="{ duration: 220, easing: 'ease-in-out' }">
+    @if (cargando()) {
+      @for (item of [1, 2, 3]; track item) {
+        <app-skeleton-card [lineas]="3" [mostrarImagen]="item !== 2" />
+      }
+    } @else if (!reportes().length) {
+      <app-empty-state
+        titulo="No hay reportes con estos filtros"
+        descripcion="Prueba con otro sector, categoría, entidad o estado. También puedes limpiar los filtros para volver a ver todo el radar."
+        [icono]="SearchX"
+        etiquetaAccion="Limpiar filtros"
+        (accion)="limpiar.emit()"
+      />
+    } @else {
+      @for (reporte of reportes(); track reporte.id) {
+        <div
+          class="lista__item"
+          [class.lista__item--resaltado]="reporte.id === resaltado()"
+          [id]="'reporte-' + reporte.id"
+          (mouseenter)="resaltar.emit(reporte.id)"
+          (mouseleave)="resaltar.emit(null)"
+          (focusin)="resaltar.emit(reporte.id)"
+          (focusout)="resaltar.emit(null)"
+        >
+          <app-report-card [reporte]="reporte" (verDetalle)="alVerDetalle($event)" />
+        </div>
+      }
+    }
+  </div>
+
+  @if (!cargando() && total() > 0) {
+    <p-paginator
+      class="lista__paginador"
+      [first]="(pagina() - 1) * tamano()"
+      [rows]="tamano()"
+      [totalRecords]="total()"
+      [pageLinkSize]="3"
+      [showFirstLastIcon]="false"
+      (onPageChange)="cambiarPagina($event)"
+    />
+  }
+</section>

@@ -1,0 +1,288 @@
+<div class="modal-fondo" (click)="alFondo($event)">
+  <article
+    class="modal-atencion"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-atencion-titulo"
+    tabindex="-1"
+    [cdkTrapFocus]="!ampliada()"
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-atencion__cabecera">
+      <div class="modal-atencion__titulo-wrap">
+        <div class="modal-atencion__etiquetas">
+          <span class="modal-atencion__codigo">{{ reporte().codigo }}</span>
+          <span class="ac-tone modal-atencion__chip" [attr.data-ac-tone]="categoria().tono">
+            <lucide-icon [img]="categoria().icono" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+            {{ categoria().etiqueta }}
+          </span>
+          <span class="ac-tone modal-atencion__chip" [attr.data-ac-tone]="severidad().tono">
+            <lucide-icon [img]="severidad().icono" [size]="13" [strokeWidth]="2.1" aria-hidden="true" />
+            Severidad {{ severidad().etiqueta }}
+          </span>
+          <app-status-badge [estado]="reporte().estado" tamano="sm" />
+        </div>
+
+        <h2 id="modal-atencion-titulo" class="modal-atencion__titulo">
+          {{ tituloContexto() ?? ('Atención de reporte en ' + reporte().sector) }}
+        </h2>
+      </div>
+
+      <button
+        type="button"
+        class="modal-atencion__cerrar"
+        [disabled]="guardando()"
+        (click)="solicitarCierre()"
+        aria-label="Cerrar modal de atención"
+      >
+        <lucide-icon [img]="X" [size]="20" [strokeWidth]="2" aria-hidden="true" />
+      </button>
+    </header>
+
+    <div class="modal-atencion__cuerpo">
+      <div class="modal-atencion__contexto">
+        <div
+          class="visor"
+          (pointerdown)="iniciarSwipe($event)"
+          (pointerup)="terminarSwipe($event)"
+          (pointercancel)="cancelarSwipe()"
+        >
+          @if (evidenciaActual(); as url) {
+            <button
+              type="button"
+              class="visor__boton"
+              [disabled]="errorEvidencia()"
+              [attr.aria-label]="
+                'Ampliar evidencia ' + (indiceEvidencia() + 1) + ' de ' + totalEvidencias()
+              "
+              (click)="ampliar()"
+            >
+              <span
+                class="ac-tone visor__respaldo"
+                [attr.data-ac-tone]="categoria().tono"
+                aria-hidden="true"
+              >
+                <lucide-icon
+                  [img]="errorEvidencia() ? ImageOff : categoria().icono"
+                  [size]="errorEvidencia() ? 36 : 44"
+                  [strokeWidth]="1.7"
+                />
+                <span>
+                  {{ errorEvidencia() ? 'Evidencia no disponible' : 'Cargando evidencia…' }}
+                </span>
+              </span>
+
+              @if (!errorEvidencia()) {
+                <img
+                  class="visor__imagen"
+                  [src]="url"
+                  [alt]="
+                    'Evidencia ' +
+                    (indiceEvidencia() + 1) +
+                    ' de ' +
+                    totalEvidencias() +
+                    ': ' +
+                    reporte().descripcion
+                  "
+                  loading="lazy"
+                  decoding="async"
+                  (error)="marcarErrorEvidencia()"
+                />
+                <span class="visor__lupa" aria-hidden="true">
+                  <lucide-icon [img]="ZoomIn" [size]="17" [strokeWidth]="2" />
+                </span>
+              }
+            </button>
+
+            <span class="visor__contador">{{ indiceEvidencia() + 1 }} / {{ totalEvidencias() }}</span>
+
+            @if (totalEvidencias() > 1) {
+              <button
+                type="button"
+                class="visor__flecha visor__flecha--izq"
+                aria-label="Evidencia anterior"
+                (click)="anterior()"
+              >
+                <lucide-icon [img]="ChevronLeft" [size]="20" [strokeWidth]="2.2" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                class="visor__flecha visor__flecha--der"
+                aria-label="Siguiente evidencia"
+                (click)="siguiente()"
+              >
+                <lucide-icon [img]="ChevronRight" [size]="20" [strokeWidth]="2.2" aria-hidden="true" />
+              </button>
+
+              <div class="visor__indicadores" aria-label="Seleccionar evidencia">
+                @for (evidencia of evidencias(); track $index) {
+                  <button
+                    type="button"
+                    class="visor__indicador"
+                    [class.visor__indicador--activo]="$index === indiceEvidencia()"
+                    [attr.aria-label]="'Ver evidencia ' + ($index + 1)"
+                    [attr.aria-current]="$index === indiceEvidencia() ? 'true' : null"
+                    (click)="irA($index)"
+                  ></button>
+                }
+              </div>
+            }
+          } @else {
+            <div class="visor__vacio">
+              <lucide-icon [img]="ImageOff" [size]="32" [strokeWidth]="1.6" aria-hidden="true" />
+              <p>Este reporte no adjuntó evidencias fotográficas.</p>
+            </div>
+          }
+        </div>
+
+        <section class="bloque" aria-labelledby="modal-descripcion-titulo">
+          <h3 id="modal-descripcion-titulo" class="bloque__titulo">Descripción del incidente</h3>
+          <p class="bloque__descripcion">{{ reporte().descripcion }}</p>
+        </section>
+
+        <dl class="ficha-datos">
+          <div class="ficha-datos__item">
+            <dt>
+              <lucide-icon [img]="Building2" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+              Entidad asignada
+            </dt>
+            <dd><app-entity-chip [entidad]="reporte().entidadDestino" /></dd>
+          </div>
+
+          <div class="ficha-datos__item">
+            <dt>
+              <lucide-icon [img]="MapPin" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+              Sector
+            </dt>
+            <dd>{{ reporte().sector }}</dd>
+          </div>
+
+          <div class="ficha-datos__item">
+            <dt>
+              <lucide-icon [img]="CalendarDays" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+              Fecha de registro
+            </dt>
+            <dd>
+              <time [attr.datetime]="reporte().creadoEn">{{ fechaCreacion() }}</time>
+            </dd>
+          </div>
+
+          <div class="ficha-datos__item">
+            <dt>
+              <lucide-icon [img]="Clock3" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+              Última actualización
+            </dt>
+            <dd>
+              <time [attr.datetime]="reporte().actualizadoEn">{{ fechaActualizacion() }}</time>
+            </dd>
+          </div>
+
+          <div class="ficha-datos__item">
+            <dt>
+              <lucide-icon [img]="Radio" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+              Canal de ingreso
+            </dt>
+            <dd>{{ canal() }}</dd>
+          </div>
+        </dl>
+
+        <section class="apoyo-ia" aria-labelledby="apoyo-ia-titulo">
+          <div class="apoyo-ia__cabecera">
+            <span class="apoyo-ia__etiqueta">
+              <lucide-icon [img]="Sparkles" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+              Clasificado automáticamente
+            </span>
+            <span class="apoyo-ia__score">
+              Veracidad referencial: <strong>{{ reporte().scoreVeracidad }}%</strong>
+            </span>
+          </div>
+          <h3 id="apoyo-ia-titulo" class="apoyo-ia__clasificacion">
+            {{ reporte().clasificacionIa }}
+          </h3>
+          <p class="apoyo-ia__aviso">
+            Dato orientativo generado por análisis automático. No sustituye el criterio ni la verificación del operador.
+          </p>
+        </section>
+
+        <section class="bloque" aria-labelledby="modal-ubicacion-titulo">
+          <h3 id="modal-ubicacion-titulo" class="bloque__titulo">Ubicación en mapa</h3>
+          <app-mini-mapa-reporte
+            [lat]="reporte().lat"
+            [lng]="reporte().lng"
+            [sector]="reporte().sector"
+            [categoria]="reporte().categoria"
+          />
+        </section>
+      </div>
+
+      <div class="modal-atencion__gestion">
+        <section class="bloque bloque--caja" aria-labelledby="modal-timeline-titulo">
+          <h3 id="modal-timeline-titulo" class="bloque__titulo">Línea de tiempo operativa</h3>
+          <app-status-timeline
+            [estado]="reporte().estado"
+            [fechaCreacion]="reporte().creadoEn"
+            [fechaActualizacion]="reporte().actualizadoEn"
+            [etapas]="etapasConsola"
+          />
+        </section>
+
+        @if (soloLectura()) {
+          <section class="bloque bloque--caja lectura-auditoria" aria-label="Información de solo lectura">
+            <div class="lectura-auditoria__cabecera">
+              <lucide-icon [img]="Eye" [size]="16" [strokeWidth]="2" aria-hidden="true" />
+              <strong>Vista de auditoría (solo lectura)</strong>
+            </div>
+            <p class="lectura-auditoria__texto">
+              Estás inspeccionando el expediente completo del reporte desde Control Central. Las acciones de descarte o restauración se confirman directamente desde la tabla.
+            </p>
+            @if (reporte().notaAtencion; as nota) {
+              <div class="lectura-auditoria__nota">
+                <span class="lectura-auditoria__nota-titulo">
+                  <lucide-icon [img]="MessageSquareQuote" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+                  Registro / comentario asociado
+                </span>
+                <p>{{ nota }}</p>
+              </div>
+            }
+          </section>
+        } @else {
+          <app-atencion-formulario
+            [reporte]="reporte()"
+            [reglas]="reglas()"
+            [guardando]="guardando()"
+            (guardandoCambio)="guardando.set($event)"
+            (guardado)="alGuardarAtencion($event)"
+            (cerrarSolicitado)="solicitarCierre()"
+          />
+        }
+      </div>
+    </div>
+  </article>
+</div>
+
+@if (ampliada() && evidenciaActual(); as url) {
+  <div
+    class="modal-zoom"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Evidencia fotográfica ampliada"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    (click)="ampliada.set(false)"
+  >
+    <button
+      type="button"
+      class="modal-zoom__cerrar"
+      aria-label="Cerrar imagen ampliada"
+      (click)="ampliada.set(false)"
+    >
+      <lucide-icon [img]="X" [size]="22" [strokeWidth]="2" aria-hidden="true" />
+    </button>
+    <img
+      class="modal-zoom__imagen"
+      [src]="url"
+      [alt]="'Evidencia ampliada de ' + reporte().codigo"
+      (click)="$event.stopPropagation()"
+    />
+  </div>
+}

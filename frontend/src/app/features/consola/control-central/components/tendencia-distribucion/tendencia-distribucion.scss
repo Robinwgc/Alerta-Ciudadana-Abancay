@@ -1,0 +1,194 @@
+:host {
+  display: block;
+}
+
+.analitica {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ac-space-4);
+}
+
+.analitica__fila-graficos {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: var(--ac-space-4);
+}
+
+.tarjeta-analitica {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ac-space-4);
+  min-width: 0;
+  padding: var(--ac-space-4);
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-md);
+  background: var(--ac-surface);
+  box-shadow: var(--ac-shadow-xs);
+}
+
+.tarjeta-analitica__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ac-space-3);
+  padding-bottom: var(--ac-space-3);
+  border-bottom: 1px solid var(--ac-border);
+}
+
+.tarjeta-analitica__titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ac-space-2);
+  margin: 0;
+  color: var(--ac-text);
+  font-family: var(--ac-font-display);
+  font-size: var(--ac-text-md);
+  font-weight: var(--ac-weight-bold);
+  letter-spacing: var(--ac-tracking-tight);
+}
+
+.tarjeta-analitica__desc {
+  margin: 0.2rem 0 0;
+  color: var(--ac-text-muted);
+  font-size: var(--ac-text-xs);
+}
+
+.btn-tabla {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.15rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--ac-border-strong);
+  border-radius: var(--ac-radius-sm);
+  background: var(--ac-surface-raised);
+  color: var(--ac-text-secondary);
+  font-family: var(--ac-font-sans);
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-semibold);
+  cursor: pointer;
+}
+
+.btn-tabla:hover {
+  border-color: var(--ac-primary);
+  color: var(--ac-primary);
+}
+
+.grafico-caja {
+  position: relative;
+  min-height: 16.5rem;
+}
+
+.tabla-wrap {
+  max-height: 17rem;
+  overflow: auto;
+}
+
+.tabla-datos {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ac-text-sm);
+}
+
+.tabla-datos th,
+.tabla-datos td {
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--ac-border);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabla-datos th {
+  color: var(--ac-text-muted);
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-bold);
+  text-transform: uppercase;
+}
+
+.sectores-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: var(--ac-space-4);
+  align-items: start;
+}
+
+.sectores-tabla {
+  overflow: hidden;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-md);
+}
+
+:host ::ng-deep .central-p-table .p-datatable-thead > tr > th {
+  background: var(--ac-surface-sunken);
+  color: var(--ac-text-secondary);
+  font-size: 0.7rem;
+  font-weight: var(--ac-weight-bold);
+  text-transform: uppercase;
+}
+
+.celda-sector {
+  color: var(--ac-text);
+  font-weight: var(--ac-weight-semibold);
+}
+
+.celda-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-critico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.7rem;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--ac-tone-critical-border);
+  border-radius: var(--ac-radius-pill);
+  background: var(--ac-critical-soft);
+  color: var(--ac-critical);
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-bold);
+}
+
+.badge-critico--cero {
+  border-color: var(--ac-border);
+  background: var(--ac-surface-sunken);
+  color: var(--ac-text-muted);
+}
+
+.seccion-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ac-space-3);
+  padding: var(--ac-space-4);
+  border: 1px solid var(--ac-tone-critical-border);
+  border-radius: var(--ac-radius-md);
+  background: var(--ac-critical-soft);
+  color: var(--ac-critical);
+  font-size: var(--ac-text-sm);
+}
+
+.btn-reintentar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  min-height: 2.2rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: var(--ac-radius-sm);
+  background: var(--ac-surface);
+  color: var(--ac-critical);
+  font-family: var(--ac-font-sans);
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-bold);
+  cursor: pointer;
+}
+
+@media (max-width: 68rem) {
+  .analitica__fila-graficos,
+  .sectores-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

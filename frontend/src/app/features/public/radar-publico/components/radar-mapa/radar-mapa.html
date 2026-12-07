@@ -1,0 +1,33 @@
+<div class="radar-mapa">
+  <div
+    class="radar-mapa__lienzo"
+    role="application"
+    aria-label="Mapa interactivo de reportes ciudadanos de Abancay"
+  ></div>
+
+  <div class="radar-mapa__acciones">
+    <span class="radar-mapa__contador">
+      <span class="radar-mapa__punto" aria-hidden="true"></span>
+      {{ reportes().length }} en mapa
+    </span>
+
+    <button
+      type="button"
+      class="radar-mapa__centrar"
+      aria-label="Centrar el mapa en Abancay"
+      (click)="centrarAbancay()"
+    >
+      <lucide-icon [img]="LocateFixed" [size]="16" [strokeWidth]="2" aria-hidden="true" />
+      <span>Centrar en Abancay</span>
+    </button>
+  </div>
+
+  @if (cargando()) {
+    <div class="radar-mapa__cargando" role="status">
+      <span class="radar-mapa__spinner" aria-hidden="true"></span>
+      Cargando reportes…
+    </div>
+  }
+
+  <p class="ac-visually-hidden" aria-live="polite">{{ resumen() }}</p>
+</div>

@@ -1,0 +1,29 @@
+:host {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ac-space-1);
+  min-height: 1.5rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid;
+  border-radius: var(--ac-radius-pill);
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.status-badge[data-size='md'] {
+  min-height: 1.75rem;
+  padding: 0.3rem 0.7rem;
+  font-size: var(--ac-text-sm);
+}
+
+.status-badge__texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

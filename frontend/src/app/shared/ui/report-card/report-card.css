@@ -1,0 +1,197 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.report-card {
+  --reporte-severidad: var(--ac-border-strong);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--ac-space-3);
+  height: 100%;
+  padding: var(--ac-space-4);
+  background: var(--ac-surface);
+  border: 1px solid var(--ac-border);
+  border-top: 3px solid var(--reporte-severidad);
+  border-radius: var(--ac-radius-lg);
+  box-shadow: var(--ac-shadow-xs);
+  transition:
+    border-color var(--ac-duration-fast) var(--ac-ease-standard),
+    box-shadow var(--ac-duration-fast) var(--ac-ease-standard),
+    transform var(--ac-duration-fast) var(--ac-ease-standard);
+}
+
+.report-card[data-severidad='ALTA'] {
+  --reporte-severidad: var(--ac-critical);
+}
+
+.report-card[data-severidad='MEDIA'] {
+  --reporte-severidad: var(--ac-warning);
+}
+
+.report-card[data-severidad='BAJA'] {
+  --reporte-severidad: var(--ac-border-strong);
+}
+
+.report-card:hover {
+  border-color: var(--ac-border-strong);
+  box-shadow: var(--ac-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.report-card__cabecera,
+.report-card__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ac-space-2);
+}
+
+.report-card__categoria {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ac-space-1);
+  padding: 0.2rem 0.5rem;
+  border: 1px solid;
+  border-radius: var(--ac-radius-xs);
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-semibold);
+  line-height: 1.2;
+}
+
+.report-card__cuerpo {
+  display: flex;
+  flex: 1;
+  gap: var(--ac-space-3);
+  min-width: 0;
+}
+
+.report-card__imagen {
+  flex: 0 0 5.5rem;
+  width: 5.5rem;
+  height: 5.5rem;
+  object-fit: cover;
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-sm);
+  background: var(--ac-surface-sunken);
+}
+
+.report-card__portada {
+  display: grid;
+  flex: 0 0 5.5rem;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  border: 1px solid;
+  border-radius: var(--ac-radius-sm);
+}
+
+.report-card__contenido {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ac-space-2);
+  min-width: 0;
+}
+
+.report-card__titulo {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ac-text);
+  font-family: var(--ac-font-display);
+  font-size: var(--ac-text-md);
+  font-weight: var(--ac-weight-bold);
+  letter-spacing: var(--ac-tracking-tight);
+  line-height: var(--ac-leading-snug);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.report-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ac-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ac-text-muted);
+  font-size: var(--ac-text-sm);
+  line-height: var(--ac-leading-snug);
+}
+
+.report-card__meta li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ac-space-2);
+  min-width: 0;
+}
+
+.report-card__meta lucide-icon {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+}
+
+.report-card__meta span,
+.report-card__meta time {
+  overflow-wrap: anywhere;
+}
+
+.report-card__pie {
+  padding-top: var(--ac-space-3);
+  border-top: 1px solid var(--ac-border);
+}
+
+.report-card__severidad {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ac-space-1);
+  padding: 0.2rem 0.55rem;
+  border: 1px solid;
+  border-radius: var(--ac-radius-pill);
+  font-size: var(--ac-text-xs);
+  font-weight: var(--ac-weight-semibold);
+  line-height: 1.2;
+}
+
+.report-card__accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ac-space-2);
+  min-height: var(--ac-tap-target);
+  margin-left: auto;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-radius: var(--ac-radius-sm);
+  background: transparent;
+  color: var(--ac-primary);
+  font: inherit;
+  font-size: var(--ac-text-sm);
+  font-weight: var(--ac-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--ac-duration-fast) var(--ac-ease-standard);
+}
+
+.report-card__accion:hover {
+  background: var(--ac-primary-soft);
+}
+
+.report-card__accion:focus-visible {
+  outline: 2px solid var(--ac-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 30rem) {
+  .report-card__accion {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-card:hover {
+    transform: none;
+  }
+}
