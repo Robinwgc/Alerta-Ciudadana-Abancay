@@ -20,8 +20,8 @@ public class WhatsAppNotificacionService {
     private static final String AVISO_IA_PRIVACIDAD =
             "🔒 *Aviso de Privacidad y Uso de IA:* Este reporte es procesado automáticamente " +
             "con Inteligencia Artificial para clasificar la incidencia y orientarte a la entidad " +
-            "competente. Los datos enviados se utilizan exclusivamente con fines de gestión y " +
-            "monitoreo ciudadano conforme a la normativa de protección de datos personales.";
+            "competente. Puede utilizar Groq, Google Gemini, OpenRouter y, si esta habilitado, DeepSeek. " +
+            "Los datos enviados se utilizan para la gestion y monitoreo ciudadano.";
 
     private final AppProperties appProperties;
     private final RestTemplate restTemplate = new RestTemplate();
@@ -48,9 +48,10 @@ public class WhatsAppNotificacionService {
                 "• *Tipo de incidencia:* %s\n" +
                 "• *Severidad:* %s\n" +
                 "• *Ubicación:* %s\n\n" +
-                "🏛️ *Entidad a la que corresponde:* %s\n" +
+                "🏛️ *Entidad sugerida:* %s\n" +
                 "📞 *Teléfono / Canal de contacto:* %s\n" +
                 "💡 *Orientación:* %s\n\n" +
+                "⚠️ Este sistema no ha enviado un aviso a la entidad. Si hay peligro inmediato, llama directamente a emergencias.\n\n" +
                 "%s\n\n" +
                 "Puedes consultar el Radar Público de Alerta Ciudadana Abancay.",
                 reporte.getId(),
@@ -109,6 +110,16 @@ public class WhatsAppNotificacionService {
 
     private ContactoEntidad obtenerContactoAbancay(String entidad) {
         return switch (entidad) {
+            case "BOMBEROS" -> new ContactoEntidad(
+                    "Cuerpo General de Bomberos Voluntarios del Perú",
+                    "Emergencias: 116",
+                    "Ante un incendio o humo peligroso, aléjate de la zona y llama al 116."
+            );
+            case "POR_REVISAR" -> new ContactoEntidad(
+                    "Pendiente de revisión",
+                    "En caso de incendio: 116 | Emergencia policial: 105",
+                    "No hay información suficiente para sugerir una entidad. Si existe peligro inmediato, llama directamente a emergencias."
+            );
             case "PNP" -> new ContactoEntidad(
                     "Policía Nacional del Perú — Comisaría de Abancay",
                     "Emergencias 105 | Comisaría Abancay: (083) 321-073",

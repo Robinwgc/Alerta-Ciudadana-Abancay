@@ -148,6 +148,22 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     }).addTo(this.map);
 
     this.markersLayer = L.layerGroup().addTo(this.map);
+    this.renderizarMarcadores();
+  }
+
+  private renderizarMarcadores(): void {
+    if (!this.markersLayer) return;
+    this.markersLayer.clearLayers();
+    this.reportesFiltrados().forEach((reporte, index) => {
+      const pos = this.geoService.resolverCoordenada(reporte, index);
+      const color = reporte.severidad === 'ALTA' ? '#e64f55' : reporte.severidad === 'MEDIA' ? '#ef9b34' : '#248ac3';
+      const marker = L.circleMarker([pos.lat, pos.lng], {
+        radius: 8, color: '#fff', weight: 2, fillColor: color, fillOpacity: .95
+      });
+      marker.bindPopup(`<strong>#${reporte.id} · ${this.escaparHtml(this.formatearEtiqueta(reporte.categoria))}</strong><br/>` +
+        `${this.escaparHtml(reporte.descripcion)}<br/><small>Ubicación: ${this.escaparHtml(reporte.ubicacion || 'aproximada')}</small>`);
+      marker.addTo(this.markersLayer!);
+    });
   }
 
   async centrarEnReporte(reporte: ReportePublico, index: number): Promise<void> {
@@ -181,9 +197,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   limpiarMapa(): void {
     this.reporteEnfocado.set(null);
-    if (this.markersLayer) {
-      this.markersLayer.clearLayers();
-    }
+    this.renderizarMarcadores();
     if (this.map) {
       this.map.setView([-13.6339, -72.8814], 14, { animate: true });
     }
@@ -192,6 +206,8 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   cambiarFiltro(fn: () => void): void {
     fn();
     this.paginaActual.set(1);
+    this.reporteEnfocado.set(null);
+    this.renderizarMarcadores();
   }
 
   irAPagina(pag: number): void {
@@ -207,6 +223,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.alertaService.listarPublicos().subscribe({
       next: (data: ReportePublico[]) => {
         this.reportes.set(data);
+        if (!this.reporteEnfocado()) this.renderizarMarcadores();
         this.ultimaActualizacion.set(new Date());
         this.cargando.set(false);
       },
@@ -399,8 +416,10 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
       this.alertaModal.mostrarExito(
         '¡Reporte generado con éxito!',
-        `Registro #${res.id} clasificado en ${this.formatearEtiqueta(res.categoria)} (${res.severidad}) y derivado a ${this.formatearEtiqueta(res.entidadDestino)}.`,
-        contactoLimpio
+        `Registro #${res.id}: ${this.formatearEtiqueta(res.categoria)} (${res.severidad}). Entidad sugerida: ${this.formatearEtiqueta(res.entidadDestino)}. No se envió aviso a la entidad.`,
+        res.entidadDestino === 'BOMBEROS'
+          ? 'Ante un incendio o humo peligroso, aléjate y llama directamente a Bomberos al 116. El sistema no realiza esa llamada.'
+          : contactoLimpio
           ? `Revisa tu WhatsApp (${contactoLimpio}) para ver los datos de contacto de la entidad y el aviso de privacidad y uso de IA.`
           : 'Puedes seguir el estado de tu incidencia en el Radar Público.'
       );
@@ -437,6 +456,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   formatearEtiqueta(valor: string): string {
+    if (valor === 'DERIVADO') return 'CLASIFICADO';
     return (valor || '').replace(/_/g, ' ');
   }
 

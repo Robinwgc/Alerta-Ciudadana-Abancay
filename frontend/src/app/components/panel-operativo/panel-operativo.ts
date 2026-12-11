@@ -1,6 +1,7 @@
 import {
   AfterViewChecked,
   Component,
+  HostListener,
   OnDestroy,
   OnInit,
   computed,
@@ -39,6 +40,10 @@ interface CarruselOperativo {
   styleUrl: './panel-operativo.css'
 })
 export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDestroy {
+  @HostListener('document:keydown.escape')
+  cerrarMenuConEscape(): void {
+    this.menuMovilAbierto.set(false);
+  }
   private readonly alertaService = inject(AlertaService);
   private readonly alertaModal = inject(AlertaModalService);
   private readonly geoService = inject(GeoAbancayService);
@@ -51,8 +56,15 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
   private mapaNecesitaSync = false;
 
   readonly sesion = signal<LoginResponse | null>(null);
-  readonly loginEmail = signal('admin@alertaabancay.pe');
-  readonly loginPassword = signal('Admin2026!');
+  readonly menuMovilAbierto = signal(false);
+  readonly loginEmail = signal('');
+  readonly loginPassword = signal('');
+  readonly mostrarCuenta = signal(false);
+  readonly passwordActual = signal('');
+  readonly passwordNueva = signal('');
+  readonly passwordConfirmacion = signal('');
+  readonly guardandoCuenta = signal(false);
+  readonly errorCuenta = signal<string | null>(null);
   readonly errorLogin = signal<string | null>(null);
   readonly cargandoLogin = signal(false);
 
@@ -104,7 +116,7 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
   readonly metricas = computed(() => {
     const lista = this.reportes();
     const pendientes = lista.filter((r) => r.estado === 'PENDIENTE').length;
-    const derivados = lista.filter((r) => r.estado === 'DERIVADO').length;
+    const derivados = lista.filter((r) => r.estado === 'DERIVADO' || r.estado === 'CLASIFICADO').length;
     const enRevision = lista.filter((r) => r.estado === 'EN_REVISION').length;
     const resueltos = lista.filter((r) => r.estado === 'RESUELTO').length;
     const descartados = lista.filter((r) => r.estado === 'DESCARTADO').length;
@@ -117,6 +129,8 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
       'SERENAZGO',
       'PNP',
       'LIMPIEZA_PUBLICA',
+      'BOMBEROS',
+      'POR_REVISAR',
       'MUNICIPALIDAD',
       'SERVICIOS_PUBLICOS'
     ];
@@ -146,6 +160,7 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
             (r) =>
               r.estado === 'PENDIENTE' ||
               r.estado === 'DERIVADO' ||
+              r.estado === 'CLASIFICADO' ||
               r.estado === 'EN_REVISION'
           ).length,
           resueltos: deEntidad.filter((r) => r.estado === 'RESUELTO').length,
@@ -203,6 +218,7 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
       return;
     }
     this.seccionActiva.set(sec);
+    this.menuMovilAbierto.set(false);
     if (sec === 'MAPA') {
       this.mapaNecesitaSync = true;
     } else {
@@ -235,6 +251,7 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
 
     this.alertaService.login(this.loginEmail(), this.loginPassword()).subscribe({
       next: (resp) => {
+        this.loginPassword.set('');
         this.sesion.set(resp);
         this.sesionCambiada.emit(resp);
         localStorage.setItem('alerta_abancay_sesion', JSON.stringify(resp));
@@ -265,6 +282,7 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
     this.modalAtencion.set(null);
     this.modalEvidencia.set(null);
     this.soloBajaVeracidad.set(false);
+    this.cerrarCuenta();
     localStorage.removeItem('alerta_abancay_sesion');
   }
 
@@ -279,11 +297,47 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
 
     if (!confirmado) return;
 
+    const token = this.sesion()?.token;
+    if (token) this.alertaService.cerrarSesion(token).subscribe({ error: () => {} });
     this.limpiarSesionInterna();
     this.alertaModal.mostrarExito(
       'Sesión cerrada',
       'Cerraste sesión correctamente.'
     );
+  }
+
+  cerrarCuenta(): void {
+    this.mostrarCuenta.set(false);
+    this.passwordActual.set('');
+    this.passwordNueva.set('');
+    this.passwordConfirmacion.set('');
+    this.errorCuenta.set(null);
+  }
+
+  cambiarPassword(): void {
+    const sesion = this.sesion();
+    if (!sesion || this.guardandoCuenta()) return;
+    if (this.passwordNueva().length < 12 || this.passwordNueva().length > 128) {
+      this.errorCuenta.set('La nueva contraseña debe tener entre 12 y 128 caracteres.');
+      return;
+    }
+    if (this.passwordNueva() !== this.passwordConfirmacion()) {
+      this.errorCuenta.set('Las contraseñas nuevas no coinciden.');
+      return;
+    }
+    this.guardandoCuenta.set(true);
+    this.errorCuenta.set(null);
+    this.alertaService.cambiarPassword(sesion.token, this.passwordActual(), this.passwordNueva()).subscribe({
+      next: () => {
+        this.guardandoCuenta.set(false);
+        this.limpiarSesionInterna();
+        this.alertaModal.mostrarExito('Contraseña actualizada', 'Vuelve a iniciar sesión con tu nueva contraseña.');
+      },
+      error: (err) => {
+        this.guardandoCuenta.set(false);
+        this.errorCuenta.set(err?.error?.error || 'No se pudo actualizar la contraseña.');
+      }
+    });
   }
 
   cargarBandeja(): void {
@@ -316,12 +370,12 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
 
   puedeGestionar(estado: string): boolean {
     const est = (estado || '').toUpperCase();
-    return est === 'PENDIENTE' || est === 'DERIVADO' || est === 'EN_REVISION';
+    return est === 'PENDIENTE' || est === 'DERIVADO' || est === 'CLASIFICADO' || est === 'EN_REVISION';
   }
 
   puedeMarcarEnRevision(estado: string): boolean {
     const est = (estado || '').toUpperCase();
-    return est === 'PENDIENTE' || est === 'DERIVADO';
+    return est === 'PENDIENTE' || est === 'DERIVADO' || est === 'CLASIFICADO';
   }
 
   abrirModalAtencion(
@@ -332,7 +386,7 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
     const estActual = (reporte.estado || '').toUpperCase();
     const destino: 'EN_REVISION' | 'RESUELTO' | 'DESCARTADO' =
       estadoInicial ??
-      (estActual === 'PENDIENTE' || estActual === 'DERIVADO' ? 'EN_REVISION' : 'RESUELTO');
+      (estActual === 'PENDIENTE' || estActual === 'DERIVADO' || estActual === 'CLASIFICADO' ? 'EN_REVISION' : 'RESUELTO');
 
     this.modalAtencion.set({
       reporte,
@@ -520,6 +574,7 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
   }
 
   formatearEtiqueta(valor: string): string {
+    if (valor === 'DERIVADO') return 'CLASIFICADO';
     return (valor || '').replace(/_/g, ' ');
   }
 }

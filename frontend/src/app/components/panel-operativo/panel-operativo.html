@@ -11,6 +11,7 @@
         <label>Correo administrador</label>
         <input
           type="email"
+          autocomplete="username"
           [ngModel]="loginEmail()"
           (ngModelChange)="loginEmail.set($event)"
         />
@@ -20,6 +21,7 @@
         <label>Contraseña</label>
         <input
           type="password"
+          autocomplete="current-password"
           [ngModel]="loginPassword()"
           (ngModelChange)="loginPassword.set($event)"
         />
@@ -41,15 +43,29 @@
   </section>
 } @else {
   <div class="admin-console">
-    <aside class="sidebar">
+    <header class="mobile-console-bar">
+      <button type="button" class="drawer-open" (click)="menuMovilAbierto.set(true)"
+        [attr.aria-expanded]="menuMovilAbierto()" aria-controls="panel-lateral" aria-label="Abrir navegación del panel">
+        <span aria-hidden="true">☰</span>
+      </button>
+      <div class="mobile-console-brand"><strong>Alerta Abancay</strong><span>Panel institucional</span></div>
+      <span class="mobile-console-indicator" aria-hidden="true">●</span>
+    </header>
+
+    @if (menuMovilAbierto()) {
+      <button type="button" class="drawer-backdrop" aria-label="Cerrar navegación" (click)="menuMovilAbierto.set(false)"></button>
+    }
+
+    <aside id="panel-lateral" class="sidebar" [class.drawer-opened]="menuMovilAbierto()">
       <div class="sidebar-brand">
+        <button type="button" class="drawer-close" (click)="menuMovilAbierto.set(false)" aria-label="Cerrar navegación">✕</button>
         <span class="sidebar-badge">{{ sesion()!.rol === 'SUPER_ADMIN' ? 'SUPER ADMIN' : 'ADMIN' }}</span>
         <h2>Alerta Abancay</h2>
         <p>{{ sesion()!.nombre }}</p>
         <small>Monitoreo y orientación ciudadana</small>
       </div>
 
-      <nav class="sidebar-nav">
+      <nav id="menu-institucional" class="sidebar-nav" aria-label="Navegación institucional">
         <button
           type="button"
           class="nav-item"
@@ -91,10 +107,13 @@
       </nav>
 
       <div class="sidebar-footer">
-        <button type="button" class="btn-secondary side-btn" (click)="irRadarPublico.emit()">
+        <button type="button" class="btn-secondary side-btn" (click)="menuMovilAbierto.set(false); mostrarCuenta.set(true)">
+          Mi cuenta
+        </button>
+        <button type="button" class="btn-secondary side-btn" (click)="menuMovilAbierto.set(false); irRadarPublico.emit()">
           Ver Radar Público
         </button>
-        <button type="button" class="btn-danger side-btn" (click)="cerrarSesion()">
+        <button type="button" class="btn-danger side-btn" (click)="menuMovilAbierto.set(false); cerrarSesion()">
           Cerrar sesión
         </button>
       </div>
@@ -134,6 +153,8 @@
               (ngModelChange)="filtroEntidad.set($event); paginaActual.set(1); cargarBandeja()"
             >
               <option value="TODAS">Todas las entidades</option>
+              <option value="BOMBEROS">Bomberos</option>
+              <option value="POR_REVISAR">Por revisar</option>
               <option value="SERENAZGO">Serenazgo</option>
               <option value="PNP">PNP</option>
               <option value="LIMPIEZA_PUBLICA">Limpieza Pública</option>
@@ -155,7 +176,7 @@
             <strong>{{ metricas().total }}</strong>
           </div>
           <div class="stat-box info">
-            <span>Derivados</span>
+            <span>Clasificados</span>
             <strong>{{ metricas().derivados }}</strong>
           </div>
           <div class="stat-box warn">
@@ -316,7 +337,8 @@
           >
             <option value="TODOS">Todos los estados</option>
             <option value="PENDIENTE">Pendiente</option>
-            <option value="DERIVADO">Derivado</option>
+            <option value="CLASIFICADO">Clasificado</option>
+            <option value="DERIVADO">Clasificado (anteriores)</option>
             <option value="EN_REVISION">En revisión</option>
             <option value="RESUELTO">Resuelto</option>
             <option value="DESCARTADO">Descartado</option>
@@ -453,6 +475,32 @@
         }
       }
     </div>
+  </div>
+}
+
+@if (mostrarCuenta() && sesion(); as cuenta) {
+  <div class="modal-backdrop">
+    <section class="card modal-panel" role="dialog" aria-modal="true" aria-labelledby="titulo-cuenta">
+      <h3 id="titulo-cuenta">Mi cuenta</h3>
+      <p>{{ cuenta.nombre }} · {{ cuenta.email }}</p>
+      <div class="field">
+        <label for="password-actual">Contraseña actual</label>
+        <input id="password-actual" type="password" autocomplete="current-password" [ngModel]="passwordActual()" (ngModelChange)="passwordActual.set($event)" />
+      </div>
+      <div class="field">
+        <label for="password-nueva">Nueva contraseña (mínimo 12 caracteres)</label>
+        <input id="password-nueva" type="password" autocomplete="new-password" [ngModel]="passwordNueva()" (ngModelChange)="passwordNueva.set($event)" />
+      </div>
+      <div class="field">
+        <label for="password-confirmacion">Confirmar nueva contraseña</label>
+        <input id="password-confirmacion" type="password" autocomplete="new-password" [ngModel]="passwordConfirmacion()" (ngModelChange)="passwordConfirmacion.set($event)" />
+      </div>
+      @if (errorCuenta()) { <div class="error-box" role="alert">{{ errorCuenta() }}</div> }
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" [disabled]="guardandoCuenta()" (click)="cerrarCuenta()">Cancelar</button>
+        <button type="button" class="btn-primary" [disabled]="guardandoCuenta() || !passwordActual()" (click)="cambiarPassword()">Guardar contraseña</button>
+      </div>
+    </section>
   </div>
 }
 

@@ -2,10 +2,10 @@
   @if (!(vistaActiva() === 'OPERATIVO' && sesionActual())) {
     <header class="topbar">
       <div class="brand">
-        <span class="pulse-dot"></span>
+        <span class="brand-mark" aria-hidden="true">A<span>•</span></span>
         <div>
-          <h1>Alerta Ciudadana Abancay</h1>
-          <p>Enrutamiento inteligente en tiempo real · Apurímac</p>
+          <h1>Alerta Ciudadana<span>Abancay</span></h1>
+          <p>Tu ciudad, nuestra comunidad</p>
         </div>
       </div>
 
@@ -15,14 +15,14 @@
           [class.active]="vistaActiva() === 'PUBLICO'"
           (click)="vistaActiva.set('PUBLICO')"
         >
-          Radar Ciudadano (En vivo)
+          <span aria-hidden="true">◉</span> Radar ciudadano
         </button>
         <button
           type="button"
           [class.active]="vistaActiva() === 'OPERATIVO'"
           (click)="vistaActiva.set('OPERATIVO')"
         >
-          {{ sesionActual() ? 'Panel: ' + formatearEntidad(sesionActual()!.rol) : 'Acceso Admin' }}
+          <span aria-hidden="true">▦</span> {{ sesionActual() ? 'Panel: ' + formatearEntidad(sesionActual()!.rol) : 'Acceso institucional' }}
         </button>
       </nav>
     </header>

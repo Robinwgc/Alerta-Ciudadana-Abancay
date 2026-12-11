@@ -103,6 +103,15 @@ Alerta-Ciudadana-Abancay/
 ## 🔐 Configuración de variables de entorno
 
 Crea un archivo `.env` en la raíz del proyecto tomando como referencia `.env.example`.
+Para activar los proveedores adicionales, añade `GROQ_API_KEY` y `OPENROUTER_API_KEY`.
+Groq intenta clasificar texto y fotos y transcribir audio; luego se prueban Gemini y
+OpenRouter (texto) si corresponde. Se procesan hasta cinco fotos en grupos y cinco audios
+locales, dentro de los limites configurados. El video se conserva como evidencia, pero
+estas integraciones no analizan sus fotogramas ni su audio. Si todos fallan se usan las
+reglas existentes. `DEEPSEEK_ENABLED=false` evita llamadas a DeepSeek por defecto.
+OpenRouter solo acepta aqui `openrouter/free` o modelos terminados en `:free`. Las
+cuotas y modelos disponibles dependen de las cuentas y pueden cambiar; utiliza el plan
+gratuito de Groq para evitar cargos. No pegues claves en el chat ni las subas al repositorio.
 
 **Importante:** Nunca subas tu archivo `.env` con secretos reales a GitHub.
 
@@ -130,6 +139,13 @@ SUPABASE_STORAGE_BUCKET=evidencias-alertas
 ---
 
 ## 🚀 Cómo ejecutar el proyecto en local
+
+### Acceso administrativo y respaldo de IA
+
+- La pantalla de acceso ya no completa credenciales. Una cuenta existente conserva su contraseña hasta que la cambies en **Mi cuenta**; se solicita la contraseña actual y se cierran las sesiones al cambiarla. Si necesitas consultar la contraseña inicial de la versión anterior, revisa localmente el historial de Git del archivo `backend/src/main/java/com/alerta/backend/config/DataInitializerConfig.java`; evita compartir su contenido. Cambia también las contraseñas de las demás cuentas de demostración que existan en tu base de datos.
+- Para una instalación nueva, define `ADMIN_INITIAL_EMAIL` y `ADMIN_INITIAL_PASSWORD` en el entorno del backend antes del arranque. La contraseña debe tener entre 12 y 128 caracteres. Solo crea la cuenta si ese correo aún no existe; estas variables no restablecen cuentas existentes. Retíralas del entorno cuando ya no las necesites.
+- DeepSeek es opcional. Configura `DEEPSEEK_API_KEY` y, opcionalmente, `DEEPSEEK_MODEL` en el entorno del backend para intentar DeepSeek después de un fallo de Gemini y antes de las reglas deterministas. El uso de DeepSeek puede generar cargos según tu cuenta. Sin clave no se invoca.
+- DeepSeek recibe solamente la descripción y la ubicación; no analiza los audios o imágenes en esta integración. Si solo hay audio y Gemini falla, DeepSeek no puede clasificar lo que dice. Las llamadas dependen de las cuotas y de la disponibilidad de cada proveedor.
 
 ### 1. Clonar el repositorio
 

@@ -11,6 +11,28 @@
   flex-wrap: wrap;
 }
 
+/* Interfaz ciudadana */
+.hero-card { position: relative; overflow: hidden; min-height: 240px; padding: 2.5rem 3rem; margin-bottom: 1.25rem; border: 0; border-radius: 22px; background: linear-gradient(115deg, #123562 0%, #145487 58%, #218abd 100%); box-shadow: 0 14px 32px #204b7626; }
+.hero-copy { position: relative; z-index: 1; max-width: 680px; }
+.badge-live { background: #ffffff1f; color: #d3ecff; border: 1px solid #ffffff26; letter-spacing: .12em; font-size: .66rem; }
+.badge-live span { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: #70dfb0; }
+.hero-card h2 { margin: 1rem 0 .55rem; font-size: clamp(1.8rem, 3.4vw, 2.85rem); line-height: 1.12; letter-spacing: -.045em; color: white; }
+.hero-card h2 em { font-style: normal; color: #9adcf6; }
+.hero-card p { max-width: 590px; margin: 0; color: #d3e4f3; font-size: .96rem; line-height: 1.6; }
+.hero-actions { margin-top: 1.45rem; display: flex; gap: .7rem; flex-wrap: wrap; }
+.hero-actions .report-action, .whatsapp-action { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 46px; padding: .7rem 1rem; border-radius: 10px; font-size: .85rem; font-weight: 700; text-decoration: none; }
+.hero-actions .report-action { background: white; border: 0; color: #174a78; box-shadow: 0 5px 14px #0a2a4a29; }
+.report-action span { font-size: 1.2rem; }
+.whatsapp-action { background: #159b67; color: #fff; transition: background .2s; }
+.whatsapp-action:hover { background: #0f8658; }
+.whatsapp-action svg { width: 20px; height: 20px; }
+.hero-decoration { position: absolute; right: 8%; top: 50%; width: 200px; height: 200px; transform: translateY(-50%); display: grid; place-items: center; }
+.hero-orbit { position: absolute; inset: 0; border: 1px solid #ffffff30; border-radius: 50%; }
+.orbit-two { inset: 22px; background: #ffffff0b; }
+.hero-pin { width: 92px; height: 92px; display: grid; place-items: center; border-radius: 30px; transform: rotate(-10deg); background: #ffffff1f; color: #fff; font-size: 5rem; line-height: 1; }
+.hero-label { position: absolute; right: -42px; bottom: 12px; padding: .55rem .8rem; border-radius: 10px; background: #fff; color: #406785; font-size: .58rem; line-height: 1.3; letter-spacing: .08em; box-shadow: 0 8px 20px #082d4e33; }
+.hero-label b { color: #1b699d; font-size: .7rem; }
+
 .badge-live {
   display: inline-block;
   background: rgba(34, 197, 94, 0.16);
@@ -520,6 +542,7 @@
 
 .status-pill[data-status='PENDIENTE'] { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
 .status-pill[data-status='DERIVADO'] { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+.status-pill[data-status='CLASIFICADO'] { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
 .status-pill[data-status='EN_REVISION'] { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
 .status-pill[data-status='RESUELTO'] { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
 
@@ -928,4 +951,153 @@
   .report-card {
     padding: 0.85rem;
   }
+}
+
+/* Acabado del tablero */
+.hero-card h2 { margin: 1rem 0 .55rem; font-size: clamp(1.8rem, 3.4vw, 2.85rem); line-height: 1.12; letter-spacing: -.045em; color: #fff; }
+.hero-card p { max-width: 590px; margin: 0; color: #d3e4f3; font-size: .96rem; line-height: 1.6; }
+.hero-actions { justify-content: flex-start; }
+.kpi-grid { gap: .8rem; margin-bottom: 1.15rem; }
+.kpi-card { min-height: 85px; position: relative; padding: 1rem 1.2rem; border: 1px solid #dfe8f2; border-radius: 15px; background: white; box-shadow: 0 5px 18px #27466b09; }
+.kpi-card::before { content: ''; position: absolute; left: 0; top: 23px; bottom: 23px; width: 3px; border-radius: 0 3px 3px 0; background: #378fcb; }
+.kpi-card.warn::before { background: #eaa632; }
+.kpi-card.danger::before { background: #e76567; }
+.kpi-card.ok::before { background: #39aa7e; }
+.kpi-label { color: #718299; font-size: .76rem; font-weight: 600; }
+.kpi-value { color: #1d3e60; font-size: 1.7rem; line-height: 1; }
+.kpi-card.warn .kpi-value { color: #ba7918; }
+.kpi-card.danger .kpi-value { color: #d24d55; }
+.kpi-card.ok .kpi-value { color: #218867; }
+.filters-bar { padding: 1rem; margin-bottom: 1.15rem; background: #fff; border: 1px solid #e0e9f3; border-radius: 15px; box-shadow: 0 5px 18px #27466b09; }
+.filter-group label { color: #73849a; font-size: .7rem; font-weight: 700; }
+.filter-group input, .filter-group select { background: #f5f8fc; border-color: #e2eaf4; color: #304d6b; border-radius: 9px; }
+.dashboard-layout { gap: 1.1rem; }
+.map-card, .side-card { background: #fff; border: 1px solid #e0e9f3; border-radius: 16px; box-shadow: 0 5px 18px #27466b09; overflow: hidden; }
+.map-header { padding: 1.1rem 1.25rem; }
+.map-header h3, .side-card h3 { color: #1b3857; letter-spacing: -.025em; }
+.map-header .subtext, .side-card .subtext { color: #7c8ea3; }
+.legend { color: #60788f; }
+.mapa-canvas { height: 390px; border: 0; border-radius: 0; }
+.side-card { padding: 1.2rem; }
+.entity-label { color: #536e87; }
+.bar-track { background: #e9eff6; }
+.bar-fill { background: linear-gradient(90deg, #2476b8, #58c6c0); }
+.channel-box { background: #f3f8fd; border-color: #e4edf6; }
+.channel-box strong { color: #287ab3; }
+.channel-box span { color: #758ca2; }
+.feed-toolbar { color: #526c84; padding: .3rem .15rem; }
+.feed-toolbar .subtext { color: #7d8ea2; }
+.report-card { border-radius: 16px; background: #172b43; border: 1px solid #263e59; box-shadow: 0 7px 18px #18324d12; }
+.report-desc { color: #f1f7fc; }
+.pagination-bar { background: #fff; border: 1px solid #e0e9f3; border-radius: 13px; }
+.page-info { color: #58718b; }
+.empty-box { background: #fff; color: #6b8097; border-color: #dce5f0; }
+.modal-backdrop { z-index: 1200; }
+.modal-form-card, .modal-card { color: #edf5fc; }
+.modal-form-card h3 { color: #fff; }
+@media (max-width: 850px) { .hero-decoration { opacity: .5; right: 3%; } .hero-copy { max-width: 75%; } }
+@media (max-width: 600px) {
+  .hero-card { min-height: 0; padding: 1.7rem 1.3rem; }
+  .hero-copy { max-width: 100%; }
+  .hero-card h2 { font-size: 1.8rem; }
+  .hero-card p { font-size: .88rem; }
+  .hero-decoration { display: none; }
+  .hero-actions { width: 100%; }
+  .hero-actions .btn-primary, .whatsapp-action { width: 100%; }
+  .kpi-card { min-height: 75px; padding: .85rem 1rem; }
+  .mapa-canvas { height: 300px; }
+  .map-header { align-items: flex-start; }
+}
+
+/* Paleta inspirada en los Andes y la comunidad */
+.hero-card { min-height: 345px; display: flex; align-items: center; background: linear-gradient(90deg, #061b2bf5 0%, #092433db 31%, #0b2f3e57 65%, #07192515 100%), url('/abancay-comunidad.png') center 49% / cover no-repeat; border: 1px solid #366576; box-shadow: 0 20px 45px #0005; }
+.hero-copy { max-width: 600px; }
+.hero-decoration { display: none; }
+.hero-card h2 { max-width: 590px; font-size: clamp(2.1rem, 3.7vw, 3.35rem); text-shadow: 0 2px 15px #00162188; }
+.hero-card h2 em { color: #86f0cf; }
+.hero-card p { color: #e1edf0; max-width: 500px; }
+.badge-live { background: #0d4b48cc; color: #a2ffe0; border-color: #6de3ba44; }
+.hero-actions .report-action { background: #efac58; color: #1e2a2e; }
+.whatsapp-action { background: #0d936c; }
+.community-strip { display: flex; align-items: center; gap: 1.2rem; padding: 1.1rem 1.4rem; margin: 1rem 0 2rem; border: 1px solid #2d5966; background: linear-gradient(100deg, #153746, #112b3b); border-radius: 16px; box-shadow: 0 10px 24px #0002; }
+.community-item { display: flex; flex: 1 1 0; min-width: 0; align-items: center; gap: .8rem; }
+.community-item strong, .community-item small { display: block; }
+.community-item strong { color: #edf9f7; font-size: .88rem; }
+.community-item small { color: #adc5ce; font-size: .74rem; margin-top: .25rem; line-height: 1.4; }
+.community-icon { flex: 0 0 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; font-size: 1.35rem; }
+.community-icon.amber { background: #f6b75225; color: #ffc779; }
+.community-icon.teal { background: #56dfbc22; color: #71e7c7; }
+.community-icon.blue { background: #79c5ed22; color: #9ad9ff; }
+.community-divider { align-self: stretch; width: 1px; background: #ffffff1b; }
+.section-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: 0 .2rem .9rem; }
+.section-intro h2 { color: #f1f8fa; font-size: 1.35rem; letter-spacing: -.025em; margin: .24rem 0 0; }
+.section-eyebrow { color: #62d9bd; font-size: .63rem; font-weight: 800; letter-spacing: .16em; }
+.section-aside { color: #a2b9c5; font-size: .76rem; }
+.section-aside i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: #52d6a8; }
+.radar-intro { margin-top: 2rem; }
+.kpi-grid { gap: .9rem; }
+.kpi-card { min-height: 100px; background: linear-gradient(145deg, #173747, #102b3d); border-color: #2b5361; box-shadow: 0 8px 20px #0002; }
+.kpi-card::before { top: 18px; bottom: 18px; width: 4px; background: #62c8ee; }
+.kpi-label { color: #bdd0d8; }
+.kpi-value { color: #d9f6ff; font-size: 1.9rem; }
+.kpi-card.warn .kpi-value { color: #ffca80; }
+.kpi-card.danger .kpi-value { color: #ff9b9a; }
+.kpi-card.ok .kpi-value { color: #7ce0b3; }
+.filters-bar { background: #122b3b; border-color: #2a4b5a; box-shadow: 0 8px 18px #0002; }
+.filter-group label { color: #b2c9d3; }
+.filter-group input, .filter-group select { background: #0b2130; border-color: #38596a; color: #e4f3f6; }
+.filter-group input::placeholder { color: #829faa; }
+.map-card, .side-card { background: #122c3c; border-color: #2d5260; box-shadow: 0 12px 24px #0003; }
+.map-header h3, .side-card h3 { color: #eef9fa; }
+.map-header .subtext, .side-card .subtext { color: #a4bdc8; }
+.legend { color: #d1e2e6; }
+.mapa-canvas { border-radius: 0; }
+.entity-label { color: #d1e6e8; }
+.bar-track { background: #294b59; }
+.bar-fill { background: linear-gradient(90deg, #3ebca7, #f2bb73); }
+.channel-box { background: #0c2231; border-color: #31515e; }
+.channel-box strong { color: #6bdbc1; }
+.channel-box span { color: #b4cbd2; }
+.feed-toolbar, .feed-toolbar .subtext { color: #b6cbd2; }
+.report-card { background: linear-gradient(120deg, #15364a, #122b40); border-color: #315264; box-shadow: 0 10px 20px #0003; }
+.id-tag { color: #e1f6fc; }
+.pagination-bar, .empty-box { background: #122b3b; border-color: #2a4b5a; color: #bfd2d8; }
+.page-info { color: #d0e2e5; }
+@media (max-width: 850px) { .hero-copy { max-width: 80%; } .community-strip { gap: .7rem; } .community-item small { font-size: .68rem; } }
+@media (max-width: 720px) { .community-strip { display: grid; gap: .9rem; } .community-divider { display: none; } }
+@media (max-width: 600px) {
+  .hero-card { min-height: 350px; background-position: 62% center; background-image: linear-gradient(90deg, #061b2bf2, #082d39b8), url('/abancay-comunidad.png'); }
+  .hero-copy { max-width: 100%; }
+  .hero-card h2 { font-size: 2rem; }
+  .community-strip { display: grid; gap: .9rem; }
+  .community-divider { display: none; }
+  .section-aside { display: none; }
+}
+
+/* Ajustes para móviles y pantallas de poca altura */
+.dashboard-layout, .main-col, .side-col, .report-card, .report-content, .map-card { min-width: 0; }
+.modal-backdrop { overflow-y: auto; overscroll-behavior: contain; }
+.modal-form-card, .modal-card { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+.report-desc, .report-meta, .entity-label { overflow-wrap: anywhere; }
+.media-video-inline, .evidence-video, .audio-player-card, .audio-player-lg { max-width: 100%; }
+@media (max-width: 720px) {
+  .modal-backdrop { align-items: flex-start; padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); }
+  .modal-form-card, .modal-card { margin: auto 0; }
+  .form-header { flex-wrap: wrap; }
+  .form-header > div { flex: 1 1 200px; min-width: 0; }
+  .form-header button, .btn-gps, .form-footer button { min-height: 44px; }
+  .form-footer button { width: 100%; }
+  .preview-gallery { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+  .map-header { gap: .75rem; flex-wrap: wrap; }
+  .legend { flex-wrap: wrap; }
+  .pagination-bar { flex-wrap: wrap; }
+  .pagination-bar button { min-height: 44px; }
+  .report-meta { gap: .55rem .9rem; }
+}
+@media (max-width: 360px) {
+  .hero-card { padding: 1.3rem 1rem; }
+  .hero-card h2 { font-size: 1.7rem; }
+  .kpi-grid { gap: .5rem; }
+  .kpi-card { padding: .75rem; }
+  .pagination-bar { justify-content: center; }
 }

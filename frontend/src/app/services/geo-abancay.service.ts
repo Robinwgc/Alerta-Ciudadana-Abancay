@@ -161,7 +161,7 @@ export class GeoAbancayService {
 
     return {
       total: lista.length,
-      activas: lista.filter((r) => r.estado === 'PENDIENTE' || r.estado === 'EN_REVISION').length,
+      activas: lista.filter((r) => r.estado === 'PENDIENTE' || r.estado === 'DERIVADO' || r.estado === 'EN_REVISION').length,
       resueltas: lista.filter((r) => r.estado === 'RESUELTO').length,
       criticas: lista.filter((r) => r.severidad === 'ALTA' && r.estado !== 'RESUELTO').length,
       whatsappCount,

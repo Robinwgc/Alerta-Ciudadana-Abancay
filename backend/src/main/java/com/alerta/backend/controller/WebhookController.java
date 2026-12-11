@@ -6,6 +6,9 @@ import com.alerta.backend.service.ReporteService;
 import com.alerta.backend.service.WhatsAppMediaService;
 import com.alerta.backend.service.WhatsAppNotificacionService;
 import com.alerta.backend.service.WhatsAppPayloadMapper;
+import com.alerta.backend.service.WhatsAppIdempotenciaService;
+import com.alerta.backend.service.EstadoRecepcionWhatsApp;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/webhook/whatsapp")
@@ -23,20 +28,34 @@ public class WebhookController {
     private final WhatsAppMediaService whatsAppMediaService;
     private final WhatsAppPayloadMapper payloadMapper;
     private final WhatsAppNotificacionService whatsAppNotificacionService;
+    private final WhatsAppIdempotenciaService idempotenciaService;
     private final String verifyToken;
+    private final EstadoRecepcionWhatsApp estadoRecepcion;
+    private final Object bloqueoRecepcion = new Object();
 
+    @Autowired
     public WebhookController(
             ReporteService reporteService,
             WhatsAppMediaService whatsAppMediaService,
             WhatsAppPayloadMapper payloadMapper,
             WhatsAppNotificacionService whatsAppNotificacionService,
+            WhatsAppIdempotenciaService idempotenciaService,
+            EstadoRecepcionWhatsApp estadoRecepcion,
             @Value("${app.whatsapp.verify-token:${WHATSAPP_VERIFY_TOKEN:alerta_abancay_2026}}") String verifyToken
     ) {
         this.reporteService = reporteService;
         this.whatsAppMediaService = whatsAppMediaService;
         this.payloadMapper = payloadMapper;
         this.whatsAppNotificacionService = whatsAppNotificacionService;
+        this.idempotenciaService = idempotenciaService;
+        this.estadoRecepcion = estadoRecepcion;
         this.verifyToken = verifyToken == null ? "" : verifyToken.trim();
+    }
+
+    public WebhookController(ReporteService reporteService, WhatsAppMediaService media,
+            WhatsAppPayloadMapper mapper, WhatsAppNotificacionService notificacion,
+            WhatsAppIdempotenciaService idempotencia, String verifyToken) {
+        this(reporteService, media, mapper, notificacion, idempotencia, new EstadoRecepcionWhatsApp(), verifyToken);
     }
 
     @GetMapping
@@ -53,16 +72,53 @@ public class WebhookController {
 
     @PostMapping
     public ResponseEntity<?> recibirMensaje(@RequestBody Map<String, Object> payload) {
+        // La espera ocurre antes de iniciar la transaccion y tomar una conexion JDBC.
+        estadoRecepcion.iniciar();
         try {
-            WhatsAppPayloadMapper.MensajeExtraido extraido = payloadMapper.extraer(payload);
+            synchronized (bloqueoRecepcion) {
+                return procesarWebhook(payload);
+            }
+        } finally {
+            estadoRecepcion.finalizar();
+        }
+    }
 
-            if (extraido.texto() == null || extraido.texto().isBlank()) {
+    private ResponseEntity<?> procesarWebhook(Map<String, Object> payload) {
+        try {
+            List<WhatsAppPayloadMapper.MensajeExtraido> mensajes = payloadMapper.extraerTodos(payload);
+            List<ResponseEntity<?>> resultados = new ArrayList<>();
+            for (WhatsAppPayloadMapper.MensajeExtraido extraido : mensajes) {
+                if (extraido.texto() == null || extraido.texto().isBlank()) continue;
+                try {
+                    resultados.add(idempotenciaService.procesar(extraido.mensajeId(), extraido.telefono(), () -> procesarMensaje(extraido)));
+                } catch (EvidenciaNoDisponible ex) {
+                    // El intento completo hizo rollback. Guardar la descripcion en
+                    // una transaccion separada y mantener pendiente la evidencia.
+                    if (extraido.mensajeId() != null && !extraido.mensajeId().isBlank()) {
+                        var parcial = new WhatsAppPayloadMapper.MensajeExtraido(
+                                extraido.mensajeId(), extraido.texto(), extraido.telefono(), extraido.ubicacion(),
+                                null, null, null, null);
+                        idempotenciaService.procesar(extraido.mensajeId() + ":texto", extraido.telefono(),
+                                () -> procesarMensaje(parcial));
+                    }
+                    throw ex;
+                }
+            }
+            if (resultados.isEmpty()) {
                 return ResponseEntity.ok(Map.of(
                         "status", "IGNORADO",
                         "motivo", "Evento sin mensaje de texto, multimedia o ubicacion procesable"
                 ));
             }
 
+            if (resultados.size() == 1) return resultados.get(0);
+            return ResponseEntity.ok(Map.of("status", "RECIBIDO", "mensajesProcesados", resultados.size()));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        }
+    }
+
+    private ResponseEntity<?> procesarMensaje(WhatsAppPayloadMapper.MensajeExtraido extraido) {
             String imagenUrl = extraido.imagenUrlDirecta();
             if (imagenUrl == null && (extraido.mediaId() != null || extraido.mediaUrl() != null)) {
                 imagenUrl = whatsAppMediaService.descargarYGuardarMedia(
@@ -70,6 +126,11 @@ public class WebhookController {
                         extraido.mediaUrl(),
                         extraido.mediaTipo()
                 );
+                // No confirmar el webhook ni marcar el mensaje como procesado si
+                // falta el archivo: Meta podra volver a intentar la entrega.
+                if (imagenUrl == null || imagenUrl.isBlank()) {
+                    throw new EvidenciaNoDisponible();
+                }
             }
 
             ReporteRequest request = new ReporteRequest(
@@ -99,8 +160,11 @@ public class WebhookController {
             respuesta.put("mensajeOrientacion", mensajeOrientacion);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+    }
+
+    private static class EvidenciaNoDisponible extends IllegalStateException {
+        EvidenciaNoDisponible() {
+            super("No se pudo descargar la evidencia de WhatsApp; se requiere reintento");
         }
     }
 }

@@ -4,18 +4,9 @@ import com.alerta.backend.entity.Reporte;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.Map;
 
 @Service
 public class DerivacionService {
-
-    private static final Map<String, String> CANALES_ENTIDAD = Map.of(
-            "PNP", "CENTRAL_EMERGENCIAS_105_ABANCAY",
-            "SERENAZGO", "CENTRAL_MONITOREO_SERENAZGO_ABANCAY",
-            "LIMPIEZA_PUBLICA", "SUBGERENCIA_GESTION_AMBIENTAL_ABANCAY",
-            "SERVICIOS_PUBLICOS", "EMUSAP_ELECTRO_SUR_ESTE_ABANCAY",
-            "MUNICIPALIDAD", "MESA_PARTES_MUNICIPALIDAD_ABANCAY"
-    );
 
     public void derivarReporte(Reporte reporte) {
         if (reporte == null) {
@@ -26,16 +17,9 @@ public class DerivacionService {
                 ? "MUNICIPALIDAD"
                 : reporte.getEntidadDestino().trim().toUpperCase();
 
-        String canalDestino = CANALES_ENTIDAD.getOrDefault(entidad, "MESA_PARTES_MUNICIPALIDAD_ABANCAY");
-        String prioridad = "ALTA".equalsIgnoreCase(reporte.getSeveridad()) ? "URGENTE" : "NORMAL";
-        String codigoDerivacion = "DER-" + entidad + "-" + (reporte.getId() != null ? reporte.getId() : "0");
-
-        reporte.setEstado("DERIVADO");
-
-        System.out.println(">>> DESPACHO AUTOMATICO: [Derivado a " + entidad
-                + " | Canal: " + canalDestino
-                + " | Prioridad: " + prioridad
-                + " | Ticket: " + codigoDerivacion
-                + " | " + Instant.now() + "] (Reporte ID: " + reporte.getId() + ")");
+        reporte.setEstado("POR_REVISAR".equals(entidad) ? "PENDIENTE" : "CLASIFICADO");
+        System.out.println(">>> CLASIFICACION: entidad sugerida " + entidad
+                + " | no se envio aviso a la entidad | " + Instant.now()
+                + " | reporte #" + reporte.getId());
     }
 }
