@@ -82,6 +82,12 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
 
   readonly modalAtencion = signal<ModalAtencionState | null>(null);
   readonly guardandoAtencion = signal(false);
+  readonly categoriaCorreccion = signal('');
+  readonly severidadCorreccion = signal('');
+  readonly entidadCorreccion = signal('');
+  readonly guardandoClasificacion = signal(false);
+  readonly categoriasCorreccion = ['INCENDIO', 'PROTECCION_MENORES', 'VIOLENCIA_FAMILIAR', 'EMERGENCIA_MEDICA', 'ACCIDENTE_TRANSITO', 'DESASTRE', 'SEGURIDAD', 'LIMPIEZA', 'VIALIDAD', 'SERVICIOS', 'OTRO'];
+  readonly entidadesCorreccion = ['BOMBEROS', 'CEM_LINEA_100', 'SAMU', 'DEFENSA_CIVIL', 'SERENAZGO', 'PNP', 'LIMPIEZA_PUBLICA', 'MUNICIPALIDAD', 'SERVICIOS_PUBLICOS', 'POR_REVISAR'];
   readonly modalEvidencia = signal<CarruselOperativo | null>(null);
 
   readonly reportesFiltrados = computed(() => {
@@ -395,6 +401,25 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
       reporte,
       estadoDestino: destino,
       nota: reporte.notaAtencion || ''
+    });
+    this.categoriaCorreccion.set(reporte.categoria);
+    this.severidadCorreccion.set(reporte.severidad);
+    this.entidadCorreccion.set(reporte.entidadDestino);
+  }
+
+  guardarClasificacion(): void {
+    const sesion = this.sesion();
+    const modal = this.modalAtencion();
+    if (!sesion || sesion.rol !== 'SUPER_ADMIN' || !modal || this.guardandoClasificacion()) return;
+    this.guardandoClasificacion.set(true);
+    this.alertaService.corregirClasificacion(sesion.token, modal.reporte.id, this.categoriaCorreccion(), this.severidadCorreccion(), this.entidadCorreccion()).subscribe({
+      next: (reporte) => {
+        this.guardandoClasificacion.set(false);
+        this.modalAtencion.update((actual) => actual ? { ...actual, reporte } : null);
+        this.cargarBandeja();
+        this.alertaModal.mostrarExito('Clasificación actualizada', 'La corrección quedó registrada. No se notificó a la entidad.');
+      },
+      error: () => { this.guardandoClasificacion.set(false); this.alertaModal.mostrarError('No se pudo guardar', 'Revisa los valores y vuelve a intentarlo.'); }
     });
   }
 

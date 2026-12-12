@@ -41,6 +41,10 @@ public class ReporteService {
     private final EstadoRecepcionWhatsApp estadoRecepcion;
     private final long esperaNotificacionMs;
     private final Object whatsappLock = new Object();
+    private AccesoEvidenciaService accesoEvidencia;
+
+    @Autowired
+    void configurarAccesoEvidencia(AccesoEvidenciaService acceso) { this.accesoEvidencia = acceso; }
 
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private final ConcurrentHashMap<Long, NotificacionPendiente> notificacionesProgramadas = new ConcurrentHashMap<>();
@@ -89,6 +93,12 @@ public class ReporteService {
                 : request.canal().trim().toUpperCase(Locale.ROOT);
 
         String contacto = normalizarContacto(request.origenContacto());
+
+        if (accesoEvidencia != null && request.imagenUrl() != null) {
+            for (String url : request.imagenUrl().split("\\|")) {
+                if (accesoEvidencia.yaAsignada(url)) throw new IllegalArgumentException("La evidencia ya pertenece a otro reporte");
+            }
+        }
 
         ReporteDetalleResponse respuesta;
         if ("WHATSAPP".equals(canalNormalizado)) {
@@ -172,8 +182,9 @@ public class ReporteService {
 
                 // Una nueva descripcion despues de la orientacion inicia otro caso.
                 // Ubicaciones y adjuntos sin texto siguen pudiendo completar el caso.
-                boolean iniciaOtroReporte = Boolean.TRUE.equals(previo.getWhatsappNotificacionIntentada())
-                        && !esDescripcionGenerica(request.descripcion());
+                boolean iniciaOtroReporte = Boolean.TRUE.equals(previo.getWhatsappCerrado())
+                        || (Boolean.TRUE.equals(previo.getWhatsappNotificacionIntentada())
+                        && !esDescripcionGenerica(request.descripcion()));
                 if (segundosDesdeUltimo <= 300 && !iniciaOtroReporte) {
                     boolean yaEstabaDerivado = "DERIVADO".equalsIgnoreCase(previo.getEstado())
                             || "CLASIFICADO".equalsIgnoreCase(previo.getEstado());
@@ -335,6 +346,18 @@ public class ReporteService {
                 .findFirst();
     }
 
+    @Transactional
+    public boolean cerrarReporteWhatsApp(String telefono) {
+        String contacto = normalizarContacto(telefono);
+        Optional<Reporte> candidato = buscarReporteRecienteParaFusion(contacto);
+        if (candidato.isEmpty()) return false;
+        Reporte reporte = candidato.get();
+        if (reporte.getCreadoEn() == null || Duration.between(reporte.getCreadoEn(), Instant.now()).getSeconds() > 300) return false;
+        reporte.setWhatsappCerrado(true);
+        reporteRepository.saveAndFlush(reporte);
+        return true;
+    }
+
     private boolean esDescripcionGenerica(String descripcion) {
         if (descripcion == null || descripcion.isBlank()) return true;
         String d = descripcion.trim();
@@ -393,8 +416,24 @@ public class ReporteService {
                 : reporteRepository.findByEntidadDestinoIgnoreCaseOrderByCreadoEnDesc(entidadDestino.trim());
 
         return lista.stream()
-                .map(this::toDetalleResponse)
+                .map(r -> toDetalleResponse(r, true))
                 .toList();
+    }
+
+    @Transactional
+    public ReporteDetalleResponse corregirClasificacion(Long id, String categoria, String severidad, String entidad) {
+        var categorias = List.of("INCENDIO", "PROTECCION_MENORES", "VIOLENCIA_FAMILIAR", "EMERGENCIA_MEDICA", "ACCIDENTE_TRANSITO", "DESASTRE", "SEGURIDAD", "LIMPIEZA", "VIALIDAD", "SERVICIOS", "OTRO");
+        var entidades = List.of("BOMBEROS", "CEM_LINEA_100", "SAMU", "DEFENSA_CIVIL", "SERENAZGO", "PNP", "LIMPIEZA_PUBLICA", "MUNICIPALIDAD", "SERVICIOS_PUBLICOS", "POR_REVISAR");
+        if (categoria == null || severidad == null || entidad == null || !categorias.contains(categoria) || !List.of("ALTA", "MEDIA", "BAJA").contains(severidad) || !entidades.contains(entidad)) {
+            throw new IllegalArgumentException("Selecciona una categoria, severidad y entidad validas");
+        }
+        Reporte reporte = reporteRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Reporte no encontrado"));
+        reporte.setCategoria(categoria);
+        reporte.setSeveridad(severidad);
+        reporte.setEntidadDestino(entidad);
+        if (ReglasEmergencia.esSensible(categoria) || "CEM_LINEA_100".equals(entidad)) reporte.setPublico(false);
+        return toDetalleResponse(reporteRepository.save(reporte));
     }
 
     @Transactional
@@ -444,6 +483,10 @@ public class ReporteService {
     }
 
     private ReporteDetalleResponse toDetalleResponse(Reporte r) {
+        return toDetalleResponse(r, false);
+    }
+
+    private ReporteDetalleResponse toDetalleResponse(Reporte r, boolean paraOperador) {
         return new ReporteDetalleResponse(
                 r.getId(),
                 r.getCategoria(),
@@ -451,7 +494,7 @@ public class ReporteService {
                 r.getEntidadDestino(),
                 r.getUbicacion(),
                 r.getDescripcion(),
-                r.getImagenUrl(),
+                paraOperador && accesoEvidencia != null ? accesoEvidencia.firmarParaOperador(r) : r.getImagenUrl(),
                 r.getCanal(),
                 r.getOrigenContacto(),
                 r.getScoreVeracidad(),

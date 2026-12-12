@@ -26,6 +26,9 @@
 .whatsapp-action { background: #159b67; color: #fff; transition: background .2s; }
 .whatsapp-action:hover { background: #0f8658; }
 .whatsapp-action svg { width: 20px; height: 20px; }
+.whatsapp-guide { display: grid; gap: .3rem; max-width: 590px; margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #a6e8d44d; border-radius: 12px; background: #062a3c73; color: #e0f4f3; font-size: .8rem; line-height: 1.45; }
+.whatsapp-guide strong { color: #a8f0cd; font-size: .83rem; }
+.whatsapp-guide b { color: #fff; }
 .hero-decoration { position: absolute; right: 8%; top: 50%; width: 200px; height: 200px; transform: translateY(-50%); display: grid; place-items: center; }
 .hero-orbit { position: absolute; inset: 0; border: 1px solid #ffffff30; border-radius: 50%; }
 .orbit-two { inset: 22px; background: #ffffff0b; }
@@ -1101,3 +1104,5 @@
   .kpi-card { padding: .75rem; }
   .pagination-bar { justify-content: center; }
 }
+.selector-mapa-boton { margin-top: .6rem; width: fit-content; }
+.mapa-selector-reporte { height: 260px; width: 100%; margin-top: .6rem; border-radius: 12px; overflow: hidden; z-index: 0; }

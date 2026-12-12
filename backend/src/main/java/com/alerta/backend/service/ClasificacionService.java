@@ -356,6 +356,21 @@ public class ClasificacionService {
             }
         }
 
+        String nombreLocal = AccesoEvidenciaService.nombreLocal(primeraUrl);
+        if (nombreLocal != null) {
+            try {
+                Path archivo = Paths.get("uploads").toAbsolutePath().normalize().resolve(nombreLocal);
+                long tamano = Files.size(archivo);
+                if (tamano <= 0 || tamano > MAX_IMAGE_BYTES) return null;
+                String mime = URLConnection.guessContentTypeFromName(nombreLocal);
+                if (mime == null || !mime.startsWith("image/")) return null;
+                return new ImagenAdjunta(mime, Base64.getEncoder().encodeToString(Files.readAllBytes(archivo)));
+            } catch (Exception e) {
+                System.out.println("No se pudo leer una imagen local para clasificacion.");
+                return null;
+            }
+        }
+
         if (!primeraUrl.startsWith("http://") && !primeraUrl.startsWith("https://")) {
             return null;
         }

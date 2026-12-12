@@ -13,6 +13,9 @@ Plataforma de recepción y clasificación de incidencias en **Abancay, Apurímac
 
 - **Radar público:** mapa con Leaflet y filtros de categoría, entidad sugerida y estado. Solo se muestran reportes públicos.
 - **Reporte ciudadano:** envío desde la web o WhatsApp, con texto, ubicación y evidencias. WhatsApp agrupa mensajes recientes del mismo remitente; no puede distinguir sin ambigüedad todos los reportes consecutivos.
+- **Ubicación en la web:** se puede escribir una referencia, usar la ubicación del dispositivo o elegir un punto en el mapa. Al seleccionar el mapa se reemplaza la ubicación escrita; luego se puede añadir una referencia.
+- **Cierre de reportes por WhatsApp:** el botón de la web abre el chat con `nuevo reporte` preparado; la persona debe enviarlo antes de compartir los detalles. Envía exactamente `finalizar reporte` cuando termines o `nuevo reporte` antes de comenzar otro, incluso si lo iniciarás con audio o imagen. El sistema responde con una confirmación; la orientación del reporte se procesa por separado. Sin esos comandos, se conserva una ventana de agrupación de cinco minutos desde la creación del reporte y se aplican otras reglas para distinguir algunos casos; por ello, los comandos ayudan a evitar mezclas, pero no sustituyen el envío oportuno de los datos de una misma incidencia.
+- **Revisión humana:** el administrador puede corregir categoría, severidad y entidad desde «Gestionar reporte». La corrección no envía una notificación a la institución ni reenvía automáticamente la orientación anterior.
 - **Clasificación y orientación:** Groq, Gemini y OpenRouter se intentan según la configuración y el contenido disponible; si no responden se usan reglas locales. Se sugiere una categoría, severidad y entidad, pero las reglas y las IA pueden equivocarse. El puntaje es un indicador automático, no una verificación de veracidad.
 - **Estados:** `PENDIENTE`, `CLASIFICADO`, `EN_REVISION`, `RESUELTO` y `DESCARTADO`; `DERIVADO` se conserva para registros anteriores, sin implicar que se haya contactado a una institución.
 - **Consola Operativa y Control Central:** acceso institucional con menú lateral fijo, bandeja paginada, modal de atención con registro de comentario y transición de estados, además de vista de **Control Central** para `SUPER_ADMIN`, con carga por entidad y auditoría de baja veracidad y reportes descartados.
@@ -65,7 +68,7 @@ Alerta-Ciudadana-Abancay/
 
 ### Cuentas y credenciales de servicios externos
 
-- **Supabase (obligatorio):** proyecto con PostgreSQL y Storage (bucket de evidencias).
+- **PostgreSQL:** base de datos accesible, por ejemplo mediante Supabase.
 - **AWS (requisito del curso):** cuenta o entorno para desplegar al menos un componente propio y configurar métricas y alarmas en CloudWatch.
 - **Groq y OpenRouter:** opcionales; sus claves habilitan los proveedores configurados. Comprueba el plan gratuito y sus cuotas.
 - **Google AI Studio — Gemini API:** respaldo opcional; los proveedores pueden fallar o alcanzar su cuota.
@@ -75,17 +78,14 @@ Alerta-Ciudadana-Abancay/
 
 ## 🔑 Cómo obtener las cuentas y credenciales
 
-### 1. Supabase (base de datos PostgreSQL + Storage)
+### 1. Supabase (base de datos PostgreSQL)
 
 1. Crea un proyecto en [Supabase](https://supabase.com/).
 2. En **Project Settings → Database**, copia los datos de conexión JDBC:
    - `SPRING_DATASOURCE_URL`
    - `SPRING_DATASOURCE_USERNAME`
    - `SPRING_DATASOURCE_PASSWORD`
-3. En **Storage**, crea un bucket público (por ejemplo, `evidencias-alertas`).
-4. En **Project Settings → API**, copia:
-   - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
+3. Las evidencias nuevas se guardan en `backend/uploads`; configura un volumen persistente para despliegues. Si ya usas un bucket público, sus archivos anteriores permanecen públicos hasta que se migren y se cambie su política.
 
 ### 2. Proveedores de IA
 
@@ -110,8 +110,7 @@ Crea un archivo `.env` en la raíz del proyecto tomando como referencia `.env.ex
 Los contactos de emergencia utilizados se revisaron en la [Municipalidad de Abancay](https://www.gob.pe/institucion/muniabancay/contacto-y-numeros-de-emergencias),
 el [directorio regional de contingencias de Apurímac](https://cdn.www.gob.pe/uploads/document/file/6851169/5926285-plan-de-contingencias-2024-apurimac.pdf)
 y la [red de servicios para violencia del MIMP](https://www.gob.pe/51970-red-de-servicios). Se deben volver a verificar periódicamente.
-El sistema solo sugiere entidades; no les envía avisos automáticamente. Los reportes identificados como violencia se excluyen del radar,
-pero esto no hace privados los archivos guardados en un bucket público ni en URLs públicas de uploads.
+El sistema solo sugiere entidades; no les envía avisos automáticamente. Los reportes identificados como violencia se excluyen del radar. Las evidencias nuevas se sirven solo si pertenecen a un reporte público visible o mediante un enlace temporal para el operador autorizado. Los archivos anteriores en un bucket público de Supabase siguen siendo públicos hasta que se migren y se cambie la política del bucket. El almacenamiento local necesita un volumen persistente y copias de seguridad.
 Para activar los proveedores adicionales, añade `GROQ_API_KEY` y `OPENROUTER_API_KEY`.
 Groq intenta clasificar texto y fotos y transcribir audio; luego se prueban Gemini y
 OpenRouter (texto) si corresponde. Se procesan hasta cinco fotos en grupos y cinco audios
@@ -154,9 +153,6 @@ WHATSAPP_VERIFY_TOKEN=alerta_abancay_2026
 WHATSAPP_ACCESS_TOKEN=tu_token_de_meta_whatsapp
 WHATSAPP_PHONE_NUMBER_ID=tu_phone_number_id_de_meta
 
-SUPABASE_URL=https://<TU_PROYECTO>.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=tu_service_role_key
-SUPABASE_STORAGE_BUCKET=evidencias-alertas
 ```
 
 > **Nota para tu entorno / IDE:** Si al ejecutar `spring-boot:run` las variables del `.env` no se cargan automáticamente en tu shell, expórtalas en la terminal antes de arrancar o configúralas en las variables de entorno de tu IDE.

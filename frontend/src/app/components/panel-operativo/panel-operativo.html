@@ -522,6 +522,30 @@
 
       <p class="modal-desc">{{ m.reporte.descripcion }}</p>
 
+      @if (sesion()?.rol === 'SUPER_ADMIN') {
+        <div class="field">
+          <label>Corregir categoría</label>
+          <select [ngModel]="categoriaCorreccion()" (ngModelChange)="categoriaCorreccion.set($event)">
+            @for (categoria of categoriasCorreccion; track categoria) { <option [value]="categoria">{{ formatearEtiqueta(categoria) }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label>Corregir severidad</label>
+          <select [ngModel]="severidadCorreccion()" (ngModelChange)="severidadCorreccion.set($event)">
+            <option value="ALTA">Alta</option><option value="MEDIA">Media</option><option value="BAJA">Baja</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Corregir entidad sugerida</label>
+          <select [ngModel]="entidadCorreccion()" (ngModelChange)="entidadCorreccion.set($event)">
+            @for (entidad of entidadesCorreccion; track entidad) { <option [value]="entidad">{{ formatearEtiqueta(entidad) }}</option> }
+          </select>
+        </div>
+        <button type="button" class="btn-secondary" [disabled]="guardandoClasificacion()" (click)="guardarClasificacion()">
+          {{ guardandoClasificacion() ? 'Guardando...' : 'Guardar clasificación' }}
+        </button>
+      }
+
       <div class="field">
         <label>Estado a asignar</label>
         <select

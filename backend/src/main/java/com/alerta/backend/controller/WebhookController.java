@@ -119,6 +119,21 @@ public class WebhookController {
     }
 
     private ResponseEntity<?> procesarMensaje(WhatsAppPayloadMapper.MensajeExtraido extraido) {
+            String texto = extraido.texto().trim().toLowerCase(java.util.Locale.ROOT);
+            if (extraido.mediaId() == null && extraido.mediaUrl() == null && extraido.ubicacion() == null
+                    && (texto.equals("nuevo reporte") || texto.equals("finalizar reporte"))) {
+                boolean cerrado = reporteService.cerrarReporteWhatsApp(extraido.telefono());
+                String respuesta = texto.equals("nuevo reporte")
+                        ? "Listo. Envía la descripción, audio, imágenes y ubicación del nuevo reporte."
+                        : (cerrado ? "Listo, cerramos la recepción de este reporte." : "No hay un reporte reciente para finalizar.");
+                if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+                    org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                            new org.springframework.transaction.support.TransactionSynchronization() {
+                                @Override public void afterCommit() { whatsAppNotificacionService.enviarTextoWhatsApp(extraido.telefono(), respuesta); }
+                            });
+                } else whatsAppNotificacionService.enviarTextoWhatsApp(extraido.telefono(), respuesta);
+                return ResponseEntity.ok(Map.of("status", "COMANDO"));
+            }
             String imagenUrl = extraido.imagenUrlDirecta();
             if (imagenUrl == null && (extraido.mediaId() != null || extraido.mediaUrl() != null)) {
                 imagenUrl = whatsAppMediaService.descargarYGuardarMedia(

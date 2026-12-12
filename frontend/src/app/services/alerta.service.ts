@@ -79,6 +79,11 @@ export class AlertaService {
     );
   }
 
+  corregirClasificacion(token: string, id: number, categoria: string, severidad: string, entidadDestino: string): Observable<ReporteDetalle> {
+    return this.http.patch<ReporteDetalle>(`${this.apiUrl}/reportes/${id}/clasificacion`,
+      { categoria, severidad, entidadDestino }, { headers: this.buildAuthHeaders(token) });
+  }
+
   private buildAuthHeaders(token: string): HttpHeaders {
     return new HttpHeaders({
       Authorization: `Bearer ${token}`

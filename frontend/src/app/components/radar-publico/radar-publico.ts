@@ -50,6 +50,8 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private pollingTimer: ReturnType<typeof setInterval> | null = null;
   private map: L.Map | null = null;
+  private mapaSelector: L.Map | null = null;
+  private marcadorSelector: L.CircleMarker | null = null;
   private markersLayer: L.LayerGroup | null = null;
 
   readonly sectoresAbancay = this.geoService.sectoresAbancay;
@@ -61,7 +63,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly filtroCategoria = signal('TODAS');
   readonly filtroEntidad = signal('TODAS');
-  readonly filtroSector = signal('TODOS');
+  readonly filtroSector = signal('');
   readonly filtroEstado = signal('TODOS');
   readonly textoBusqueda = signal('');
 
@@ -75,6 +77,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly formUbicacion = signal('');
   readonly obteniendoUbicacion = signal(false);
   readonly estadoUbicacion = signal<string | null>(null);
+  readonly mostrarMapaSelector = signal(false);
   readonly evidenciasPendientes = signal<EvidenciaPendiente[]>([]);
   readonly formContacto = signal('');
   readonly aceptaPrivacidadIA = signal(true);
@@ -86,11 +89,12 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.reportes().filter((r) => {
       const okCat = this.filtroCategoria() === 'TODAS' || r.categoria === this.filtroCategoria();
       const okEnt = this.filtroEntidad() === 'TODAS' || r.entidadDestino === this.filtroEntidad();
-      const okEst = this.filtroEstado() === 'TODOS' || r.estado === this.filtroEstado();
-      const sector = this.filtroSector();
-      const okSec =
-        sector === 'TODOS' ||
-        (r.ubicacion || '').toLowerCase().includes(sector.split('/')[0].trim().toLowerCase());
+      const estado = this.filtroEstado();
+      const okEst = estado === 'TODOS' || r.estado === estado ||
+        (estado === 'CLASIFICADO' && r.estado === 'DERIVADO');
+      const normalizar = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const sector = normalizar(this.filtroSector().trim());
+      const okSec = !sector || normalizar(r.ubicacion || '').includes(sector);
       const okTexto =
         !q ||
         (r.descripcion || '').toLowerCase().includes(q) ||
@@ -124,6 +128,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destruirMapaSelector();
     this.liberarTodasLasPreviews();
     if (this.pollingTimer) {
       clearInterval(this.pollingTimer);
@@ -241,8 +246,43 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   cerrarModalReporte(): void {
     if (this.enviando()) return;
+    this.destruirMapaSelector();
     this.mostrarFormulario.set(false);
     this.errorEnvio.set(null);
+  }
+
+  alternarMapaSelector(): void {
+    if (this.mostrarMapaSelector()) { this.destruirMapaSelector(); return; }
+    this.mostrarMapaSelector.set(true);
+    setTimeout(() => {
+      const elemento = document.getElementById('mapa-selector-reporte');
+      if (!elemento || !this.mostrarMapaSelector()) return;
+      const actual = this.formUbicacion().match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+      const centro: L.LatLngExpression = actual ? [Number(actual[1]), Number(actual[2])] : [-13.6339, -72.8814];
+      this.mapaSelector = L.map(elemento, { center: centro, zoom: actual ? 17 : 14 });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(this.mapaSelector);
+      if (actual) this.marcarUbicacion(Number(actual[1]), Number(actual[2]));
+      this.mapaSelector.on('click', (evento: L.LeafletMouseEvent) => this.marcarUbicacion(evento.latlng.lat, evento.latlng.lng));
+      this.mapaSelector.invalidateSize();
+    });
+  }
+
+  private marcarUbicacion(lat: number, lng: number): void {
+    if (!this.mapaSelector) return;
+    const punto: L.LatLngExpression = [lat, lng];
+    if (this.marcadorSelector) this.marcadorSelector.setLatLng(punto);
+    else this.marcadorSelector = L.circleMarker(punto, { radius: 9, color: '#fff', weight: 3, fillColor: '#ef4444', fillOpacity: 1 }).addTo(this.mapaSelector);
+    this.formUbicacion.set(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+    this.estadoUbicacion.set('Ubicación seleccionada en el mapa. Puedes añadir una referencia al texto.');
+  }
+
+  private destruirMapaSelector(): void {
+    this.mapaSelector?.remove();
+    this.mapaSelector = null;
+    this.marcadorSelector = null;
+    this.mostrarMapaSelector.set(false);
   }
 
   usarUbicacionActual(): void {
@@ -271,6 +311,11 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
         this.obteniendoUbicacion.set(false);
         this.estadoUbicacion.set('Ubicación actual activada y registrada.');
+        if (this.mapaSelector) {
+          this.mapaSelector.setView([lat, lng], 17);
+          if (this.marcadorSelector) this.marcadorSelector.setLatLng([lat, lng]);
+          else this.marcadorSelector = L.circleMarker([lat, lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#ef4444', fillOpacity: 1 }).addTo(this.mapaSelector);
+        }
       },
       (err) => {
         this.obteniendoUbicacion.set(false);
@@ -410,6 +455,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
       this.enviando.set(false);
       this.limpiarFormulario();
+      this.destruirMapaSelector();
       this.mostrarFormulario.set(false);
       this.paginaActual.set(1);
       this.cargarReportes();

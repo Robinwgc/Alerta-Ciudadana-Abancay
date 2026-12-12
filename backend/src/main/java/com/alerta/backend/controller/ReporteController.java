@@ -120,6 +120,10 @@ public class ReporteController {
         }
 
         Usuario usuario = usuarioOpt.get();
+        if (!"SUPER_ADMIN".equalsIgnoreCase(usuario.getRol())
+                && (usuario.getEntidadAsignada() == null || usuario.getEntidadAsignada().isBlank() || "TODAS".equalsIgnoreCase(usuario.getEntidadAsignada()))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "No tienes una entidad asignada"));
+        }
         String filtroEntidad = "SUPER_ADMIN".equalsIgnoreCase(usuario.getRol())
                 ? entidad
                 : usuario.getEntidadAsignada();
@@ -138,6 +142,12 @@ public class ReporteController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Inicia sesion para actualizar reportes"));
         }
 
+        Usuario usuario = usuarioOpt.get();
+        if (!"SUPER_ADMIN".equalsIgnoreCase(usuario.getRol()) && reporteService.buscarEntidadReporte(id)
+                .filter(r -> usuario.getEntidadAsignada() != null && usuario.getEntidadAsignada().equalsIgnoreCase(r.getEntidadDestino())).isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Reporte fuera de tu entidad"));
+        }
+
         try {
             String estado = body.get("estado");
             String nota = body.get("notaAtencion");
@@ -145,6 +155,21 @@ public class ReporteController {
             return ResponseEntity.ok(actualizado);
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
+        }
+    }
+
+    @PatchMapping("/{id}/clasificacion")
+    public ResponseEntity<?> corregirClasificacion(
+            @RequestHeader(name = "Authorization", required = false) String authHeader,
+            @PathVariable Long id, @RequestBody Map<String, String> body) {
+        Optional<Usuario> usuario = authService.validarToken(authHeader);
+        if (usuario.isEmpty()) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Inicia sesion"));
+        if (!"SUPER_ADMIN".equalsIgnoreCase(usuario.get().getRol()))
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Solo el administrador puede corregir la clasificacion"));
+        try {
+            return ResponseEntity.ok(reporteService.corregirClasificacion(id, body.get("categoria"), body.get("severidad"), body.get("entidadDestino")));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
         }
     }
 
@@ -157,6 +182,9 @@ public class ReporteController {
         Optional<Usuario> usuarioOpt = authService.validarToken(authHeader);
         if (usuarioOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Inicia sesion para modificar visibilidad"));
+        }
+        if (!"SUPER_ADMIN".equalsIgnoreCase(usuarioOpt.get().getRol())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Solo el administrador puede modificar la visibilidad"));
         }
 
         Object valorPublico = body.get("publico");

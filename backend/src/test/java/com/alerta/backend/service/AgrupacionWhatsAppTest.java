@@ -65,4 +65,15 @@ class AgrupacionWhatsAppTest {
         assertEquals("Heridos por accidente", anterior.getDescripcion());
         verify(repo, never()).findTopByCanalOrderByIdDesc("WHATSAPP");
     }
+
+    @Test
+    void finalizarPermiteIniciarOtroReporteConAudioSinTexto() {
+        var anterior = reporteExistente(false);
+        assertTrue(service.cerrarReporteWhatsApp("51900000000"));
+        assertTrue(anterior.getWhatsappCerrado());
+        service.procesarCreacionReporte(new ReporteRequest("Nota de audio enviada por WhatsApp", null, "audio-nuevo.ogg", "WHATSAPP", "51900000000"),
+                "WHATSAPP", "51900000000");
+        assertEquals("foto-accidente.jpg", anterior.getImagenUrl());
+        verify(repo, atLeastOnce()).saveAndFlush(argThat(r -> r != anterior && "audio-nuevo.ogg".equals(r.getImagenUrl())));
+    }
 }

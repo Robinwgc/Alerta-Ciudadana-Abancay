@@ -73,7 +73,14 @@ public class WhatsAppNotificacionService {
     }
 
     public boolean enviarRespuestaWhatsApp(String telefonoDestino, Reporte reporte) {
-        String mensaje = construirMensajeOrientacion(reporte);
+        return enviarTextoWhatsApp(telefonoDestino, construirMensajeOrientacion(reporte), reporte.getId());
+    }
+
+    public boolean enviarTextoWhatsApp(String telefonoDestino, String mensaje) {
+        return enviarTextoWhatsApp(telefonoDestino, mensaje, null);
+    }
+
+    private boolean enviarTextoWhatsApp(String telefonoDestino, String mensaje, Long reporteId) {
 
         if (telefonoDestino == null || telefonoDestino.isBlank()) {
             return false;
@@ -107,7 +114,7 @@ public class WhatsAppNotificacionService {
 
         try {
             restTemplate.postForEntity(url, new HttpEntity<>(payload, headers), String.class);
-            log.info("Mensaje de orientación enviado por WhatsApp a {} para reporte #{}", numeroLimpio, reporte.getId());
+            log.info("Mensaje enviado por WhatsApp a {} para reporte #{}", numeroLimpio, reporteId);
             return true;
         } catch (Exception ex) {
             log.warn("No se pudo enviar mensaje por WhatsApp a {}: {}", numeroLimpio, ex.getMessage());

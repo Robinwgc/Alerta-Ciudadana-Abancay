@@ -16,6 +16,8 @@ public interface ReporteRepository extends JpaRepository<Reporte, Long> {
     @Query("update Reporte r set r.whatsappNotificacionIntentada = true "
             + "where r.id = :id and (r.whatsappNotificacionIntentada is null or r.whatsappNotificacionIntentada = false)")
     int reservarNotificacionWhatsApp(@Param("id") Long id);
+    @Query("select r from Reporte r where r.imagenUrl like concat('%', :nombre, '%')")
+    List<Reporte> buscarPorEvidencia(@Param("nombre") String nombre);
     List<Reporte> findAllByOrderByCreadoEnDesc();
     List<Reporte> findByEntidadDestinoIgnoreCaseOrderByCreadoEnDesc(String entidadDestino);
     List<Reporte> findByCategoriaIgnoreCaseOrderByCreadoEnDesc(String categoria);

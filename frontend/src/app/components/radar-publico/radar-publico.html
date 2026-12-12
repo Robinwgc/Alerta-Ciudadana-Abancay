@@ -9,10 +9,15 @@
       <button type="button" class="btn-primary report-action" (click)="abrirModalReporte()">
         <span aria-hidden="true">＋</span> Crear reporte
       </button>
-      <a class="whatsapp-action" href="https://wa.me/15551897010" target="_blank" rel="noopener noreferrer" aria-label="Enviar reporte por WhatsApp, se abre en una pestaña nueva">
+      <a class="whatsapp-action" href="https://wa.me/15551897010?text=nuevo%20reporte" target="_blank" rel="noopener noreferrer" aria-label="Iniciar reporte por WhatsApp, se abre en una pestaña nueva">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.85 9.85 0 0 0-8.43 14.94L2.2 22l5.2-1.36A9.96 9.96 0 1 0 12.04 2Zm0 17.99a8.15 8.15 0 0 1-4.15-1.14l-.3-.18-3.08.81.82-3-.2-.31a8.14 8.14 0 1 1 6.91 3.82Zm4.46-6.1c-.25-.12-1.45-.71-1.67-.8-.22-.07-.38-.12-.54.13-.16.24-.62.8-.76.96-.14.17-.28.19-.53.06-.24-.12-1.03-.38-1.97-1.22-.73-.65-1.23-1.45-1.37-1.7-.14-.24-.01-.37.11-.5.11-.1.25-.29.37-.43.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.55-1.34-.75-1.84-.2-.48-.4-.42-.54-.43h-.46c-.16 0-.42.06-.64.31-.22.24-.84.82-.84 2s.86 2.3.98 2.46c.12.16 1.69 2.57 4.08 3.6.57.25 1.02.4 1.37.5.58.19 1.11.16 1.52.1.46-.07 1.44-.59 1.65-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.47-.28Z"/></svg>
         Reportar por WhatsApp <span aria-hidden="true">↗</span>
       </a>
+    </div>
+    <div class="whatsapp-guide">
+      <strong>¿Reportar por WhatsApp?</strong>
+      <span>Pulsa el botón de arriba o escribe al <b>+1 (555) 189-7010</b>. Envía primero <b>nuevo reporte</b>; luego comparte lo ocurrido, tu ubicación y, si tienes, fotos, audio o video.</span>
+      <span>Al terminar, puedes escribir <b>finalizar reporte</b>. Para otra incidencia, envía <b>nuevo reporte</b> antes de comenzar.</span>
     </div>
   </div>
   <div class="hero-decoration" aria-hidden="true"><span class="hero-orbit orbit-one"></span><span class="hero-orbit orbit-two"></span><span class="hero-pin">⌖</span><span class="hero-label">POR NUESTRA<br><b>COMUNIDAD</b></span></div>
@@ -68,6 +73,13 @@
             (ngModelChange)="formUbicacion.set($event)"
             placeholder="Usa tu ubicación actual o escribe calle/sector (ej. Av. Díaz Bárcenas)"
           />
+          <button type="button" class="btn-secondary selector-mapa-boton" (click)="alternarMapaSelector()" [disabled]="enviando()">
+            {{ mostrarMapaSelector() ? 'Cerrar mapa' : 'Elegir punto en el mapa' }}
+          </button>
+          @if (mostrarMapaSelector()) {
+            <small class="canal-hint">Toca el lugar de la incidencia en el mapa. Puedes acercar o alejar la vista.</small>
+            <div id="mapa-selector-reporte" class="mapa-selector-reporte" aria-label="Mapa para seleccionar la ubicación de la incidencia"></div>
+          }
           @if (estadoUbicacion()) {
             <small class="gps-status">{{ estadoUbicacion() }}</small>
           }
@@ -129,8 +141,8 @@
             />
             <span>
               <strong>Privacidad, Términos y Uso de IA:</strong> Acepto que la información y evidencias
-              enviadas sean procesadas automáticamente mediante Inteligencia Artificial (Google Gemini y,
-              si está configurado como respaldo, DeepSeek para el texto y la ubicación) para clasificar el
+              enviadas sean procesadas automáticamente mediante Inteligencia Artificial (Groq, Gemini,
+              OpenRouter y, si está habilitado, DeepSeek) para clasificar el
               reporte y orientarme a la entidad competente, con fines de monitoreo ciudadano y
               protección de datos personales.
             </span>
@@ -189,15 +201,18 @@
   </div>
 
   <div class="filter-group">
-    <label>Sector Abancay</label>
+    <label for="filtro-sector">Zona o sector</label>
     <select
+      id="filtro-sector"
       [ngModel]="filtroSector()"
       (ngModelChange)="cambiarFiltro(() => filtroSector.set($event))"
     >
+      <option value="">Todos los sectores</option>
       @for (sec of sectoresAbancay; track sec) {
         <option [value]="sec">{{ sec }}</option>
       }
     </select>
+    <small>Busca en la ubicación escrita; las coordenadas pueden no incluir el sector.</small>
   </div>
 
   <div class="filter-group">
@@ -247,7 +262,6 @@
       <option value="TODOS">Todos</option>
       <option value="PENDIENTE">Pendiente</option>
       <option value="CLASIFICADO">Clasificado</option>
-      <option value="DERIVADO">Clasificado (anteriores)</option>
       <option value="EN_REVISION">En revisión</option>
       <option value="RESUELTO">Resuelto</option>
     </select>

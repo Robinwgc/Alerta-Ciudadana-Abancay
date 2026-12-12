@@ -11,12 +11,16 @@ import {
 })
 export class GeoAbancayService {
   readonly sectoresAbancay: readonly string[] = [
-    'TODOS',
-    'Centro / Díaz Bárcenas',
+    'Centro',
+    'Díaz Bárcenas',
+    'Seoane',
     'Tamburco',
     'Condebamba',
     'Patibamba',
-    'Las Américas'
+    'Las Américas',
+    'Bellavista',
+    'Micaela Bastidas',
+    'Huertapata'
   ];
 
   // Viewbox aproximado de Abancay: lon_min,lat_min,lon_max,lat_max
