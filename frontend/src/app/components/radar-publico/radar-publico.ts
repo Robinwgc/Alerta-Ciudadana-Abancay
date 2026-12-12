@@ -417,11 +417,15 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
       this.alertaModal.mostrarExito(
         '¡Reporte generado con éxito!',
         `Registro #${res.id}: ${this.formatearEtiqueta(res.categoria)} (${res.severidad}). Entidad sugerida: ${this.formatearEtiqueta(res.entidadDestino)}. No se envió aviso a la entidad.`,
-        res.entidadDestino === 'BOMBEROS'
+        res.entidadDestino === 'CEM_LINEA_100'
+          ? 'Si puedes hacerlo de forma segura, llama a la Línea 100. Si hay peligro inmediato, llama al 105; si hay heridos, al 106. El reporte es privado y el sistema no ha avisado a estas entidades.'
+          : res.entidadDestino === 'SAMU'
+          ? 'Si hay heridos, llama al 106; en un accidente vial llama también al 105. El sistema no realiza estas llamadas.'
+          : res.entidadDestino === 'BOMBEROS'
           ? 'Ante un incendio o humo peligroso, aléjate y llama directamente a Bomberos al 116. El sistema no realiza esa llamada.'
           : contactoLimpio
           ? `Revisa tu WhatsApp (${contactoLimpio}) para ver los datos de contacto de la entidad y el aviso de privacidad y uso de IA.`
-          : 'Puedes seguir el estado de tu incidencia en el Radar Público.'
+          : res.publico ? 'Puedes seguir el estado de tu incidencia en el Radar Público.' : 'El reporte quedó privado para revisión.'
       );
     } catch {
       this.enviando.set(false);

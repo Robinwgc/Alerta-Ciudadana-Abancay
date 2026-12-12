@@ -266,6 +266,9 @@ public class ReporteService {
                         previo.setSeveridad(clasif.severidad());
                         previo.setEntidadDestino(clasif.entidadDestino());
                         previo.setScoreVeracidad(clasif.scoreVeracidad());
+                        if (ReglasEmergencia.esSensible(clasif.categoria()) || "CEM_LINEA_100".equals(clasif.entidadDestino())) {
+                            previo.setPublico(false);
+                        }
                     }
 
                     Reporte guardadoPrevio = reporteRepository.saveAndFlush(previo);
@@ -301,7 +304,11 @@ public class ReporteService {
         reporte.setEntidadDestino(clasificacion.entidadDestino());
         reporte.setScoreVeracidad(clasificacion.scoreVeracidad());
         reporte.setEstado("PENDIENTE");
-        reporte.setPublico(true);
+        // Los casos de violencia y los mensajes multimedia sin descripcion pueden
+        // contener datos sensibles; requieren revision antes de publicarse.
+        reporte.setPublico(!ReglasEmergencia.esSensible(clasificacion.categoria())
+                && !"CEM_LINEA_100".equals(clasificacion.entidadDestino())
+                && !("WHATSAPP".equals(canalNormalizado) && esDescripcionGenerica(request.descripcion())));
 
         Reporte guardado = reporteRepository.saveAndFlush(reporte);
         derivacionService.derivarReporte(guardado);
@@ -409,6 +416,11 @@ public class ReporteService {
     public ReporteDetalleResponse actualizarVisibilidad(Long id, boolean esPublico) {
         Reporte reporte = reporteRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Reporte no encontrado con id: " + id));
+
+        if (esPublico && (ReglasEmergencia.esSensible(reporte.getCategoria())
+                || "CEM_LINEA_100".equals(reporte.getEntidadDestino()))) {
+            throw new IllegalArgumentException("Los reportes de violencia o proteccion de menores deben permanecer privados");
+        }
 
         reporte.setPublico(esPublico);
         return toDetalleResponse(reporteRepository.save(reporte));

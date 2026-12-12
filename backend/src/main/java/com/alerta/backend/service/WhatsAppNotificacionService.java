@@ -31,6 +31,10 @@ public class WhatsAppNotificacionService {
     }
 
     public String construirMensajeOrientacion(Reporte reporte) {
+        if (ReglasEmergencia.esSensible(reporte.getCategoria()) || "CEM_LINEA_100".equalsIgnoreCase(reporte.getEntidadDestino())) {
+            return "Tu reporte fue registrado. Si puedes hacerlo de forma segura, llama a la Línea 100 para orientación confidencial; "
+                    + "en peligro inmediato llama al 105 y, si hay heridos, al 106. El sistema no ha avisado a estas entidades.";
+        }
         String entidad = reporte.getEntidadDestino() != null
                 ? reporte.getEntidadDestino().trim().toUpperCase()
                 : "MUNICIPALIDAD";
@@ -53,7 +57,7 @@ public class WhatsAppNotificacionService {
                 "💡 *Orientación:* %s\n\n" +
                 "⚠️ Este sistema no ha enviado un aviso a la entidad. Si hay peligro inmediato, llama directamente a emergencias.\n\n" +
                 "%s\n\n" +
-                "Puedes consultar el Radar Público de Alerta Ciudadana Abancay.",
+                "%s",
                 reporte.getId(),
                 categoriaLegible,
                 severidadLegible,
@@ -61,7 +65,10 @@ public class WhatsAppNotificacionService {
                 contacto.nombreEntidad(),
                 contacto.telefono(),
                 contacto.recomendacion(),
-                AVISO_IA_PRIVACIDAD
+                AVISO_IA_PRIVACIDAD,
+                Boolean.TRUE.equals(reporte.getPublico())
+                        ? "Puedes consultar el Radar Público de Alerta Ciudadana Abancay."
+                        : "Este reporte no está publicado en el Radar Público."
         );
     }
 
@@ -120,29 +127,39 @@ public class WhatsAppNotificacionService {
                     "En caso de incendio: 116 | Emergencia policial: 105",
                     "No hay información suficiente para sugerir una entidad. Si existe peligro inmediato, llama directamente a emergencias."
             );
+            case "SAMU" -> new ContactoEntidad(
+                    "Sistema de Atención Móvil de Urgencia — SAMU Abancay",
+                    "Emergencias: 106 | Abancay: (083) 780-041",
+                    "Llama al 106 si hay heridos o una urgencia médica. En accidentes viales avisa también a la Policía al 105; si se requiere rescate, a Bomberos al 116."
+            );
+            case "DEFENSA_CIVIL" -> new ContactoEntidad(
+                    "Defensa Civil y Centro de Operaciones de Emergencia de Abancay",
+                    "Defensa Civil: 115 | COEP Abancay: 979 775 215 / 982 442 141",
+                    "Aléjate del peligro y llama a los servicios de emergencia si hay riesgo inmediato."
+            );
             case "PNP" -> new ContactoEntidad(
                     "Policía Nacional del Perú — Comisaría de Abancay",
-                    "Emergencias 105 | Comisaría Abancay: (083) 321-073",
-                    "Si presencias un delito en curso o peligro inmediato, llama al 105 o acércate a la comisaría más cercana."
+                    "Emergencias: 105 | Si hay heridos: SAMU 106",
+                    "Si hay armas, no te acerques; llama al 105 desde un lugar seguro. Si hay heridos, llama también al 106."
             );
             case "SERENAZGO" -> new ContactoEntidad(
                     "Serenazgo Municipal de Abancay",
-                    "Central de Seguridad Ciudadana: (083) 321-195",
+                    "Serenazgo: 930 339 421 / (083) 781-644",
                     "Corresponde a patrullaje preventivo, alteración del orden, ruidos molestos o apoyo en vía pública."
             );
             case "LIMPIEZA_PUBLICA" -> new ContactoEntidad(
                     "Subgerencia de Limpieza Pública y Ornato — Municipalidad de Abancay",
-                    "Municipalidad Provincial de Abancay: (083) 321-195",
+                    "Municipalidad Provincial de Abancay: consulta sus canales de atención oficiales",
                     "Indica la calle o referencia exacta del punto de acumulación de residuos o desmonte para su programación."
             );
             case "SERVICIOS_PUBLICOS" -> new ContactoEntidad(
                     "Servicios Públicos — EMUSAP Abancay / Electro Sur Este",
-                    "EMUSAP (Agua/Desagüe): (083) 321-136 | Electro Sur Este (Luz): 0801-71100",
+                    "Empresa de agua: (083) 321-080 | Electro Sur Este: (083) 321-148",
                     "Ten a la mano la referencia del sector o número de suministro si se trata de fuga, corte o poste dañado."
             );
             default -> new ContactoEntidad(
                     "Municipalidad Provincial de Abancay",
-                    "Central / Atención al Ciudadano: (083) 321-195",
+                    "Municipalidad Provincial de Abancay: consulta sus canales de atención oficiales",
                     "Corresponde a gestión municipal, infraestructura vial, pistas, veredas, semáforos o tránsito."
             );
         };

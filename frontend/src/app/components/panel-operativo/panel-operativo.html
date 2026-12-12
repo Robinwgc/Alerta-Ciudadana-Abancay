@@ -154,6 +154,9 @@
             >
               <option value="TODAS">Todas las entidades</option>
               <option value="BOMBEROS">Bomberos</option>
+              <option value="SAMU">SAMU</option>
+              <option value="CEM_LINEA_100">CEM / Línea 100</option>
+              <option value="DEFENSA_CIVIL">Defensa Civil</option>
               <option value="POR_REVISAR">Por revisar</option>
               <option value="SERENAZGO">Serenazgo</option>
               <option value="PNP">PNP</option>
@@ -430,6 +433,8 @@
                       <button
                         type="button"
                         class="btn-secondary"
+                        [disabled]="!esPublico && (rep.entidadDestino === 'CEM_LINEA_100' || rep.categoria === 'VIOLENCIA_FAMILIAR' || rep.categoria === 'PROTECCION_MENORES')"
+                        title="Los reportes de violencia y protección de menores deben permanecer privados"
                         (click)="alternarVisibilidad(rep)"
                       >
                         {{ esPublico ? 'Marcar como Privado' : 'Publicar en Radar' }}

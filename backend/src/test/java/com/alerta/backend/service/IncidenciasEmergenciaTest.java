@@ -44,6 +44,15 @@ class IncidenciasEmergenciaTest {
     }
 
     @Test
+    void mensajeDeReportePrivadoNoAfirmaQueEstaEnRadar() {
+        var reporte = new Reporte(); reporte.setId(1L); reporte.setEntidadDestino("BOMBEROS");
+        reporte.setCategoria("INCENDIO"); reporte.setSeveridad("ALTA"); reporte.setPublico(false);
+        String mensaje = new WhatsAppNotificacionService(new AppProperties()).construirMensajeOrientacion(reporte);
+        assertTrue(mensaje.contains("no está publicado en el Radar Público"));
+        assertFalse(mensaje.contains("Puedes consultar el Radar Público"));
+    }
+
+    @Test
     void siElAudioFallaUnaImagenNoSePresentaComoAnalisisCompleto() {
         var proveedores = mock(ProveedoresIaService.class);
         when(proveedores.groqDisponible()).thenReturn(true);

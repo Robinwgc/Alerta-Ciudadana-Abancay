@@ -1,6 +1,8 @@
 # 🚨 Alerta Ciudadana Abancay
 
-Plataforma de recepción, clasificación inteligente y derivación automática de incidencias urbanas en la ciudad de **Abancay, Apurímac (Perú)**. Permite a los ciudadanos reportar emergencias y problemas urbanos (seguridad, limpieza, vialidad y servicios públicos) desde **WhatsApp** o **Web**, visualizándolos en un radar georreferenciado en tiempo real con seguimiento de atención por entidad.
+Plataforma de recepción y clasificación de incidencias en **Abancay, Apurímac (Perú)**. Permite registrar reportes desde **WhatsApp** o **Web**, consultar los que sean públicos en un radar y gestionarlos desde un panel operativo.
+
+**El sistema sugiere una entidad y puede enviar orientación al ciudadano, pero no envía una alerta ni confirma la atención por parte de las instituciones. Ante una emergencia, llama directamente a los servicios correspondientes.**
 
 > **Proyecto Final — AIS86 Arquitectura de Software (UNAMBA · 2026-II)**  
 > **Hackatón:** SLAY HACKS 2026
@@ -9,9 +11,10 @@ Plataforma de recepción, clasificación inteligente y derivación automática d
 
 ## ✨ Funcionalidades principales
 
-- **Radar Público Georreferenciado:** mapa interactivo con Leaflet, filtros por sector de Abancay, categoría, entidad derivada y estado (`PENDIENTE`, `DERIVADO`, `EN_REVISION`, `RESUELTO`), paginación, carrusel de múltiples evidencias fotográficas y visualización del comentario de atención de la entidad.
-- **Reporte Ciudadano:** envío desde el portal web (con carga de múltiples imágenes) o por WhatsApp Cloud API (con fusión inteligente de mensajes, ubicación y evidencia recientes).
-- **Clasificación y Derivación:** evaluación de veracidad, categoría, severidad y entidad destino (`SERENAZGO`, `PNP`, `LIMPIEZA_PUBLICA`, `MUNICIPALIDAD`, `SERVICIOS_PUBLICOS`) mediante **Google Gemini API**, con respaldo determinista (`FALLBACK`) ante errores, timeouts o límite de cuota (`429`).
+- **Radar público:** mapa con Leaflet y filtros de categoría, entidad sugerida y estado. Solo se muestran reportes públicos.
+- **Reporte ciudadano:** envío desde la web o WhatsApp, con texto, ubicación y evidencias. WhatsApp agrupa mensajes recientes del mismo remitente; no puede distinguir sin ambigüedad todos los reportes consecutivos.
+- **Clasificación y orientación:** Groq, Gemini y OpenRouter se intentan según la configuración y el contenido disponible; si no responden se usan reglas locales. Se sugiere una categoría, severidad y entidad, pero las reglas y las IA pueden equivocarse. El puntaje es un indicador automático, no una verificación de veracidad.
+- **Estados:** `PENDIENTE`, `CLASIFICADO`, `EN_REVISION`, `RESUELTO` y `DESCARTADO`; `DERIVADO` se conserva para registros anteriores, sin implicar que se haya contactado a una institución.
 - **Consola Operativa y Control Central:** acceso institucional con menú lateral fijo, bandeja paginada, modal de atención con registro de comentario y transición de estados, además de vista de **Control Central** para `SUPER_ADMIN`, con carga por entidad y auditoría de baja veracidad y reportes descartados.
 
 ---
@@ -26,7 +29,7 @@ El sistema sigue un estilo de **monolito modular en capas** en el backend, desac
                                                                   ├──► [Backend Spring Boot] ──► [PostgreSQL / Supabase]
                                                                   │              │
 [Ciudadano / Operador] ──► [Frontend Angular + Leaflet] ──────────┘              │
-                                                                                 ├──► [Google Gemini API] (IA)
+                                                                                 ├──► [Groq / Gemini / OpenRouter] (IA)
                                                                                  ├──► [Fallback Determinista] (Respaldo)
                                                                                  └──► [AWS + CloudWatch] (Despliegue)
 ```
@@ -56,7 +59,7 @@ Alerta-Ciudadana-Abancay/
 ## ⚙️ Requisitos previos
 
 - Java JDK 21 (verificado con Java 21.0.10).
-- Node.js 18+ y npm (para el frontend Angular).
+- Node.js compatible con Angular 21: `^20.19.0`, `^22.12.0` o `>=24.0.0`, y npm.
 - Git.
 - ngrok (opcional, solo si vas a recibir webhooks reales de Meta WhatsApp en tu PC local).
 
@@ -64,7 +67,8 @@ Alerta-Ciudadana-Abancay/
 
 - **Supabase (obligatorio):** proyecto con PostgreSQL y Storage (bucket de evidencias).
 - **AWS (requisito del curso):** cuenta o entorno para desplegar al menos un componente propio y configurar métricas y alarmas en CloudWatch.
-- **Google AI Studio — Gemini API (recomendado):** si no tienes clave o se agota el cupo gratuito (`429`), el sistema continúa operando con el clasificador `FALLBACK`.
+- **Groq y OpenRouter:** opcionales; sus claves habilitan los proveedores configurados. Comprueba el plan gratuito y sus cuotas.
+- **Google AI Studio — Gemini API:** respaldo opcional; los proveedores pueden fallar o alcanzar su cuota.
 - **Meta for Developers — WhatsApp Cloud API:** necesario para probar mensajes reales desde WhatsApp.
 
 ---
@@ -83,12 +87,12 @@ Alerta-Ciudadana-Abancay/
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
 
-### 2. Google AI Studio (API de Gemini)
+### 2. Proveedores de IA
 
-1. Entra a [Google AI Studio](https://aistudio.google.com/) con tu cuenta de Google.
-2. Genera una API Key y guárdala en `GEMINI_API_KEY`.
-3. Define el modelo en `GEMINI_MODEL` (por ejemplo, `gemini-3.8-flash`).
-4. Si se alcanza el límite diario (`429`), el backend cae automáticamente al modo `FALLBACK` sin bloquear el registro del reporte.
+1. Crea claves en [Groq](https://console.groq.com/) y [OpenRouter](https://openrouter.ai/), y colócalas en `GROQ_API_KEY` y `OPENROUTER_API_KEY` del `.env` local.
+2. Opcionalmente, crea una clave en [Google AI Studio](https://aistudio.google.com/) y configúrala en `GEMINI_API_KEY`. Comprueba que el modelo configurado esté disponible en tu cuenta.
+3. Groq intenta transcribir los audios locales y clasificar texto e imágenes; luego pueden intentarse Gemini y OpenRouter para texto. Si un audio no se pudo analizar, el reporte puede quedar pendiente de revisión. El respaldo local clasifica el texto disponible, pero no transcribe audio por sí solo.
+4. Las cuotas y modelos cambian; consulta las consolas de los proveedores. No actives DeepSeek si no quieres usar su API de pago.
 
 ### 3. Meta for Developers (mensajes reales desde WhatsApp)
 
@@ -96,13 +100,18 @@ Alerta-Ciudadana-Abancay/
 2. En **WhatsApp → API Setup**, genera o copia:
    - `WHATSAPP_ACCESS_TOKEN`
    - `WHATSAPP_PHONE_NUMBER_ID`
-3. Define un `WHATSAPP_VERIFY_TOKEN` propio (por ejemplo, `alerta_abancay_2026`).
+3. Define un `WHATSAPP_VERIFY_TOKEN` propio. El token temporal de Meta puede caducar; uno de usuario del sistema requiere permisos efectivos sobre la cuenta y puede ser revocado. La configuración de larga duración debe probarse antes de depender de ella.
 
 ---
 
 ## 🔐 Configuración de variables de entorno
 
 Crea un archivo `.env` en la raíz del proyecto tomando como referencia `.env.example`.
+Los contactos de emergencia utilizados se revisaron en la [Municipalidad de Abancay](https://www.gob.pe/institucion/muniabancay/contacto-y-numeros-de-emergencias),
+el [directorio regional de contingencias de Apurímac](https://cdn.www.gob.pe/uploads/document/file/6851169/5926285-plan-de-contingencias-2024-apurimac.pdf)
+y la [red de servicios para violencia del MIMP](https://www.gob.pe/51970-red-de-servicios). Se deben volver a verificar periódicamente.
+El sistema solo sugiere entidades; no les envía avisos automáticamente. Los reportes identificados como violencia se excluyen del radar,
+pero esto no hace privados los archivos guardados en un bucket público ni en URLs públicas de uploads.
 Para activar los proveedores adicionales, añade `GROQ_API_KEY` y `OPENROUTER_API_KEY`.
 Groq intenta clasificar texto y fotos y transcribir audio; luego se prueban Gemini y
 OpenRouter (texto) si corresponde. Se procesan hasta cinco fotos en grupos y cinco audios
@@ -122,8 +131,24 @@ SPRING_DATASOURCE_URL=jdbc:postgresql://<HOST>:5432/postgres?sslmode=require
 SPRING_DATASOURCE_USERNAME=postgres
 SPRING_DATASOURCE_PASSWORD=tu_password_aqui
 
-GEMINI_API_KEY=tu_api_key_de_gemini
+GROQ_API_KEY=tu_clave_groq
+GROQ_MODEL=qwen/qwen3.8-27b
+GROQ_AUDIO_MODEL=whisper-large-v3-turbo
+OPENROUTER_API_KEY=tu_clave_openrouter
+OPENROUTER_MODEL=openrouter/free
+IA_TIMEOUT_MS=20000
+
+GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.8-flash
+GEMINI_TIMEOUT_MS=30000
+DEEPSEEK_ENABLED=false
+DEEPSEEK_API_KEY=
+DEEPSEEK_MODEL=deepseek-flash
+DEEPSEEK_TIMEOUT_MS=15000
+
+ADMIN_INITIAL_EMAIL=
+ADMIN_INITIAL_PASSWORD=
+APP_PUBLIC_BASE_URL=http://localhost:8080
 
 WHATSAPP_VERIFY_TOKEN=alerta_abancay_2026
 WHATSAPP_ACCESS_TOKEN=tu_token_de_meta_whatsapp
@@ -144,8 +169,7 @@ SUPABASE_STORAGE_BUCKET=evidencias-alertas
 
 - La pantalla de acceso ya no completa credenciales. Una cuenta existente conserva su contraseña hasta que la cambies en **Mi cuenta**; se solicita la contraseña actual y se cierran las sesiones al cambiarla. Si necesitas consultar la contraseña inicial de la versión anterior, revisa localmente el historial de Git del archivo `backend/src/main/java/com/alerta/backend/config/DataInitializerConfig.java`; evita compartir su contenido. Cambia también las contraseñas de las demás cuentas de demostración que existan en tu base de datos.
 - Para una instalación nueva, define `ADMIN_INITIAL_EMAIL` y `ADMIN_INITIAL_PASSWORD` en el entorno del backend antes del arranque. La contraseña debe tener entre 12 y 128 caracteres. Solo crea la cuenta si ese correo aún no existe; estas variables no restablecen cuentas existentes. Retíralas del entorno cuando ya no las necesites.
-- DeepSeek es opcional. Configura `DEEPSEEK_API_KEY` y, opcionalmente, `DEEPSEEK_MODEL` en el entorno del backend para intentar DeepSeek después de un fallo de Gemini y antes de las reglas deterministas. El uso de DeepSeek puede generar cargos según tu cuenta. Sin clave no se invoca.
-- DeepSeek recibe solamente la descripción y la ubicación; no analiza los audios o imágenes en esta integración. Si solo hay audio y Gemini falla, DeepSeek no puede clasificar lo que dice. Las llamadas dependen de las cuotas y de la disponibilidad de cada proveedor.
+- DeepSeek está desactivado por defecto. Solo se intenta si `DEEPSEEK_ENABLED=true` y existe una clave; puede generar cargos. Recibe texto y ubicación, incluidas transcripciones disponibles, pero no analiza directamente imágenes ni audio.
 
 ### 1. Clonar el repositorio
 
@@ -158,12 +182,19 @@ cd Alerta-Ciudadana-Abancay
 
 Desde la carpeta del proyecto:
 
-```bash
+En PowerShell, desde la raíz del proyecto, carga el `.env` en la sesión y arranca el backend:
+
+```powershell
 cd backend
+Get-Content ..\.env | ForEach-Object {
+    if ($_ -match '^\s*([^#][^=]+?)\s*=\s*(.*)\s*$') {
+        [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim().Trim('"').Trim("'"), 'Process')
+    }
+}
 .\mvnw.cmd spring-boot:run
 ```
 
-En Linux/macOS:
+En Linux/macOS, primero exporta las variables necesarias en la terminal y después ejecuta desde `backend/`:
 
 ```bash
 ./mvnw spring-boot:run

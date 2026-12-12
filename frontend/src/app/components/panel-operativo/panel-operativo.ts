@@ -130,6 +130,9 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
       'PNP',
       'LIMPIEZA_PUBLICA',
       'BOMBEROS',
+      'SAMU',
+      'CEM_LINEA_100',
+      'DEFENSA_CIVIL',
       'POR_REVISAR',
       'MUNICIPALIDAD',
       'SERVICIOS_PUBLICOS'
