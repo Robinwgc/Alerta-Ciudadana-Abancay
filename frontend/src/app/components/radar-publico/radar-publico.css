@@ -289,33 +289,6 @@
 .kpi-card.danger .kpi-value { color: #f87171; }
 .kpi-card.ok .kpi-value { color: #4ade80; }
 
-.filters-bar {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 12px;
-  padding: 0.9rem 1rem;
-  margin-bottom: 1.25rem;
-}
-
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 150px;
-}
-
-.filter-group.grow {
-  flex: 1 1 220px;
-}
-
-.filter-group label {
-  font-size: 0.74rem;
-  color: #94a3b8;
-}
-
 .dashboard-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
@@ -917,17 +890,7 @@
     width: 100%;
   }
 
-  .filters-bar {
-    padding: 0.75rem;
-  }
-
-  .filter-group,
-  .filter-group.grow {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
-  .mapa-canvas {
+.mapa-canvas {
     height: 250px;
   }
 
@@ -971,9 +934,6 @@
 .kpi-card.warn .kpi-value { color: #ba7918; }
 .kpi-card.danger .kpi-value { color: #d24d55; }
 .kpi-card.ok .kpi-value { color: #218867; }
-.filters-bar { padding: 1rem; margin-bottom: 1.15rem; background: #fff; border: 1px solid #e0e9f3; border-radius: 15px; box-shadow: 0 5px 18px #27466b09; }
-.filter-group label { color: #73849a; font-size: .7rem; font-weight: 700; }
-.filter-group input, .filter-group select { background: #f5f8fc; border-color: #e2eaf4; color: #304d6b; border-radius: 9px; }
 .dashboard-layout { gap: 1.1rem; }
 .map-card, .side-card { background: #fff; border: 1px solid #e0e9f3; border-radius: 16px; box-shadow: 0 5px 18px #27466b09; overflow: hidden; }
 .map-header { padding: 1.1rem 1.25rem; }
@@ -1046,10 +1006,6 @@
 .kpi-card.warn .kpi-value { color: #ffca80; }
 .kpi-card.danger .kpi-value { color: #ff9b9a; }
 .kpi-card.ok .kpi-value { color: #7ce0b3; }
-.filters-bar { background: #122b3b; border-color: #2a4b5a; box-shadow: 0 8px 18px #0002; }
-.filter-group label { color: #b2c9d3; }
-.filter-group input, .filter-group select { background: #0b2130; border-color: #38596a; color: #e4f3f6; }
-.filter-group input::placeholder { color: #829faa; }
 .map-card, .side-card { background: #122c3c; border-color: #2d5260; box-shadow: 0 12px 24px #0003; }
 .map-header h3, .side-card h3 { color: #eef9fa; }
 .map-header .subtext, .side-card .subtext { color: #a4bdc8; }

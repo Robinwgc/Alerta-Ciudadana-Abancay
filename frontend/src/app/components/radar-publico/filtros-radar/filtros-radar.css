@@ -1,0 +1,10 @@
+.filters-bar { display: flex; gap: .75rem; flex-wrap: wrap; padding: 1rem; margin-bottom: 1.15rem; background: #122b3b; border: 1px solid #2a4b5a; border-radius: 15px; box-shadow: 0 8px 18px #0002; }
+.filter-group { display: flex; flex-direction: column; gap: .25rem; min-width: 150px; }
+.filter-group.grow { flex: 1 1 220px; }
+.filter-group label { color: #b2c9d3; font-size: .7rem; font-weight: 700; }
+.filter-group input, .filter-group select { background: #0b2130; border-color: #38596a; color: #e4f3f6; border-radius: 9px; }
+.filter-group input::placeholder { color: #829faa; }
+@media (max-width: 600px) {
+  .filters-bar { padding: .75rem; }
+  .filter-group, .filter-group.grow { flex: 1 1 100%; min-width: 0; }
+}

@@ -1,0 +1,78 @@
+<section class="filters-bar">
+  <div class="filter-group grow">
+    <label>Buscar incidencia o calle</label>
+    <input
+      type="text"
+      [ngModel]="texto"
+      (ngModelChange)="cambiar('texto', $event)"
+      placeholder="Ej. Seoane, robo, agua, Tamburco..."
+    />
+  </div>
+
+  <div class="filter-group">
+    <label for="filtro-sector">Zona o sector</label>
+    <select
+      id="filtro-sector"
+      [ngModel]="sector"
+      (ngModelChange)="cambiar('sector', $event)"
+    >
+      <option value="">Todos los sectores</option>
+      @for (sec of sectores; track sec) {
+        <option [value]="sec">{{ sec }}</option>
+      }
+    </select>
+    <small>Busca en la ubicación escrita; las coordenadas pueden no incluir el sector.</small>
+  </div>
+
+  <div class="filter-group">
+    <label>Categoría</label>
+    <select
+      [ngModel]="categoria"
+      (ngModelChange)="cambiar('categoria', $event)"
+    >
+      <option value="TODAS">Todas</option>
+      <option value="INCENDIO">Incendio</option>
+      <option value="EMERGENCIA_MEDICA">Emergencia médica</option>
+      <option value="ACCIDENTE_TRANSITO">Accidente de tránsito</option>
+      <option value="DESASTRE">Desastre</option>
+      <option value="SEGURIDAD">Seguridad</option>
+      <option value="LIMPIEZA">Limpieza</option>
+      <option value="VIALIDAD">Vialidad</option>
+      <option value="SERVICIOS">Servicios</option>
+      <option value="OTRO">Otro</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label>Entidad sugerida</label>
+    <select
+      [ngModel]="entidad"
+      (ngModelChange)="cambiar('entidad', $event)"
+    >
+      <option value="TODAS">Todas las entidades</option>
+      <option value="BOMBEROS">Bomberos</option>
+      <option value="SAMU">SAMU</option>
+      <option value="DEFENSA_CIVIL">Defensa Civil</option>
+      <option value="POR_REVISAR">Por revisar</option>
+      <option value="SERENAZGO">Serenazgo</option>
+      <option value="PNP">PNP</option>
+      <option value="LIMPIEZA_PUBLICA">Limpieza Pública</option>
+      <option value="MUNICIPALIDAD">Municipalidad</option>
+      <option value="SERVICIOS_PUBLICOS">Servicios Públicos</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label>Estado</label>
+    <select
+      [ngModel]="estado"
+      (ngModelChange)="cambiar('estado', $event)"
+    >
+      <option value="TODOS">Todos</option>
+      <option value="PENDIENTE">Pendiente</option>
+      <option value="CLASIFICADO">Clasificado</option>
+      <option value="EN_REVISION">En revisión</option>
+      <option value="RESUELTO">Resuelto</option>
+    </select>
+  </div>
+</section>

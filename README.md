@@ -26,6 +26,12 @@ Plataforma de recepción y clasificación de incidencias en **Abancay, Apurímac
 
 El sistema sigue un estilo de **monolito modular en capas** en el backend, desacoplado de un cliente SPA en Angular y respaldado por servicios gestionados en la nube.
 
+En el backend, `controller` recibe y responde solicitudes HTTP; `service` organiza los casos de uso y las integraciones; `repository` accede a la base de datos; `entity` representa los datos persistidos; `dto` define los datos intercambiados por la API y `mapper` transforma entidades en respuestas. El almacenamiento de evidencias web se encuentra en `AlmacenamientoEvidenciaService`. Algunas clases de servicio aún reúnen varias responsabilidades y pueden separarse gradualmente con pruebas. En el frontend, los filtros del radar tienen un componente y una función de filtrado propios.
+
+La agrupación temporal de avisos de WhatsApp se administra en `PlanificadorNotificacionesWhatsApp`; la reserva y el envío corresponden a `NotificacionConsolidadaService`. El planificador sigue siendo en memoria y no recupera tareas pendientes tras un reinicio.
+
+Las reglas para combinar descripciones y evidencias y normalizar contactos están en `AgrupacionWhatsApp`; la creación y actualización transaccional del reporte permanece en `ReporteService`.
+
 ```text
 [Ciudadano / WhatsApp] ──► Meta WhatsApp Cloud API (ngrok / AWS) ──┐
                                                                   │

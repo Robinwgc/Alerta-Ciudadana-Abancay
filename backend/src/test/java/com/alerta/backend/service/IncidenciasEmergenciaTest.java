@@ -76,18 +76,30 @@ class IncidenciasEmergenciaTest {
     void noEnviaOrientacionMientrasSeProcesaOtroMensaje() throws Exception {
         var estado = new EstadoRecepcionWhatsApp();
         var notificaciones = mock(NotificacionConsolidadaService.class);
-        var servicio = new ReporteService(mock(ReporteRepository.class), mock(ClasificacionService.class),
-                mock(DerivacionService.class), mock(WhatsAppNotificacionService.class), notificaciones,
-                null, estado, 35);
+        var planificador = new PlanificadorNotificacionesWhatsApp(notificaciones, estado, 35);
         try {
             estado.iniciar();
-            servicio.programarNotificacionConsolidadaWhatsApp(1L, "contacto");
+            planificador.programar(1L, "contacto");
             TimeUnit.MILLISECONDS.sleep(140);
             verify(notificaciones, never()).enviarUnaVez(anyLong(), anyString());
             estado.finalizar();
             verify(notificaciones, timeout(1000).times(1)).enviarUnaVez(1L, "contacto");
         } finally {
-            servicio.detenerPlanificador();
+            planificador.detener();
+        }
+    }
+
+    @Test
+    void agrupaProgramacionesDelMismoReporteEnUnaNotificacion() {
+        var notificaciones = mock(NotificacionConsolidadaService.class);
+        var planificador = new PlanificadorNotificacionesWhatsApp(notificaciones, new EstadoRecepcionWhatsApp(), 100);
+        try {
+            planificador.programar(5L, "contacto");
+            planificador.programar(5L, "contacto");
+            verify(notificaciones, timeout(1000).times(1)).enviarUnaVez(5L, "contacto");
+            verifyNoMoreInteractions(notificaciones);
+        } finally {
+            planificador.detener();
         }
     }
 }

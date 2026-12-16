@@ -1,3 +1,6 @@
+import { filtrarOperativos } from './filtros-operativos';
+import { calcularMetricasOperativas } from './metricas-operativas';
+import { detectarTipoPorUrl, obtenerImagenes } from '../../services/evidencia-utils';
 import {
   AfterViewChecked,
   Component,
@@ -18,7 +21,6 @@ import { GeoAbancayService } from '../../services/geo-abancay.service';
 import { LoginResponse, ReporteDetalle } from '../../models/alerta.models';
 
 type SeccionAdmin = 'BANDEJA' | 'RESUMEN' | 'MAPA' | 'CONTROL_ADMIN';
-type TipoMediaOperativo = 'IMAGEN' | 'AUDIO' | 'VIDEO';
 
 interface ModalAtencionState {
   reporte: ReporteDetalle;
@@ -90,24 +92,10 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
   readonly entidadesCorreccion = ['BOMBEROS', 'CEM_LINEA_100', 'SAMU', 'DEFENSA_CIVIL', 'SERENAZGO', 'PNP', 'LIMPIEZA_PUBLICA', 'MUNICIPALIDAD', 'SERVICIOS_PUBLICOS', 'POR_REVISAR'];
   readonly modalEvidencia = signal<CarruselOperativo | null>(null);
 
-  readonly reportesFiltrados = computed(() => {
-    const q = this.busquedaTexto().trim().toLowerCase();
-    const bajaVer = this.soloBajaVeracidad();
-
-    return this.reportes().filter((r) => {
-      const okEst = this.filtroEstado() === 'TODOS' || r.estado === this.filtroEstado();
-      const okSev = this.filtroSeveridad() === 'TODAS' || r.severidad === this.filtroSeveridad();
-      const okVer = !bajaVer || (r.scoreVeracidad ?? 0) < 40 || r.estado === 'DESCARTADO';
-      const okTxt =
-        !q ||
-        (r.descripcion || '').toLowerCase().includes(q) ||
-        (r.ubicacion || '').toLowerCase().includes(q) ||
-        (r.entidadDestino || '').toLowerCase().includes(q) ||
-        String(r.id).includes(q);
-      return okEst && okSev && okVer && okTxt;
-    });
-  });
-
+  readonly reportesFiltrados = computed(() => filtrarOperativos(this.reportes(), {
+    texto: this.busquedaTexto(), estado: this.filtroEstado(), severidad: this.filtroSeveridad(),
+    soloBajaVeracidad: this.soloBajaVeracidad()
+  }));
   readonly totalPaginas = computed(() => {
     const total = this.reportesFiltrados().length;
     return Math.max(1, Math.ceil(total / this.tamanioPagina));
@@ -119,80 +107,7 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
     return this.reportesFiltrados().slice(inicio, inicio + this.tamanioPagina);
   });
 
-  readonly metricas = computed(() => {
-    const lista = this.reportes();
-    const pendientes = lista.filter((r) => r.estado === 'PENDIENTE').length;
-    const derivados = lista.filter((r) => r.estado === 'DERIVADO' || r.estado === 'CLASIFICADO').length;
-    const enRevision = lista.filter((r) => r.estado === 'EN_REVISION').length;
-    const resueltos = lista.filter((r) => r.estado === 'RESUELTO').length;
-    const descartados = lista.filter((r) => r.estado === 'DESCARTADO').length;
-    const bajaVeracidad = lista.filter((r) => (r.scoreVeracidad ?? 0) < 40).length;
-    const altaSeveridad = lista.filter((r) => r.severidad === 'ALTA' && r.estado !== 'RESUELTO').length;
-    const whatsapp = lista.filter((r) => r.canal === 'WHATSAPP').length;
-    const web = lista.filter((r) => r.canal === 'WEB').length;
-
-    const entidadesBase = [
-      'SERENAZGO',
-      'PNP',
-      'LIMPIEZA_PUBLICA',
-      'BOMBEROS',
-      'SAMU',
-      'CEM_LINEA_100',
-      'DEFENSA_CIVIL',
-      'POR_REVISAR',
-      'MUNICIPALIDAD',
-      'SERVICIOS_PUBLICOS'
-    ];
-
-    const conteoEntidad = new Map<string, number>();
-    for (const r of lista) {
-      const key = r.entidadDestino || 'SIN_ASIGNAR';
-      conteoEntidad.set(key, (conteoEntidad.get(key) || 0) + 1);
-    }
-
-    const total = lista.length || 1;
-    const porEntidad = Array.from(conteoEntidad.entries())
-      .map(([entidad, cantidad]) => ({
-        entidad,
-        cantidad,
-        porcentaje: Math.round((cantidad / total) * 100)
-      }))
-      .sort((a, b) => b.cantidad - a.cantidad);
-
-    const detalleEntidades = Array.from(new Set([...entidadesBase, ...conteoEntidad.keys()])).map(
-      (entidad) => {
-        const deEntidad = lista.filter((r) => (r.entidadDestino || 'SIN_ASIGNAR') === entidad);
-        return {
-          entidad,
-          total: deEntidad.length,
-          activos: deEntidad.filter(
-            (r) =>
-              r.estado === 'PENDIENTE' ||
-              r.estado === 'DERIVADO' ||
-              r.estado === 'CLASIFICADO' ||
-              r.estado === 'EN_REVISION'
-          ).length,
-          resueltos: deEntidad.filter((r) => r.estado === 'RESUELTO').length,
-          descartados: deEntidad.filter((r) => r.estado === 'DESCARTADO').length
-        };
-      }
-    );
-
-    return {
-      total: lista.length,
-      pendientes,
-      derivados,
-      enRevision,
-      resueltos,
-      descartados,
-      bajaVeracidad,
-      altaSeveridad,
-      whatsapp,
-      web,
-      porEntidad,
-      detalleEntidades
-    };
-  });
+  readonly metricas = computed(() => calcularMetricasOperativas(this.reportes()));
 
   ngOnInit(): void {
     const saved = localStorage.getItem('alerta_abancay_sesion');
@@ -502,24 +417,9 @@ export class PanelOperativoComponent implements OnInit, AfterViewChecked, OnDest
     });
   }
 
-  detectarTipoPorUrl(url: string): TipoMediaOperativo {
-    const limpio = (url || '').split('?')[0].toLowerCase();
-    if (/_audio_|\/audio_|\.(mp3|wav|ogg|m4a|aac|opus)$/.test(limpio)) {
-      return 'AUDIO';
-    }
-    if (/_video_|\/video_|\.(mp4|mov|avi|mkv|webm)$/.test(limpio)) {
-      return 'VIDEO';
-    }
-    return 'IMAGEN';
-  }
+  readonly detectarTipoPorUrl = detectarTipoPorUrl;
 
-  obtenerImagenes(imagenUrl: string | null): string[] {
-    if (!imagenUrl) return [];
-    return imagenUrl
-      .split('|')
-      .map((u) => u.trim())
-      .filter(Boolean);
-  }
+  readonly obtenerImagenes = obtenerImagenes;
 
   abrirEvidenciaOperativa(urls: string[], indice: number, descripcion: string): void {
     if (!urls.length) return;
