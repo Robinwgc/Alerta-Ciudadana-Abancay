@@ -12,6 +12,21 @@ body {
   overflow-x: hidden;
 }
 
+/* Barra discreta, conservando el desplazamiento y su indicador visible. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #477b80 #071725;
+}
+
+html::-webkit-scrollbar { width: 9px; }
+html::-webkit-scrollbar-track { background: #071725; }
+html::-webkit-scrollbar-thumb {
+  background: #477b80;
+  border: 2px solid #071725;
+  border-radius: 999px;
+}
+html::-webkit-scrollbar-thumb:hover { background: #6db2a5; }
+
 button {
   font-family: inherit;
   border-radius: 8px;
