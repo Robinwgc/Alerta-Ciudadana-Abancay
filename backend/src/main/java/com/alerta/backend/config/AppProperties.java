@@ -2,6 +2,8 @@ package com.alerta.backend.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+// Las propiedades de proveedores usadas mediante @Value se documentan en
+// META-INF/additional-spring-configuration-metadata.json para el editor.
 @ConfigurationProperties(prefix = "app")
 public class AppProperties {
 

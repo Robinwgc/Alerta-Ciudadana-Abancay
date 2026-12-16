@@ -3,12 +3,35 @@ package com.alerta.backend.service;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 
 @Component
 public class WhatsAppPayloadMapper {
 
+    public List<MensajeExtraido> extraerTodos(Map<String, Object> payload) {
+        if (payload == null || !(payload.get("entry") instanceof List<?> entries)) {
+            return List.of(extraer(payload));
+        }
+        List<MensajeExtraido> mensajes = new ArrayList<>();
+        for (Object entry : entries) {
+            if (!(entry instanceof Map<?, ?> e) || !(e.get("changes") instanceof List<?> changes)) continue;
+            for (Object change : changes) {
+                if (!(change instanceof Map<?, ?> c) || !(c.get("value") instanceof Map<?, ?> value)
+                        || !(value.get("messages") instanceof List<?> items)) continue;
+                for (Object item : items) {
+                    if (item instanceof Map<?, ?> mensaje) {
+                        mensajes.add(extraer(Map.of("entry", List.of(Map.of("changes", List.of(
+                                Map.of("value", Map.of("messages", List.of(mensaje)))))))));
+                    }
+                }
+            }
+        }
+        return mensajes;
+    }
+
     public record MensajeExtraido(
+            String mensajeId,
             String texto,
             String telefono,
             String ubicacion,
@@ -20,7 +43,7 @@ public class WhatsAppPayloadMapper {
 
     public MensajeExtraido extraer(Map<String, Object> payload) {
         if (payload == null || payload.isEmpty()) {
-            return new MensajeExtraido(null, null, null, null, null, null, null);
+            return new MensajeExtraido(null, null, null, null, null, null, null, null);
         }
 
         String texto = extraerTexto(payload);
@@ -56,6 +79,7 @@ public class WhatsAppPayloadMapper {
         }
 
         return new MensajeExtraido(
+                msg0 == null ? null : extraerString(msg0, "id"),
                 texto,
                 telefono,
                 ubicacion,

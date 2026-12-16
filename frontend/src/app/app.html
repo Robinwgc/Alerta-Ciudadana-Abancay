@@ -1,9 +1,41 @@
-<router-outlet />
+<div class="app-shell">
+  @if (!(vistaActiva() === 'OPERATIVO' && sesionActual())) {
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">A<span>•</span></span>
+        <div>
+          <h1>Alerta Ciudadana<span>Abancay</span></h1>
+          <p>Tu ciudad, nuestra comunidad</p>
+        </div>
+      </div>
 
-<ngx-sonner-toaster
-  position="bottom-right"
-  [theme]="tema.esOscuro() ? 'dark' : 'light'"
-  [richColors]="true"
-  [closeButton]="true"
-  [expand]="false"
-/>
+      <nav class="nav-tabs">
+        <button
+          type="button"
+          [class.active]="vistaActiva() === 'PUBLICO'"
+          (click)="vistaActiva.set('PUBLICO')"
+        >
+          <span aria-hidden="true">◉</span> Radar ciudadano
+        </button>
+        <button
+          type="button"
+          [class.active]="vistaActiva() === 'OPERATIVO'"
+          (click)="vistaActiva.set('OPERATIVO')"
+        >
+          <span aria-hidden="true">▦</span> {{ sesionActual() ? 'Panel: ' + formatearEntidad(sesionActual()!.rol) : 'Acceso institucional' }}
+        </button>
+      </nav>
+    </header>
+  }
+
+  <main [class.container]="!(vistaActiva() === 'OPERATIVO' && sesionActual())">
+    @if (vistaActiva() === 'PUBLICO') {
+      <app-radar-publico />
+    } @else {
+      <app-panel-operativo
+        (sesionCambiada)="sesionActual.set($event)"
+        (irRadarPublico)="vistaActiva.set('PUBLICO')"
+      />
+    }
+  </main>
+</div>

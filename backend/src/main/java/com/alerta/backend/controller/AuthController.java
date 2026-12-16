@@ -47,4 +47,22 @@ public class AuthController {
                 "entidadAsignada", u.getEntidadAsignada()
         ));
     }
+    @PostMapping("/cambiar-password")
+    public ResponseEntity<?> cambiarPassword(@RequestHeader(name = "Authorization", required = false) String authHeader,
+                                              @RequestBody Map<String, String> body) {
+        Optional<Usuario> usuario = authService.validarToken(authHeader);
+        if (usuario.isEmpty()) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Sesion invalida"));
+        try {
+            authService.cambiarPassword(usuario.get(), body.get("actual"), body.get("nueva"));
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        }
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> cerrarSesion(@RequestHeader(name = "Authorization", required = false) String authHeader) {
+        authService.cerrarSesion(authHeader);
+        return ResponseEntity.noContent().build();
+    }
 }

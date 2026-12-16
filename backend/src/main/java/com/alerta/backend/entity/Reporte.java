@@ -47,6 +47,13 @@ public class Reporte {
     @Column(nullable = false)
     private Boolean publico; // true = visible en radar público, false = privado/moderado por Super Admin
 
+    // Nullable para permitir la actualizacion de esquemas con reportes existentes.
+    @Column(name = "whatsapp_notificacion_intentada")
+    private Boolean whatsappNotificacionIntentada;
+
+    @Column(name = "whatsapp_cerrado")
+    private Boolean whatsappCerrado;
+
     @Column(nullable = false, updatable = false)
     private Instant creadoEn;
 
@@ -105,6 +112,11 @@ public class Reporte {
 
     public Boolean getPublico() { return publico; }
     public void setPublico(Boolean publico) { this.publico = publico; }
+
+    public Boolean getWhatsappNotificacionIntentada() { return whatsappNotificacionIntentada; }
+    public void setWhatsappNotificacionIntentada(Boolean valor) { this.whatsappNotificacionIntentada = valor; }
+    public Boolean getWhatsappCerrado() { return whatsappCerrado; }
+    public void setWhatsappCerrado(Boolean valor) { this.whatsappCerrado = valor; }
 
     public Instant getCreadoEn() { return creadoEn; }
     public void setCreadoEn(Instant creadoEn) { this.creadoEn = creadoEn; }

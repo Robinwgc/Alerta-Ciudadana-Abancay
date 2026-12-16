@@ -5,51 +5,60 @@ import com.alerta.backend.dto.ReporteDetalleResponse;
 import com.alerta.backend.dto.ReportePublicoResponse;
 import com.alerta.backend.dto.ReporteRequest;
 import com.alerta.backend.entity.Reporte;
+import com.alerta.backend.mapper.ReporteMapper;
 import com.alerta.backend.repository.ReporteRepository;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
 import java.time.Instant;
+import static com.alerta.backend.service.AgrupacionWhatsApp.*;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 @Service
 public class ReporteService {
-
-    private record NotificacionPendiente(String telefono, String huellaEstado, ScheduledFuture<?> tarea) {}
 
     private final ReporteRepository reporteRepository;
     private final ClasificacionService clasificacionService;
     private final DerivacionService derivacionService;
     private final WhatsAppNotificacionService whatsAppNotificacionService;
+    private final PlanificadorNotificacionesWhatsApp planificador;
     private final ReporteService self;
     private final Object whatsappLock = new Object();
+    private AccesoEvidenciaService accesoEvidencia;
 
-    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-    private final ConcurrentHashMap<Long, NotificacionPendiente> notificacionesProgramadas = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Long, String> ultimaHuellaEnviada = new ConcurrentHashMap<>();
+    @Autowired
+    void configurarAccesoEvidencia(AccesoEvidenciaService acceso) { this.accesoEvidencia = acceso; }
 
+    @Autowired
     public ReporteService(
             ReporteRepository reporteRepository,
             ClasificacionService clasificacionService,
             DerivacionService derivacionService,
             WhatsAppNotificacionService whatsAppNotificacionService,
+            PlanificadorNotificacionesWhatsApp planificador,
             @Lazy ReporteService self
     ) {
         this.reporteRepository = reporteRepository;
         this.clasificacionService = clasificacionService;
         this.derivacionService = derivacionService;
         this.whatsAppNotificacionService = whatsAppNotificacionService;
+        this.planificador = planificador;
         this.self = self;
+    }
+
+    public ReporteService(ReporteRepository repo, ClasificacionService clasificacion, DerivacionService derivacion,
+                          WhatsAppNotificacionService whatsapp, NotificacionConsolidadaService notificacion,
+                          ReporteService self) {
+        this(repo, clasificacion, derivacion, whatsapp,
+                new PlanificadorNotificacionesWhatsApp(notificacion, new EstadoRecepcionWhatsApp()), self);
     }
 
     public ReporteDetalleResponse crearReporte(ReporteRequest request) {
@@ -63,12 +72,28 @@ public class ReporteService {
 
         String contacto = normalizarContacto(request.origenContacto());
 
+        if (accesoEvidencia != null && request.imagenUrl() != null) {
+            for (String url : request.imagenUrl().split("\\|")) {
+                if (accesoEvidencia.yaAsignada(url)) throw new IllegalArgumentException("La evidencia ya pertenece a otro reporte");
+            }
+        }
+
         ReporteDetalleResponse respuesta;
         if ("WHATSAPP".equals(canalNormalizado)) {
             synchronized (whatsappLock) {
                 respuesta = self.procesarCreacionReporte(request, canalNormalizado, contacto);
             }
-            programarNotificacionConsolidadaWhatsApp(respuesta.id(), contacto);
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                Long reporteId = respuesta.id();
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        planificador.programar(reporteId, contacto);
+                    }
+                });
+            } else {
+                planificador.programar(respuesta.id(), contacto);
+            }
             return respuesta;
         }
 
@@ -78,48 +103,6 @@ public class ReporteService {
                     .ifPresent(rep -> whatsAppNotificacionService.enviarRespuestaWhatsApp(contacto, rep));
         }
         return creadaWeb;
-    }
-
-    private void programarNotificacionConsolidadaWhatsApp(Long reporteId, String contacto) {
-        if (reporteId == null || contacto == null || contacto.isBlank()) {
-            return;
-        }
-
-        notificacionesProgramadas.compute(reporteId, (id, actual) -> {
-            if (actual != null && actual.tarea() != null && !actual.tarea().isDone()) {
-                actual.tarea().cancel(false);
-            }
-
-            ScheduledFuture<?> futura = scheduler.schedule(() -> {
-                try {
-                    reporteRepository.findById(id).ifPresent(rep -> {
-                        String huellaActual = construirHuellaNotificacion(rep);
-                        String huellaPrevia = ultimaHuellaEnviada.get(id);
-                        if (!Objects.equals(huellaActual, huellaPrevia)) {
-                            boolean enviado = whatsAppNotificacionService.enviarRespuestaWhatsApp(contacto, rep);
-                            if (enviado) {
-                                ultimaHuellaEnviada.put(id, huellaActual);
-                            }
-                        }
-                    });
-                } finally {
-                    notificacionesProgramadas.remove(id);
-                }
-            }, 2500, TimeUnit.MILLISECONDS);
-
-            return new NotificacionPendiente(contacto, "", futura);
-        });
-    }
-
-    private String construirHuellaNotificacion(Reporte rep) {
-        return String.join("||",
-                Objects.toString(rep.getCategoria(), ""),
-                Objects.toString(rep.getSeveridad(), ""),
-                Objects.toString(rep.getEntidadDestino(), ""),
-                Objects.toString(rep.getUbicacion(), ""),
-                Objects.toString(rep.getDescripcion(), ""),
-                Objects.toString(rep.getImagenUrl(), "")
-        );
     }
 
     @Transactional(readOnly = true)
@@ -136,15 +119,26 @@ public class ReporteService {
         boolean esSoloUbicacion = request.descripcion().startsWith("Ubicacion compartida por WhatsApp");
 
         if ("WHATSAPP".equals(canalNormalizado)) {
-            Optional<Reporte> ultimoOpt = reporteRepository.findTopByCanalOrderByIdDesc("WHATSAPP");
+            Optional<Reporte> candidatoOpt = buscarReporteRecienteParaFusion(contacto);
 
-            if (ultimoOpt.isPresent()) {
-                Reporte previo = ultimoOpt.get();
+            if (candidatoOpt.isPresent()) {
+                Reporte previo = candidatoOpt.get();
                 Instant referenciaTiempo = previo.getCreadoEn() != null ? previo.getCreadoEn() : Instant.now();
                 long segundosDesdeUltimo = Math.abs(Duration.between(referenciaTiempo, Instant.now()).getSeconds());
 
-                if (segundosDesdeUltimo <= 300) { // 5 minutos
+                // Una nueva descripcion despues de la orientacion inicia otro caso.
+                // Ubicaciones y adjuntos sin texto siguen pudiendo completar el caso.
+                boolean iniciaOtroReporte = Boolean.TRUE.equals(previo.getWhatsappCerrado())
+                        || (Boolean.TRUE.equals(previo.getWhatsappNotificacionIntentada())
+                        && !esDescripcionGenerica(request.descripcion()));
+                if (segundosDesdeUltimo <= 300 && !iniciaOtroReporte) {
+                    boolean yaEstabaDerivado = "DERIVADO".equalsIgnoreCase(previo.getEstado())
+                            || "CLASIFICADO".equalsIgnoreCase(previo.getEstado());
+
                     if (esSoloUbicacion) {
+                        String ubicacionPrevia = previo.getUbicacion();
+                        String imagenPrevia = previo.getImagenUrl();
+
                         if (request.ubicacion() != null && !request.ubicacion().isBlank()) {
                             previo.setUbicacion(request.ubicacion().trim());
                         }
@@ -154,9 +148,20 @@ public class ReporteService {
                         if (previo.getOrigenContacto() == null && contacto != null) {
                             previo.setOrigenContacto(contacto);
                         }
+
+                        boolean cambioUbi = !Objects.equals(ubicacionPrevia, previo.getUbicacion());
+                        boolean cambioImg = !Objects.equals(imagenPrevia, previo.getImagenUrl());
+
+                        if (!cambioUbi && !cambioImg) {
+                            return toDetalleResponse(previo);
+                        }
+
                         Reporte guardadoUbi = reporteRepository.saveAndFlush(previo);
-                        derivacionService.derivarReporte(guardadoUbi);
-                        return toDetalleResponse(reporteRepository.saveAndFlush(guardadoUbi));
+                        if (!yaEstabaDerivado) {
+                            derivacionService.derivarReporte(guardadoUbi);
+                            return toDetalleResponse(reporteRepository.saveAndFlush(guardadoUbi));
+                        }
+                        return toDetalleResponse(guardadoUbi);
                     }
 
                     String ubicacionCombinada = (request.ubicacion() != null && !request.ubicacion().isBlank())
@@ -165,24 +170,7 @@ public class ReporteService {
 
                     String descPrevia = previo.getDescripcion() == null ? "" : previo.getDescripcion().trim();
                     String descNueva = request.descripcion().trim();
-                    boolean previoEraGenerico = descPrevia.startsWith("Ubicacion compartida por WhatsApp")
-                            || "Evidencia fotografica enviada por WhatsApp".equalsIgnoreCase(descPrevia)
-                            || "Evidencia en video enviada por WhatsApp".equalsIgnoreCase(descPrevia)
-                            || "Nota de audio enviada por WhatsApp".equalsIgnoreCase(descPrevia);
-
-                    String descripcionFinal;
-                    if (previoEraGenerico || descPrevia.isBlank() || descPrevia.equalsIgnoreCase(descNueva)) {
-                        descripcionFinal = descNueva;
-                    } else if (descNueva.equalsIgnoreCase("Evidencia fotografica enviada por WhatsApp")
-                            || descNueva.equalsIgnoreCase("Evidencia en video enviada por WhatsApp")
-                            || descNueva.equalsIgnoreCase("Nota de audio enviada por WhatsApp")
-                            || descPrevia.toLowerCase(Locale.ROOT).contains(descNueva.toLowerCase(Locale.ROOT))) {
-                        descripcionFinal = descPrevia;
-                    } else if (descNueva.toLowerCase(Locale.ROOT).contains(descPrevia.toLowerCase(Locale.ROOT))) {
-                        descripcionFinal = descNueva;
-                    } else {
-                        descripcionFinal = descPrevia + " | " + descNueva;
-                    }
+                    String descripcionFinal = combinarDescripciones(descPrevia, descNueva);
 
                     String imagenNueva = (request.imagenUrl() == null || request.imagenUrl().isBlank())
                             ? null
@@ -197,12 +185,6 @@ public class ReporteService {
                         return toDetalleResponse(previo);
                     }
 
-                    ClasificacionResultado clasif = clasificacionService.clasificar(
-                            descripcionFinal,
-                            ubicacionCombinada,
-                            imagenFinal
-                    );
-
                     previo.setDescripcion(descripcionFinal);
                     if (ubicacionCombinada != null && !ubicacionCombinada.isBlank()) {
                         previo.setUbicacion(ubicacionCombinada);
@@ -213,14 +195,28 @@ public class ReporteService {
                     if (previo.getOrigenContacto() == null && contacto != null) {
                         previo.setOrigenContacto(contacto);
                     }
-                    previo.setCategoria(clasif.categoria());
-                    previo.setSeveridad(clasif.severidad());
-                    previo.setEntidadDestino(clasif.entidadDestino());
-                    previo.setScoreVeracidad(clasif.scoreVeracidad());
+
+                    if (!yaEstabaDerivado || !mismaDescripcion || !mismaImagen) {
+                        ClasificacionResultado clasif = clasificacionService.clasificar(
+                                descripcionFinal,
+                                previo.getUbicacion(),
+                                previo.getImagenUrl()
+                        );
+                        previo.setCategoria(clasif.categoria());
+                        previo.setSeveridad(clasif.severidad());
+                        previo.setEntidadDestino(clasif.entidadDestino());
+                        previo.setScoreVeracidad(clasif.scoreVeracidad());
+                        if (PrivacidadReporte.esSensible(clasif.categoria(), clasif.entidadDestino())) {
+                            previo.setPublico(false);
+                        }
+                    }
 
                     Reporte guardadoPrevio = reporteRepository.saveAndFlush(previo);
-                    derivacionService.derivarReporte(guardadoPrevio);
-                    return toDetalleResponse(reporteRepository.saveAndFlush(guardadoPrevio));
+                    if (!yaEstabaDerivado) {
+                        derivacionService.derivarReporte(guardadoPrevio);
+                        return toDetalleResponse(reporteRepository.saveAndFlush(guardadoPrevio));
+                    }
+                    return toDetalleResponse(guardadoPrevio);
                 }
             }
         }
@@ -248,7 +244,10 @@ public class ReporteService {
         reporte.setEntidadDestino(clasificacion.entidadDestino());
         reporte.setScoreVeracidad(clasificacion.scoreVeracidad());
         reporte.setEstado("PENDIENTE");
-        reporte.setPublico(true);
+        // Los casos de violencia y los mensajes multimedia sin descripcion pueden
+        // contener datos sensibles; requieren revision antes de publicarse.
+        reporte.setPublico(PrivacidadReporte.publicoAlCrear(
+                clasificacion.categoria(), clasificacion.entidadDestino(), canalNormalizado, request.descripcion()));
 
         Reporte guardado = reporteRepository.saveAndFlush(reporte);
         derivacionService.derivarReporte(guardado);
@@ -257,37 +256,34 @@ public class ReporteService {
         return toDetalleResponse(actualizado);
     }
 
-    private String combinarUrls(String actual, String nueva) {
-        if (nueva == null || nueva.isBlank()) {
-            return (actual == null || actual.isBlank()) ? null : actual.trim();
+    private Optional<Reporte> buscarReporteRecienteParaFusion(String contacto) {
+        // Nunca mezclar reportes de remitentes desconocidos.
+        if (contacto == null || contacto.isBlank()) return Optional.empty();
+        Optional<Reporte> ultimoOpt = reporteRepository.findTopByCanalOrderByIdDesc("WHATSAPP");
+        if (ultimoOpt.isEmpty()) {
+            return Optional.empty();
         }
-        if (actual == null || actual.isBlank()) {
-            return nueva.trim();
+        Reporte ultimo = ultimoOpt.get();
+        String contactoPrevio = normalizarContacto(ultimo.getOrigenContacto());
+        if (contacto.equals(contactoPrevio)) {
+            return ultimoOpt;
         }
-        List<String> partes = new java.util.ArrayList<>(
-                List.of(actual.split("\\|"))
-        );
-        for (String p : nueva.split("\\|")) {
-            String limp = p.trim();
-            if (!limp.isBlank() && !partes.contains(limp)) {
-                partes.add(limp);
-            }
-        }
-        return String.join("|", partes);
+        return reporteRepository.findAllByOrderByCreadoEnDesc().stream()
+                .filter(r -> "WHATSAPP".equalsIgnoreCase(r.getCanal()))
+                .filter(r -> contacto.equals(normalizarContacto(r.getOrigenContacto())))
+                .findFirst();
     }
 
-    private String normalizarContacto(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        String soloDigitos = raw.replaceAll("\\D+", "");
-        if (soloDigitos.isBlank()) {
-            return raw.trim();
-        }
-        if (soloDigitos.length() == 9 && soloDigitos.startsWith("9")) {
-            return "51" + soloDigitos;
-        }
-        return soloDigitos;
+    @Transactional
+    public boolean cerrarReporteWhatsApp(String telefono) {
+        String contacto = normalizarContacto(telefono);
+        Optional<Reporte> candidato = buscarReporteRecienteParaFusion(contacto);
+        if (candidato.isEmpty()) return false;
+        Reporte reporte = candidato.get();
+        if (reporte.getCreadoEn() == null || Duration.between(reporte.getCreadoEn(), Instant.now()).getSeconds() > 300) return false;
+        reporte.setWhatsappCerrado(true);
+        reporteRepository.saveAndFlush(reporte);
+        return true;
     }
 
     @Transactional(readOnly = true)
@@ -295,7 +291,7 @@ public class ReporteService {
         return reporteRepository
                 .findByPublicoTrueAndEstadoNotIgnoreCaseAndScoreVeracidadGreaterThanEqualOrderByCreadoEnDesc("DESCARTADO", 35)
                 .stream()
-                .map(this::toPublicoResponse)
+                .map(ReporteMapper::publico)
                 .toList();
     }
 
@@ -306,8 +302,17 @@ public class ReporteService {
                 : reporteRepository.findByEntidadDestinoIgnoreCaseOrderByCreadoEnDesc(entidadDestino.trim());
 
         return lista.stream()
-                .map(this::toDetalleResponse)
+                .map(r -> toDetalleResponse(r, true))
                 .toList();
+    }
+
+    @Transactional
+    public ReporteDetalleResponse corregirClasificacion(Long id, String categoria, String severidad, String entidad) {
+        CorreccionClasificacion.validar(categoria, severidad, entidad);
+        Reporte reporte = reporteRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Reporte no encontrado"));
+        CorreccionClasificacion.aplicar(reporte, categoria, severidad, entidad);
+        return toDetalleResponse(reporteRepository.save(reporte));
     }
 
     @Transactional
@@ -330,43 +335,21 @@ public class ReporteService {
         Reporte reporte = reporteRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Reporte no encontrado con id: " + id));
 
+        if (esPublico && PrivacidadReporte.esSensible(reporte.getCategoria(), reporte.getEntidadDestino())) {
+            throw new IllegalArgumentException("Los reportes de violencia o proteccion de menores deben permanecer privados");
+        }
+
         reporte.setPublico(esPublico);
         return toDetalleResponse(reporteRepository.save(reporte));
     }
 
-    private ReportePublicoResponse toPublicoResponse(Reporte r) {
-        return new ReportePublicoResponse(
-                r.getId(),
-                r.getCategoria(),
-                r.getSeveridad(),
-                r.getEntidadDestino(),
-                r.getUbicacion(),
-                r.getDescripcion(),
-                r.getImagenUrl(),
-                r.getCanal(),
-                r.getScoreVeracidad(),
-                r.getEstado(),
-                Boolean.TRUE.equals(r.getPublico()),
-                r.getCreadoEn()
-        );
+    private ReporteDetalleResponse toDetalleResponse(Reporte r) {
+        return toDetalleResponse(r, false);
     }
 
-    private ReporteDetalleResponse toDetalleResponse(Reporte r) {
-        return new ReporteDetalleResponse(
-                r.getId(),
-                r.getCategoria(),
-                r.getSeveridad(),
-                r.getEntidadDestino(),
-                r.getUbicacion(),
-                r.getDescripcion(),
-                r.getImagenUrl(),
-                r.getCanal(),
-                r.getOrigenContacto(),
-                r.getScoreVeracidad(),
-                r.getEstado(),
-                r.getNotaAtencion(),
-                Boolean.TRUE.equals(r.getPublico()),
-                r.getCreadoEn()
-        );
+    private ReporteDetalleResponse toDetalleResponse(Reporte r, boolean paraOperador) {
+        String evidencias = paraOperador && accesoEvidencia != null
+                ? accesoEvidencia.firmarParaOperador(r) : r.getImagenUrl();
+        return ReporteMapper.detalle(r, evidencias);
     }
 }

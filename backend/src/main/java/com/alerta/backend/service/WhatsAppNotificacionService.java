@@ -17,12 +17,6 @@ public class WhatsAppNotificacionService {
 
     private static final Logger log = LoggerFactory.getLogger(WhatsAppNotificacionService.class);
 
-    private static final String AVISO_IA_PRIVACIDAD =
-            "🔒 *Aviso de Privacidad y Uso de IA:* Este reporte es procesado automáticamente " +
-            "con Inteligencia Artificial para clasificar la incidencia y orientarte a la entidad " +
-            "competente. Los datos enviados se utilizan exclusivamente con fines de gestión y " +
-            "monitoreo ciudadano conforme a la normativa de protección de datos personales.";
-
     private final AppProperties appProperties;
     private final RestTemplate restTemplate = new RestTemplate();
 
@@ -31,41 +25,18 @@ public class WhatsAppNotificacionService {
     }
 
     public String construirMensajeOrientacion(Reporte reporte) {
-        String entidad = reporte.getEntidadDestino() != null
-                ? reporte.getEntidadDestino().trim().toUpperCase()
-                : "MUNICIPALIDAD";
-
-        ContactoEntidad contacto = obtenerContactoAbancay(entidad);
-        String categoriaLegible = formatear(reporte.getCategoria());
-        String severidadLegible = formatear(reporte.getSeveridad());
-        String ubicacionLegible = (reporte.getUbicacion() != null && !reporte.getUbicacion().isBlank())
-                ? reporte.getUbicacion().trim()
-                : "Abancay";
-
-        return String.format(
-                "🚨 *Alerta Ciudadana Abancay — Registro #%d*\n\n" +
-                "Tu reporte fue analizado y clasificado:\n" +
-                "• *Tipo de incidencia:* %s\n" +
-                "• *Severidad:* %s\n" +
-                "• *Ubicación:* %s\n\n" +
-                "🏛️ *Entidad a la que corresponde:* %s\n" +
-                "📞 *Teléfono / Canal de contacto:* %s\n" +
-                "💡 *Orientación:* %s\n\n" +
-                "%s\n\n" +
-                "Puedes consultar el Radar Público de Alerta Ciudadana Abancay.",
-                reporte.getId(),
-                categoriaLegible,
-                severidadLegible,
-                ubicacionLegible,
-                contacto.nombreEntidad(),
-                contacto.telefono(),
-                contacto.recomendacion(),
-                AVISO_IA_PRIVACIDAD
-        );
+        return MensajeOrientacion.construir(reporte);
     }
 
     public boolean enviarRespuestaWhatsApp(String telefonoDestino, Reporte reporte) {
-        String mensaje = construirMensajeOrientacion(reporte);
+        return enviarTextoWhatsApp(telefonoDestino, construirMensajeOrientacion(reporte), reporte.getId());
+    }
+
+    public boolean enviarTextoWhatsApp(String telefonoDestino, String mensaje) {
+        return enviarTextoWhatsApp(telefonoDestino, mensaje, null);
+    }
+
+    private boolean enviarTextoWhatsApp(String telefonoDestino, String mensaje, Long reporteId) {
 
         if (telefonoDestino == null || telefonoDestino.isBlank()) {
             return false;
@@ -99,7 +70,7 @@ public class WhatsAppNotificacionService {
 
         try {
             restTemplate.postForEntity(url, new HttpEntity<>(payload, headers), String.class);
-            log.info("Mensaje de orientación enviado por WhatsApp a {} para reporte #{}", numeroLimpio, reporte.getId());
+            log.info("Mensaje enviado por WhatsApp a {} para reporte #{}", numeroLimpio, reporteId);
             return true;
         } catch (Exception ex) {
             log.warn("No se pudo enviar mensaje por WhatsApp a {}: {}", numeroLimpio, ex.getMessage());
@@ -107,39 +78,4 @@ public class WhatsAppNotificacionService {
         }
     }
 
-    private ContactoEntidad obtenerContactoAbancay(String entidad) {
-        return switch (entidad) {
-            case "PNP" -> new ContactoEntidad(
-                    "Policía Nacional del Perú — Comisaría de Abancay",
-                    "Emergencias 105 | Comisaría Abancay: (083) 321-073",
-                    "Si presencias un delito en curso o peligro inmediato, llama al 105 o acércate a la comisaría más cercana."
-            );
-            case "SERENAZGO" -> new ContactoEntidad(
-                    "Serenazgo Municipal de Abancay",
-                    "Central de Seguridad Ciudadana: (083) 321-195",
-                    "Corresponde a patrullaje preventivo, alteración del orden, ruidos molestos o apoyo en vía pública."
-            );
-            case "LIMPIEZA_PUBLICA" -> new ContactoEntidad(
-                    "Subgerencia de Limpieza Pública y Ornato — Municipalidad de Abancay",
-                    "Municipalidad Provincial de Abancay: (083) 321-195",
-                    "Indica la calle o referencia exacta del punto de acumulación de residuos o desmonte para su programación."
-            );
-            case "SERVICIOS_PUBLICOS" -> new ContactoEntidad(
-                    "Servicios Públicos — EMUSAP Abancay / Electro Sur Este",
-                    "EMUSAP (Agua/Desagüe): (083) 321-136 | Electro Sur Este (Luz): 0801-71100",
-                    "Ten a la mano la referencia del sector o número de suministro si se trata de fuga, corte o poste dañado."
-            );
-            default -> new ContactoEntidad(
-                    "Municipalidad Provincial de Abancay",
-                    "Central / Atención al Ciudadano: (083) 321-195",
-                    "Corresponde a gestión municipal, infraestructura vial, pistas, veredas, semáforos o tránsito."
-            );
-        };
-    }
-
-    private String formatear(String valor) {
-        return valor == null ? "" : valor.replace("_", " ");
-    }
-
-    private record ContactoEntidad(String nombreEntidad, String telefono, String recomendacion) {}
 }

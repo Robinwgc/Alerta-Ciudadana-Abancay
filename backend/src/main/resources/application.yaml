@@ -30,10 +30,24 @@ management:
 
 app:
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
+  ia:
+    timeout-ms: ${IA_TIMEOUT_MS:20000}
+  groq:
+    api-key: ${GROQ_API_KEY:}
+    model: ${GROQ_MODEL:qwen/qwen3.8-27b}
+    audio-model: ${GROQ_AUDIO_MODEL:whisper-large-v3-turbo}
+  openrouter:
+    api-key: ${OPENROUTER_API_KEY:}
+    model: ${OPENROUTER_MODEL:openrouter/free}
   gemini:
     api-key: ${GEMINI_API_KEY:}
     model: ${GEMINI_MODEL:gemini-3.8-flash}
     timeout-ms: ${GEMINI_TIMEOUT_MS:30000}
+  deepseek:
+    enabled: ${DEEPSEEK_ENABLED:false}
+    api-key: ${DEEPSEEK_API_KEY:}
+    model: ${DEEPSEEK_MODEL:deepseek-flash}
+    timeout-ms: ${DEEPSEEK_TIMEOUT_MS:15000}
   whatsapp:
     verify-token: ${WHATSAPP_VERIFY_TOKEN:alerta_abancay_2026}
     access-token: ${WHATSAPP_ACCESS_TOKEN:}

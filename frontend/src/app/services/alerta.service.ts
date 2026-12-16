@@ -33,6 +33,16 @@ export class AlertaService {
     return this.http.post<LoginResponse>(`${this.apiUrl}/auth/login`, { email, password });
   }
 
+  cambiarPassword(token: string, actual: string, nueva: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/auth/cambiar-password`, { actual, nueva }, {
+      headers: this.buildAuthHeaders(token)
+    });
+  }
+
+  cerrarSesion(token: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/auth/logout`, {}, { headers: this.buildAuthHeaders(token) });
+  }
+
   listarOperativos(token: string, entidad?: string): Observable<ReporteDetalle[]> {
     let params = new HttpParams();
     if (entidad && entidad !== 'TODAS') {
@@ -67,6 +77,11 @@ export class AlertaService {
       { publico: esPublico },
       { headers: this.buildAuthHeaders(token) }
     );
+  }
+
+  corregirClasificacion(token: string, id: number, categoria: string, severidad: string, entidadDestino: string): Observable<ReporteDetalle> {
+    return this.http.patch<ReporteDetalle>(`${this.apiUrl}/reportes/${id}/clasificacion`,
+      { categoria, severidad, entidadDestino }, { headers: this.buildAuthHeaders(token) });
   }
 
   private buildAuthHeaders(token: string): HttpHeaders {

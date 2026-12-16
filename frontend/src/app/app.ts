@@ -1,15 +1,20 @@
-import { Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { NgxSonnerToaster } from 'ngx-sonner';
-import { ThemeService } from './services/theme.service';
+import { Component, signal } from '@angular/core';
+import { RadarPublicoComponent } from './components/radar-publico/radar-publico';
+import { PanelOperativoComponent } from './components/panel-operativo/panel-operativo';
+import { LoginResponse } from './models/alerta.models';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NgxSonnerToaster],
+  imports: [RadarPublicoComponent, PanelOperativoComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
 export class App {
-  readonly tema = inject(ThemeService);
+  readonly vistaActiva = signal<'PUBLICO' | 'OPERATIVO'>('PUBLICO');
+  readonly sesionActual = signal<LoginResponse | null>(null);
+
+  formatearEntidad(entidad: string): string {
+    return (entidad || '').replace(/_/g, ' ');
+  }
 }

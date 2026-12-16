@@ -1,35 +1,28 @@
+import { detectarTipoPorUrl, obtenerImagenes } from '../../services/evidencia-utils';
 import {
   AfterViewInit,
   Component,
   ElementRef,
-  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
   computed,
-  effect,
   inject,
   signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import * as L from 'leaflet';
-import { firstValueFrom } from 'rxjs';
 import { AlertaService } from '../../services/alerta.service';
 import { AlertaModalService } from '../../services/alerta-modal.service';
 import { GeoAbancayService } from '../../services/geo-abancay.service';
-import { ThemeService } from '../../services/theme.service';
-import { ReporteDetalle, ReportePublico } from '../../models/alerta.models';
-import { IconComponent } from '../icon/icon';
+import { ReportePublico } from '../../models/alerta.models';
+import { EnvioReporteWebService } from '../../services/envio-reporte-web.service';
+import { CampoFiltroRadar, FiltrosRadarComponent } from './filtros-radar/filtros-radar';
+import { filtrarReportes } from './filtros-radar/filtrar-reportes';
+import { MapaRadar } from './mapa-radar';
+import { MapaSelectorUbicacion } from './mapa-selector-ubicacion';
+import { EvidenciasPendientes } from './evidencias-pendientes';
 
-type TipoMedia = 'IMAGEN' | 'AUDIO' | 'VIDEO';
-
-interface EvidenciaPendiente {
-  file: File;
-  nombre: string;
-  preview: string;
-  tipo: TipoMedia;
-}
 
 interface CarruselEvidencia {
   urls: string[];
@@ -37,56 +30,37 @@ interface CarruselEvidencia {
   descripcion: string;
 }
 
-interface CategoriaFiltro {
-  valor: string;
-  etiqueta: string;
-  icono: string;
-}
-
 @Component({
   selector: 'app-radar-publico',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent],
+  imports: [CommonModule, FormsModule, FiltrosRadarComponent],
   templateUrl: './radar-publico.html',
   styleUrl: './radar-publico.css'
 })
 export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly alertaService = inject(AlertaService);
+  private readonly envioReporte = inject(EnvioReporteWebService);
   private readonly alertaModal = inject(AlertaModalService);
   private readonly geoService = inject(GeoAbancayService);
-  private readonly themeService = inject(ThemeService);
 
   @ViewChild('fileInputEvidencia')
   private fileInputEvidencia?: ElementRef<HTMLInputElement>;
 
   private pollingTimer: ReturnType<typeof setInterval> | null = null;
-  private map: L.Map | null = null;
-  private markersLayer: L.LayerGroup | null = null;
-  private tileLayer: L.TileLayer | null = null;
-  private readonly markersPorId = new Map<number, L.Marker>();
-  private ultimaFirmaMapa = '';
+  private readonly mapaRadar = new MapaRadar(this.geoService);
+  private readonly mapaSelector = new MapaSelectorUbicacion();
+  private readonly gestorEvidencias = new EvidenciasPendientes();
 
   readonly sectoresAbancay = this.geoService.sectoresAbancay;
-  readonly esqueletos = [1, 2, 3];
-
-  readonly categoriasFiltro: CategoriaFiltro[] = [
-    { valor: 'TODAS', etiqueta: 'Todas', icono: 'layers' },
-    { valor: 'SEGURIDAD', etiqueta: 'Seguridad', icono: 'shield' },
-    { valor: 'LIMPIEZA', etiqueta: 'Limpieza', icono: 'trash' },
-    { valor: 'VIALIDAD', etiqueta: 'Vialidad', icono: 'navigation' },
-    { valor: 'SERVICIOS', etiqueta: 'Servicios', icono: 'activity' },
-    { valor: 'OTRO', etiqueta: 'Otros', icono: 'grid' }
-  ];
 
   readonly reportes = signal<ReportePublico[]>([]);
   readonly cargando = signal(false);
-  readonly errorCarga = signal(false);
   readonly ultimaActualizacion = signal<Date | null>(null);
   readonly reporteEnfocado = signal<ReportePublico | null>(null);
 
   readonly filtroCategoria = signal('TODAS');
   readonly filtroEntidad = signal('TODAS');
-  readonly filtroSector = signal('TODOS');
+  readonly filtroSector = signal('');
   readonly filtroEstado = signal('TODOS');
   readonly textoBusqueda = signal('');
 
@@ -100,49 +74,17 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly formUbicacion = signal('');
   readonly obteniendoUbicacion = signal(false);
   readonly estadoUbicacion = signal<string | null>(null);
-  readonly evidenciasPendientes = signal<EvidenciaPendiente[]>([]);
+  readonly mostrarMapaSelector = signal(false);
+  readonly evidenciasPendientes = this.gestorEvidencias.elementos;
   readonly formContacto = signal('');
   readonly aceptaPrivacidadIA = signal(true);
   readonly enviando = signal(false);
   readonly errorEnvio = signal<string | null>(null);
-  readonly arrastrandoArchivos = signal(false);
 
-  readonly reportesFiltrados = computed(() => {
-    const q = this.textoBusqueda().trim().toLowerCase();
-    return this.reportes().filter((r) => {
-      const okCat = this.filtroCategoria() === 'TODAS' || r.categoria === this.filtroCategoria();
-      const okEnt = this.filtroEntidad() === 'TODAS' || r.entidadDestino === this.filtroEntidad();
-      const okEst = this.filtroEstado() === 'TODOS' || r.estado === this.filtroEstado();
-      const sector = this.filtroSector();
-      const okSec =
-        sector === 'TODOS' ||
-        (r.ubicacion || '').toLowerCase().includes(sector.split('/')[0].trim().toLowerCase());
-      const okTexto =
-        !q ||
-        (r.descripcion || '').toLowerCase().includes(q) ||
-        (r.ubicacion || '').toLowerCase().includes(q) ||
-        (r.entidadDestino || '').toLowerCase().includes(q);
-
-      return okCat && okEnt && okEst && okSec && okTexto;
-    });
-  });
-
-  readonly hayFiltrosActivos = computed(
-    () =>
-      this.textoBusqueda().trim() !== '' ||
-      this.filtroCategoria() !== 'TODAS' ||
-      this.filtroEntidad() !== 'TODAS' ||
-      this.filtroSector() !== 'TODOS' ||
-      this.filtroEstado() !== 'TODOS'
-  );
-
-  readonly conteoCategorias = computed(() => {
-    const mapa = new Map<string, number>([['TODAS', this.reportes().length]]);
-    for (const reporte of this.reportes()) {
-      mapa.set(reporte.categoria, (mapa.get(reporte.categoria) || 0) + 1);
-    }
-    return mapa;
-  });
+  readonly reportesFiltrados = computed(() => filtrarReportes(this.reportes(), {
+    texto: this.textoBusqueda(), sector: this.filtroSector(), categoria: this.filtroCategoria(),
+    entidad: this.filtroEntidad(), estado: this.filtroEstado()
+  }));
 
   readonly totalPaginas = computed(() => {
     const total = this.reportesFiltrados().length;
@@ -155,39 +97,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.reportesFiltrados().slice(inicio, inicio + this.tamanioPagina);
   });
 
-  readonly paginasVisibles = computed(() => {
-    const total = this.totalPaginas();
-    const actual = Math.min(this.paginaActual(), total);
-    const inicio = Math.max(1, Math.min(actual - 2, total - 4));
-    const fin = Math.min(total, inicio + 4);
-    return Array.from({ length: fin - inicio + 1 }, (_, i) => inicio + i);
-  });
-
   readonly stats = computed(() => this.geoService.calcularEstadisticas(this.reportes()));
-
-  readonly tasaResolucion = computed(() => {
-    const s = this.stats();
-    return s.total ? Math.round((s.resueltas / s.total) * 100) : 0;
-  });
-
-  readonly porcentajeWhatsApp = computed(() => {
-    const s = this.stats();
-    return s.total ? Math.round((s.whatsappCount / s.total) * 100) : 0;
-  });
-
-  readonly porcentajeWeb = computed(() => {
-    const s = this.stats();
-    return s.total ? Math.round((s.webCount / s.total) * 100) : 0;
-  });
-
-  constructor() {
-    effect(() => {
-      this.themeService.tema();
-      if (this.map) {
-        this.aplicarCapaBase();
-      }
-    });
-  }
 
   ngOnInit(): void {
     this.cargarReportes();
@@ -195,179 +105,55 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.initMapa();
+    const elemento = document.getElementById('mapa-abancay');
+    if (elemento) {
+      this.mapaRadar.iniciar(elemento);
+      this.renderizarMarcadores();
+    }
   }
 
   ngOnDestroy(): void {
+    this.destruirMapaSelector();
     this.liberarTodasLasPreviews();
-    if (this.pollingTimer) {
-      clearInterval(this.pollingTimer);
-    }
-    if (this.map) {
-      this.map.remove();
-      this.map = null;
-    }
+    if (this.pollingTimer) clearInterval(this.pollingTimer);
+    this.mapaRadar.destruir();
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.modalEvidencia()) {
-      this.modalEvidencia.set(null);
-      return;
-    }
-    if (this.mostrarFormulario() && !this.enviando()) {
-      this.cerrarModalReporte();
-    }
-  }
-
-  private initMapa(): void {
-    const el = document.getElementById('mapa-abancay');
-    if (!el || this.map) return;
-
-    this.map = L.map('mapa-abancay', {
-      center: [-13.6339, -72.8814],
-      zoom: 14,
-      zoomControl: false
-    });
-
-    L.control.zoom({ position: 'bottomright' }).addTo(this.map);
-    this.aplicarCapaBase();
-    this.markersLayer = L.layerGroup().addTo(this.map);
-    this.renderSiCambio();
-  }
-
-  private aplicarCapaBase(): void {
-    if (!this.map) return;
-
-    if (this.tileLayer) {
-      this.map.removeLayer(this.tileLayer);
-      this.tileLayer = null;
-    }
-
-    const oscuro = this.themeService.esOscuro();
-    this.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-      maxZoom: 19,
-      className: oscuro ? 'map-tiles-dark' : ''
-    }).addTo(this.map);
-  }
-
-  private renderSiCambio(): void {
-    const firma = JSON.stringify(
-      this.reportesFiltrados().map((r) => [r.id, r.severidad, r.estado, r.ubicacion, r.categoria])
-    );
-    if (firma === this.ultimaFirmaMapa) return;
-    this.ultimaFirmaMapa = firma;
-    this.renderMarcadores();
-  }
-
-  private renderMarcadores(): void {
-    if (!this.map || !this.markersLayer) return;
-
-    this.markersLayer.clearLayers();
-    this.markersPorId.clear();
-
-    this.reportesFiltrados().forEach((reporte, index) => {
-      const pos = this.geoService.resolverCoordenada(reporte, index);
-      const severidad = (reporte.severidad || 'BAJA').toLowerCase();
-      const claseSeveridad = ['alta', 'media', 'baja'].includes(severidad) ? severidad : 'baja';
-
-      const icono = L.divIcon({
-        className: 'map-pin-wrap',
-        html: `<span class="pin-marker pin-${claseSeveridad}"></span>`,
-        iconSize: [22, 22],
-        iconAnchor: [11, 22],
-        popupAnchor: [0, -22]
-      });
-
-      const marcador = L.marker([pos.lat, pos.lng], {
-        icon: icono,
-        title: `Reporte #${reporte.id} · ${this.formatearEtiqueta(reporte.categoria)}`,
-        riseOnHover: true
-      });
-
-      marcador.bindPopup(this.construirPopup(reporte));
-      marcador.addTo(this.markersLayer!);
-      this.markersPorId.set(reporte.id, marcador);
-    });
-  }
-
-  private construirPopup(reporte: ReportePublico): string {
-    const descripcion = reporte.descripcion || '';
-    const recortada = descripcion.length > 130 ? `${descripcion.slice(0, 130)}…` : descripcion;
-    return `<div class="map-popup">
-      <span class="map-popup-id">#${reporte.id} · ${this.escaparHtml(reporte.severidad)}</span>
-      <strong>${this.escaparHtml(this.etiquetaCategoria(reporte.categoria))}</strong>
-      <p>${this.escaparHtml(recortada)}</p>
-      <div class="map-popup-meta">
-        <span class="tag">${this.escaparHtml(reporte.ubicacion || 'Abancay')}</span>
-        <span class="tag entidad">${this.escaparHtml(this.formatearEtiqueta(reporte.entidadDestino))}</span>
-      </div>
-    </div>`;
+  private renderizarMarcadores(): void {
+    this.mapaRadar.mostrar(this.reportesFiltrados());
   }
 
   async centrarEnReporte(reporte: ReportePublico, index: number): Promise<void> {
-    if (!this.map) return;
-
     this.reporteEnfocado.set(reporte);
-    const pos = await this.geoService.resolverCoordenadaAsync(reporte, index);
-    this.map.setView([pos.lat, pos.lng], 17, { animate: true });
-
-    const marcador = this.markersPorId.get(reporte.id);
-    if (marcador) {
-      marcador.setLatLng([pos.lat, pos.lng]);
-      marcador.openPopup();
-    }
-
-    document.getElementById('mapa-incidencias')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
-    });
+    await this.mapaRadar.centrar(reporte, index);
   }
 
   limpiarMapa(): void {
     this.reporteEnfocado.set(null);
-    this.map?.closePopup();
-    this.map?.setView([-13.6339, -72.8814], 14, { animate: true });
+    this.mapaRadar.restablecer(this.reportesFiltrados());
   }
-
   cambiarFiltro(fn: () => void): void {
     fn();
     this.paginaActual.set(1);
-    const enfocado = this.reporteEnfocado();
-    if (enfocado && !this.reportesFiltrados().some((r) => r.id === enfocado.id)) {
-      this.reporteEnfocado.set(null);
-    }
-    this.renderSiCambio();
-  }
-
-  limpiarFiltros(): void {
-    this.textoBusqueda.set('');
-    this.filtroCategoria.set('TODAS');
-    this.filtroEntidad.set('TODAS');
-    this.filtroSector.set('TODOS');
-    this.filtroEstado.set('TODOS');
-    this.paginaActual.set(1);
     this.reporteEnfocado.set(null);
-    this.renderSiCambio();
+    this.renderizarMarcadores();
   }
 
-  contarCategoria(valor: string): number {
-    return this.conteoCategorias().get(valor) || 0;
+  actualizarFiltro(evento: { campo: CampoFiltroRadar; valor: string }): void {
+    const filtros = {
+      texto: this.textoBusqueda,
+      sector: this.filtroSector,
+      categoria: this.filtroCategoria,
+      entidad: this.filtroEntidad,
+      estado: this.filtroEstado
+    };
+    this.cambiarFiltro(() => filtros[evento.campo].set(evento.valor));
   }
 
   irAPagina(pag: number): void {
     if (pag >= 1 && pag <= this.totalPaginas()) {
       this.paginaActual.set(pag);
     }
-  }
-
-  irAlMapa(): void {
-    document.getElementById('mapa-incidencias')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
-    });
   }
 
   cargarReportes(silencioso = false): void {
@@ -377,14 +163,12 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.alertaService.listarPublicos().subscribe({
       next: (data: ReportePublico[]) => {
         this.reportes.set(data);
+        if (!this.reporteEnfocado()) this.renderizarMarcadores();
         this.ultimaActualizacion.set(new Date());
-        this.errorCarga.set(false);
         this.cargando.set(false);
-        this.renderSiCambio();
       },
       error: () => {
         this.cargando.set(false);
-        this.errorCarga.set(true);
       }
     });
   }
@@ -397,9 +181,29 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
   cerrarModalReporte(): void {
     if (this.enviando()) return;
+    this.destruirMapaSelector();
     this.mostrarFormulario.set(false);
     this.errorEnvio.set(null);
-    this.arrastrandoArchivos.set(false);
+  }
+
+  alternarMapaSelector(): void {
+    if (this.mostrarMapaSelector()) { this.destruirMapaSelector(); return; }
+    this.mostrarMapaSelector.set(true);
+    setTimeout(() => {
+      const elemento = document.getElementById('mapa-selector-reporte');
+      if (!elemento || !this.mostrarMapaSelector()) return;
+      this.mapaSelector.iniciar(elemento, this.formUbicacion(), (lat, lng) => this.marcarUbicacion(lat, lng));
+    });
+  }
+
+  private marcarUbicacion(lat: number, lng: number): void {
+    this.formUbicacion.set(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+    this.estadoUbicacion.set('Ubicación seleccionada en el mapa. Puedes añadir una referencia al texto.');
+  }
+
+  private destruirMapaSelector(): void {
+    this.mapaSelector.destruir();
+    this.mostrarMapaSelector.set(false);
   }
 
   usarUbicacionActual(): void {
@@ -428,17 +232,14 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
 
         this.obteniendoUbicacion.set(false);
         this.estadoUbicacion.set('Ubicación actual activada y registrada.');
+        this.mapaSelector.centrarEnUbicacion(lat, lng);
       },
       (err) => {
         this.obteniendoUbicacion.set(false);
         if (err.code === err.PERMISSION_DENIED) {
-          this.estadoUbicacion.set(
-            'Permiso de ubicación denegado. Puedes escribir la ubicación manualmente.'
-          );
+          this.estadoUbicacion.set('Permiso de ubicación denegado. Puedes escribir la ubicación manualmente.');
         } else {
-          this.estadoUbicacion.set(
-            'No se pudo obtener la ubicación actual. Intenta de nuevo o escribe una referencia.'
-          );
+          this.estadoUbicacion.set('No se pudo obtener la ubicación actual. Intenta de nuevo o escribe una referencia.');
         }
       },
       {
@@ -449,31 +250,7 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
-  detectarTipoPorMime(mime: string | undefined, nombre: string): TipoMedia {
-    const m = (mime || '').toLowerCase();
-    const n = (nombre || '').toLowerCase();
-    if (
-      m.startsWith('audio/') ||
-      (/\.(mp3|wav|ogg|m4a|aac|opus|webm)$/.test(n) && m.startsWith('audio'))
-    ) {
-      return 'AUDIO';
-    }
-    if (m.startsWith('video/') || /\.(mp4|mov|avi|mkv|webm)$/.test(n)) {
-      return 'VIDEO';
-    }
-    return 'IMAGEN';
-  }
-
-  detectarTipoPorUrl(url: string): TipoMedia {
-    const limpio = (url || '').split('?')[0].toLowerCase();
-    if (/_audio_|\/audio_|\.(mp3|wav|ogg|m4a|aac|opus)$/.test(limpio)) {
-      return 'AUDIO';
-    }
-    if (/_video_|\/video_|\.(mp4|mov|avi|mkv|webm)$/.test(limpio)) {
-      return 'VIDEO';
-    }
-    return 'IMAGEN';
-  }
+  readonly detectarTipoPorUrl = detectarTipoPorUrl;
 
   abrirImagenAmpliada(urls: string[], indice: number, descripcion: string): void {
     if (!urls || urls.length === 0) return;
@@ -498,59 +275,21 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
   onArchivoSeleccionado(event: Event): void {
     const input = event.target as HTMLInputElement;
     const files = input.files ? Array.from(input.files) : [];
-    this.agregarArchivos(files);
+    if (!files.length) return;
+
+    this.gestorEvidencias.agregar(files);
     input.value = '';
   }
 
-  onDragOver(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.arrastrandoArchivos.set(true);
-  }
-
-  onDragLeave(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.arrastrandoArchivos.set(false);
-  }
-
-  onDrop(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.arrastrandoArchivos.set(false);
-    const files = event.dataTransfer?.files ? Array.from(event.dataTransfer.files) : [];
-    this.agregarArchivos(files);
-  }
-
-  private agregarArchivos(files: File[]): void {
-    if (!files.length) return;
-    const nuevas: EvidenciaPendiente[] = files.map((file) => ({
-      file,
-      nombre: file.name,
-      preview: URL.createObjectURL(file),
-      tipo: this.detectarTipoPorMime(file.type, file.name)
-    }));
-    this.evidenciasPendientes.update((prev) => [...prev, ...nuevas]);
-  }
-
   quitarImagenEn(index: number): void {
-    this.evidenciasPendientes.update((prev) => {
-      const target = prev[index];
-      if (target) {
-        URL.revokeObjectURL(target.preview);
-      }
-      return prev.filter((_, i) => i !== index);
-    });
+    this.gestorEvidencias.quitar(index);
     if (this.fileInputEvidencia?.nativeElement) {
       this.fileInputEvidencia.nativeElement.value = '';
     }
   }
 
   private liberarTodasLasPreviews(): void {
-    for (const item of this.evidenciasPendientes()) {
-      URL.revokeObjectURL(item.preview);
-    }
-    this.evidenciasPendientes.set([]);
+    this.gestorEvidencias.limpiar();
   }
 
   async enviarReporte(): Promise<void> {
@@ -572,40 +311,32 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.errorEnvio.set(null);
 
     try {
-      const urlsSubidas: string[] = [];
-      for (const item of this.evidenciasPendientes()) {
-        const resImg: { url: string } = await firstValueFrom(
-          this.alertaService.subirEvidencia(item.file)
-        );
-        if (resImg?.url) {
-          urlsSubidas.push(resImg.url);
-        }
-      }
-
-      const imagenUrlFinal = urlsSubidas.length > 0 ? urlsSubidas.join('|') : undefined;
-
-      const res: ReporteDetalle = await firstValueFrom(
-        this.alertaService.crearReporteWeb({
-          descripcion: desc,
-          ubicacion: this.formUbicacion().trim() || undefined,
-          imagenUrl: imagenUrlFinal,
-          canal: 'WEB',
-          origenContacto: contactoLimpio || undefined
-        })
-      );
+      const res = await this.envioReporte.enviar({
+        descripcion: desc,
+        ubicacion: this.formUbicacion().trim() || undefined,
+        contacto: contactoLimpio || undefined,
+        archivos: this.evidenciasPendientes().map(item => item.file)
+      });
 
       this.enviando.set(false);
       this.limpiarFormulario();
+      this.destruirMapaSelector();
       this.mostrarFormulario.set(false);
       this.paginaActual.set(1);
       this.cargarReportes();
 
       this.alertaModal.mostrarExito(
         '¡Reporte generado con éxito!',
-        `Registro #${res.id} clasificado en ${this.formatearEtiqueta(res.categoria)} (${res.severidad}) y derivado a ${this.formatearEtiqueta(res.entidadDestino)}.`,
-        contactoLimpio
+        `Registro #${res.id}: ${this.formatearEtiqueta(res.categoria)} (${res.severidad}). Entidad sugerida: ${this.formatearEtiqueta(res.entidadDestino)}. No se envió aviso a la entidad.`,
+        res.entidadDestino === 'CEM_LINEA_100'
+          ? 'Si puedes hacerlo de forma segura, llama a la Línea 100. Si hay peligro inmediato, llama al 105; si hay heridos, al 106. El reporte es privado y el sistema no ha avisado a estas entidades.'
+          : res.entidadDestino === 'SAMU'
+          ? 'Si hay heridos, llama al 106; en un accidente vial llama también al 105. El sistema no realiza estas llamadas.'
+          : res.entidadDestino === 'BOMBEROS'
+          ? 'Ante un incendio o humo peligroso, aléjate y llama directamente a Bomberos al 116. El sistema no realiza esa llamada.'
+          : contactoLimpio
           ? `Revisa tu WhatsApp (${contactoLimpio}) para ver los datos de contacto de la entidad y el aviso de privacidad y uso de IA.`
-          : 'Puedes seguir el estado de tu incidencia en el Radar Público.'
+          : res.publico ? 'Puedes seguir el estado de tu incidencia en el Radar Público.' : 'El reporte quedó privado para revisión.'
       );
     } catch {
       this.enviando.set(false);
@@ -631,15 +362,10 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  obtenerImagenes(imagenUrl: string | null): string[] {
-    if (!imagenUrl) return [];
-    return imagenUrl
-      .split('|')
-      .map((u) => u.trim())
-      .filter(Boolean);
-  }
+  readonly obtenerImagenes = obtenerImagenes;
 
   formatearEtiqueta(valor: string): string {
+    if (valor === 'DERIVADO') return 'CLASIFICADO';
     return (valor || '').replace(/_/g, ' ');
   }
 
@@ -658,41 +384,4 @@ export class RadarPublicoComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  etiquetaCategoriaCorta(categoria: string): string {
-    switch (categoria) {
-      case 'SEGURIDAD':
-        return 'Seguridad';
-      case 'VIALIDAD':
-        return 'Vialidad';
-      case 'LIMPIEZA':
-        return 'Limpieza';
-      case 'SERVICIOS':
-        return 'Servicios';
-      default:
-        return 'Otros';
-    }
-  }
-
-  iconoCategoria(categoria: string): string {
-    switch (categoria) {
-      case 'SEGURIDAD':
-        return 'shield';
-      case 'VIALIDAD':
-        return 'navigation';
-      case 'LIMPIEZA':
-        return 'trash';
-      case 'SERVICIOS':
-        return 'activity';
-      default:
-        return 'grid';
-    }
-  }
-
-  private escaparHtml(txt: string): string {
-    return (txt || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
 }
