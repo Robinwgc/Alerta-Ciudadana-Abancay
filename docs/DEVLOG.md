@@ -6,7 +6,7 @@ Documento reconstruido a partir de la rama `main`, commit base `89d0a7e96dcb249c
 
 **Problema y usuarios.** Se plantea facilitar a ciudadanos de Abancay, Apurímac el registro de incidencias y la consulta de orientación sobre posibles entidades competentes. El sistema ofrece reportes web y por WhatsApp, radar público y panel operativo. No se aporta en el repositorio una medición independiente de necesidad o impacto. El sistema **sugiere** una entidad: no consta envío ni recepción institucional.
 
-**Integrantes y aportes**, según lo informado por Robin: Robin W. Guevara Contreras realizó el desarrollo y la integración principales; Teresa Chipa Cardenas participó en la idea inicial y preparó la presentación académica; Escalante Benites Jean Sharry intentó mejorar el frontend, que Robin rehízo posteriormente, y se encarga del video, todavía pendiente. La [presentación académica](https://docs.google.com/presentation/d/1zc54eRzoLSem4qN6LxomCgxys9WHk2ZnwhmknyyvQkw/edit?usp=sharing) es material de apoyo; no se ha verificado su historial de ediciones.
+**Integrantes y aportes**, según lo informado por Robin: Robin W. Guevara Contreras realizó el desarrollo y la integración principales; Teresa Chipa Cardenas participó en la idea inicial y preparó la presentación académica; Escalante Benites Jean Sharry intentó mejorar el frontend, que Robin rehízo posteriormente, y preparó el [video de presentación](https://www.youtube.com/watch?v=sx_OsUQphmM). La [presentación académica](https://docs.google.com/presentation/d/1zc54eRzoLSem4qN6LxomCgxys9WHk2ZnwhmknyyvQkw/edit?usp=sharing) es material de apoyo; no se ha verificado su historial de ediciones.
 
 **Hackatón y alcance del curso.** El README identifica SLAY HACKS 2026 como contexto. La selección del evento por el equipo y el envío efectivo no se demuestran con el código: **[PENDIENTE EVIDENCIA REAL]** motivo confirmado por el equipo y enlace al envío. Los criterios y ponderaciones de la consigna se tratan como requisitos proporcionados, no como una verificación independiente de Devpost.
 
@@ -15,7 +15,7 @@ Documento reconstruido a partir de la rama `main`, commit base `89d0a7e96dcb249c
 | Innovación y creatividad (30) | Canal web/WhatsApp y orientación multicanal. | **[PENDIENTE EVIDENCIA REAL]** comparación con alternativas y validación con usuarios. |
 | Ejecución técnica y complejidad (30) | Spring, Angular, persistencia, IA y respaldo; ver C4 y código. | **[PENDIENTE EVIDENCIA REAL]** pruebas integrales, despliegue y mediciones. |
 | Diseño y UX (20) | Radar, formulario con mapa y panel; código en `frontend/src/app/components/`. | **[PENDIENTE EVIDENCIA REAL]** capturas reales y evaluación con usuarios. |
-| Presentación e impacto (20) | Problema, arquitectura y uso previsto documentados. | **[PENDIENTE EVIDENCIA REAL]** vídeo, demostración, envío e impacto medido. |
+| Presentación e impacto (20) | Problema, arquitectura y uso previsto documentados; video publicado. | **[PENDIENTE EVIDENCIA REAL]** envío e impacto medido. |
 | Uso responsable de IA | Reglas locales y tratamiento privado de categorías sensibles en `PrivacidadReporte` y `ReglasEmergencia`. | **[PENDIENTE EVIDENCIA REAL]** evaluación de errores, privacidad y supervisión. |
 
 **Escenarios de calidad propuestos; no son resultados ni objetivos ya acordados:**
@@ -67,4 +67,4 @@ Entradas reconstruidas agrupando commits por semana. «Qué salió mal» se señ
 - **Créditos y costos AWS/IA:** **[PENDIENTE EVIDENCIA REAL]** consumo, periodo, moneda, fuente y capturas; no se ha realizado medición.
 - **Qué haríamos distinto — propuesta retrospectiva:** fijar criterios medibles, esquema de migración, seguridad del webhook y pruebas controladas desde el inicio. Es una recomendación, no un hecho histórico.
 - **Uso real de IA durante el desarrollo:** **[PENDIENTE EVIDENCIA REAL]** que el equipo identifique herramientas, tareas, revisión humana y evidencias concretas; el uso de IA en la aplicación no demuestra cómo se desarrolló.
-- **Entrega:** la [URL de prueba](https://3-148-209-253.sslip.io/radar) y las capturas de AWS y CloudWatch están disponibles. **[PENDIENTE EVIDENCIA REAL]** video y enlace Devpost. El tag local `hackaton-envio` no se encontró al revisar; comprobar también el repositorio remoto.
+- **Entrega:** la [URL de prueba](https://3-148-209-253.sslip.io/radar), las capturas de AWS y CloudWatch y el [video](https://www.youtube.com/watch?v=sx_OsUQphmM) están disponibles. **[PENDIENTE EVIDENCIA REAL]** enlace Devpost. El tag local `hackaton-envio` no se encontró al revisar; comprobar también el repositorio remoto.

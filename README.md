@@ -7,7 +7,7 @@ Plataforma de recepción y clasificación de incidencias en **Abancay, Apurímac
 > **Proyecto Final — AIS86 Arquitectura de Software (UNAMBA · 2026-II)**  
 > **Hackatón:** SLAY HACKS 2026
 
-**Demo de prueba:** [Alerta Ciudadana Abancay](https://3-148-209-253.sslip.io/radar). La URL es temporal y depende de que la instancia esté en ejecución. El [panel de evidencias](docs/evidencias/README.md) reúne capturas y la evaluación exploratoria de IA.
+**Demo de prueba:** [Alerta Ciudadana Abancay](https://3-148-209-253.sslip.io/radar). La URL es temporal y depende de que la instancia esté en ejecución. [Video de presentación](https://www.youtube.com/watch?v=sx_OsUQphmM). El [panel de evidencias](docs/evidencias/README.md) reúne capturas y la evaluación exploratoria de IA.
 
 ---
 

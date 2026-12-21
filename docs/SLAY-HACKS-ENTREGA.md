@@ -26,13 +26,13 @@ Este documento es un borrador, no acredita inscripción ni envío. Verificar las
 
 - **Robin W. Guevara Contreras:** main development and integration of the backend, frontend, database and cloud deployment. Codex and other AI tools supported development and review.
 - **Teresa Chipa Cardenas:** participation in the initial project idea and preparation of the academic presentation.
-- **Escalante Benites Jean Sharry:** an initial frontend contribution, later reworked by Robin; responsible for the demonstration video, which is still in progress.
+- **Escalante Benites Jean Sharry:** an initial frontend contribution, later reworked by Robin, and the demonstration video.
 
 **Academic presentation:** [Google Slides](https://docs.google.com/presentation/d/1zc54eRzoLSem4qN6LxomCgxys9WHk2ZnwhmknyyvQkw/edit?usp=sharing). Its revision history and individual contributions have not been independently verified.
 
-**Video:** [PENDIENTE EVIDENCIA REAL] Add the YouTube link after the video has been published and checked for accessibility.
+**Video:** [Alerta Ciudadana Abancay on YouTube](https://www.youtube.com/watch?v=sx_OsUQphmM). The link was accessible without signing in during its premiere; check the complete recording and its duration after the premiere.
 
-**Evidence:** The developer confirmed that a WhatsApp test report appeared on the deployed website and that guidance arrived through WhatsApp. [Capturas de la interfaz, Lightsail y CloudWatch](evidencias/README.md). [PENDIENTE EVIDENCIA REAL] captura de esa conversación y URL del video; [PENDIENTE EVIDENCIA REAL] enlace al envío oficial. Revisar autorización para compartir los datos visibles en las capturas.
+**Evidence:** The developer confirmed that a WhatsApp test report appeared on the deployed website and that guidance arrived through WhatsApp. [Capturas de la interfaz, Lightsail y CloudWatch](evidencias/README.md). [PENDIENTE EVIDENCIA REAL] captura de esa conversación y enlace al envío oficial. Revisar autorización para compartir los datos visibles en las capturas.
 
 ## Guion para video de 2 a 4 minutos
 
@@ -51,7 +51,7 @@ Grabar con voz en inglés o subtítulos en inglés. Usar datos ficticios y mostr
 - [ ] Verificar los derechos de los materiales incluidos y que todos los integrantes estén correctamente identificados en Devpost.
 - [ ] Revisar que el repositorio público incluya la versión desplegada, licencia, instrucciones y ninguna credencial o archivo privado.
 - [x] Capturar sistema, AWS Lightsail, panel CloudWatch y alarma. Revisar el contenido antes de publicar.
-- [ ] Grabar y subir el video, comprobar que el enlace sea accesible.
+- [ ] Revisar el video completo, su duración y accesibilidad tras el estreno.
 - [ ] Medir 20 casos de IA y una alternativa con las mismas entradas; registrar aciertos, latencias, costos y fallos en [ADR-0004](adr/ADR-0004-componente-ia.md).
 - [ ] Completar nombres y evidencias del equipo, ADR, bitácora y C4; el curso solicita contribuciones, PR revisados y CODEOWNERS para equipos.
 - [ ] Preparar y enviar el formulario de Devpost solo después de revisar su contenido y elegibilidad; conservar su enlace y etiquetar el commit realmente enviado como `hackaton-envio`.
