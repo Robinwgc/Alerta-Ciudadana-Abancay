@@ -1,0 +1,7 @@
+{
+  "widgets": [
+    {"type":"metric","x":0,"y":0,"width":24,"height":6,"properties":{"region":"us-east-2","title":"Peticiones HTTP","period":60,"stat":"Sum","metrics":[["AlertaAbancay","Peticiones"]]}},
+    {"type":"metric","x":0,"y":6,"width":12,"height":6,"properties":{"region":"us-east-2","title":"Errores HTTP 5xx","period":60,"stat":"Sum","metrics":[["AlertaAbancay","ErroresServidor"]]}},
+    {"type":"metric","x":12,"y":6,"width":12,"height":6,"properties":{"region":"us-east-2","title":"Duración de respuesta HTTP (segundos)","period":60,"stat":"Average","metrics":[["AlertaAbancay","DuracionRespuesta"]]}}
+  ]
+}

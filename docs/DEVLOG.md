@@ -60,9 +60,9 @@ Entradas reconstruidas agrupando commits por semana. «Qué salió mal» se señ
 
 ## C. Cierre
 
-- **C4 final del estado auditado:** [Contexto y contenedores](c4-contexto-contenedores.md). AWS se muestra como despliegue pendiente de comprobación, no como entorno observado.
+- **C4 del despliegue de prueba:** [Contexto y contenedores](c4-contexto-contenedores.md). Las [capturas](evidencias/README.md) muestran la instancia y el panel de CloudWatch; el usuario confirmó un reporte de prueba por WhatsApp con respuesta de orientación.
 - **Cambios respecto al plan inicial:** **[PENDIENTE EVIDENCIA REAL]** adjuntar plan inicial y comparación; los commits muestran evolución, no el plan completo.
 - **Créditos y costos AWS/IA:** **[PENDIENTE EVIDENCIA REAL]** consumo, periodo, moneda, fuente y capturas; no se ha realizado medición.
 - **Qué haríamos distinto — propuesta retrospectiva:** fijar criterios medibles, esquema de migración, seguridad del webhook y pruebas controladas desde el inicio. Es una recomendación, no un hecho histórico.
 - **Uso real de IA durante el desarrollo:** **[PENDIENTE EVIDENCIA REAL]** que el equipo identifique herramientas, tareas, revisión humana y evidencias concretas; el uso de IA en la aplicación no demuestra cómo se desarrolló.
-- **Entrega:** URL operativa, componentes AWS, métricas/alarma y enlace Devpost **[PENDIENTE EVIDENCIA REAL]**. El tag local `hackaton-envio` no se encontró al revisar; comprobar también el repositorio remoto.
+- **Entrega:** la [URL de prueba](https://3-148-209-253.sslip.io/radar) y las capturas de AWS y CloudWatch están disponibles. **[PENDIENTE EVIDENCIA REAL]** video y enlace Devpost. El tag local `hackaton-envio` no se encontró al revisar; comprobar también el repositorio remoto.

@@ -28,9 +28,15 @@ El respaldo no garantiza exactitud. Los errores o datos insuficientes pueden gen
 
 `ClasificacionService.java`, `ProveedoresIaService.java`, `DeepSeekService.java`, `ReglasEmergencia.java`, `PrivacidadReporte.java`, `application.yaml`; pruebas en `backend/src/test/java/com/alerta/backend/service/`. **[PENDIENTE EVIDENCIA REAL]** versión efectiva de modelo, validación de costos, autorización de datos y ejecución comparativa.
 
-### Matriz preparada para 20 casos
+### Medición exploratoria del 20 de diciembre de 2026
 
-No se han ejecutado estos casos para este documento. Definir primero una etiqueta de referencia y aplicar el mismo conjunto a IA y reglas locales. Registrar tiempos con el mismo método, costo atribuible y errores; no contabilizar una respuesta inválida como acierto.
+Se ejecutó una comparación de 20 textos sintéticos, sin crear reportes en la base de datos: [resultados y metodología](../evidencias/evaluacion-ia.md). Groq respondió en los primeros 10 casos; luego devolvió límite de solicitudes y el sistema usó respaldo local. En esos diez casos el resultado de Groq **junto con las reglas de emergencia** coincidió con las etiquetas propuestas de categoría y entidad. No se puede atribuir ese resultado exclusivamente al modelo: las reglas también modifican su salida. Las reglas locales coincidieron en 19 de 20 casos; el texto «Un vehiculo choco contra un poste» se clasificó como servicios públicos en vez de accidente. Las etiquetas son propuestas, no están validadas por especialistas, y el conjunto es pequeño y deliberadamente simple.
+
+En una [segunda ejecución espaciada](../evidencias/evaluacion-ia-espaciada.md), Groq respondió en los 20 casos y la combinación Groq más reglas coincidió en categoría y entidad con las 20 etiquetas propuestas; las reglas locales coincidieron en 19. Esto describe solo estos ejemplos y no demuestra un porcentaje de precisión general. Los tiempos individuales están en las tablas; los `0 ms` locales significan menos de 1 ms con la resolución mostrada, no tiempo cero. No se midieron severidad, audio, imágenes ni costos. **[PENDIENTE EVIDENCIA REAL]** medir costos, validar etiquetas con personas competentes y revisar el caso de choque.
+
+### Plantilla original para 20 casos
+
+Esta plantilla se conservó del diseño inicial. Los resultados observados se encuentran en los enlaces de la sección anterior. Para una evaluación ampliada, definir una etiqueta de referencia y aplicar el mismo conjunto a IA y reglas locales; registrar tiempos con el mismo método, costo atribuible y errores.
 
 | Caso | Entrada y etiqueta de referencia | Resultado IA | Resultado sin IA | Acierto IA / sin IA | Latencia IA / sin IA | Costo y evidencia |
 |---|---|---|---|---|---|---|
@@ -55,4 +61,4 @@ No se han ejecutado estos casos para este documento. Definir primero una etiquet
 | 19 | [PENDIENTE EVIDENCIA REAL] | [PENDIENTE EVIDENCIA REAL] | [PENDIENTE EVIDENCIA REAL] | [PENDIENTE EVIDENCIA REAL] | [PENDIENTE EVIDENCIA REAL] | [PENDIENTE EVIDENCIA REAL] |
 | 20 | [PENDIENTE EVIDENCIA REAL] | [PENDIENTE EVIDENCIA REAL] | [PENDIENTE EVIDENCIA REAL] | [PENDIENTE EVIDENCIA REAL] | [PENDIENTE EVIDENCIA REAL] | [PENDIENTE EVIDENCIA REAL] |
 
-La tabla contiene 20 filas pendientes; se requieren resultados individuales antes de presentar R4. Calcular aciertos, proporciones y comparación solo a partir de esos registros. Documentar configuración, fecha, corpus, condiciones, unidad y fallos. **[PENDIENTE EVIDENCIA REAL]** resultados, latencias, costos y soporte reproducible.
+La plantilla no contiene los resultados de la ejecución: consultar las tablas enlazadas. Para R4 sigue pendiente documentar el costo, validar las etiquetas y ampliar la cobertura de escenarios.

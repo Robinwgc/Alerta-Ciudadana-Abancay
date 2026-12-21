@@ -291,7 +291,8 @@ public class ReporteService {
         return reporteRepository
                 .findByPublicoTrueAndEstadoNotIgnoreCaseAndScoreVeracidadGreaterThanEqualOrderByCreadoEnDesc("DESCARTADO", 35)
                 .stream()
-                .map(ReporteMapper::publico)
+                .map(r -> ReporteMapper.publico(r, accesoEvidencia == null
+                        ? r.getImagenUrl() : accesoEvidencia.normalizarParaPublico(r.getImagenUrl())))
                 .toList();
     }
 

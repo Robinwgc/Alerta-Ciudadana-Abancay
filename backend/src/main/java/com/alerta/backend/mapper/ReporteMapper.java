@@ -9,8 +9,12 @@ public final class ReporteMapper {
     private ReporteMapper() {}
 
     public static ReportePublicoResponse publico(Reporte r) {
+        return publico(r, r.getImagenUrl());
+    }
+
+    public static ReportePublicoResponse publico(Reporte r, String evidencias) {
         return new ReportePublicoResponse(r.getId(), r.getCategoria(), r.getSeveridad(), r.getEntidadDestino(),
-                r.getUbicacion(), r.getDescripcion(), r.getImagenUrl(), r.getCanal(), r.getScoreVeracidad(),
+                r.getUbicacion(), r.getDescripcion(), evidencias, r.getCanal(), r.getScoreVeracidad(),
                 r.getEstado(), Boolean.TRUE.equals(r.getPublico()), r.getCreadoEn());
     }
 

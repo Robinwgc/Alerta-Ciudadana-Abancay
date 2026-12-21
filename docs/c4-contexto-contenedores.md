@@ -1,6 +1,6 @@
 # C4: contexto y contenedores de Alerta Ciudadana Abancay
 
-Estado lógico reconstruido de `main` en el commit `89d0a7e`. Los diagramas describen componentes presentes o integraciones invocadas en código; las conexiones reales, URL públicas y despliegue son **[PENDIENTE EVIDENCIA REAL]**. Las instituciones se representan como destinatarias de orientación humana, no como sistemas integrados.
+Estado actualizado con el despliegue de prueba en AWS Lightsail. La aplicación responde en [la URL temporal](https://3-148-209-253.sslip.io/radar); el usuario confirmó una prueba de reporte y orientación por WhatsApp. **[PENDIENTE EVIDENCIA REAL]** capturas y validación independiente de disponibilidad. Las instituciones se representan como destinatarias de contacto humano, no como sistemas integrados.
 
 ## Nivel 1: contexto
 
@@ -29,9 +29,20 @@ flowchart LR
     B -->|Lee y escribe| U[(Archivos locales: uploads)]
     B -->|HTTP según configuración| IA[Proveedores de IA]
     F -->|Teselas y geocodificación| GEO[OpenStreetMap / Nominatim]
-    AWS[AWS y CloudWatch: destino propuesto] -.->|Ubicación y métricas pendientes de evidencia| B
+    subgraph AWS[Instancia AWS Lightsail: contenedores]
+      P[Caddy: HTTPS y proxy]
+      F
+      B
+      U
+      A[Agente CloudWatch]
+    end
+    C -->|HTTPS| P
+    P --> F
+    P -->|API y evidencias| B
+    P -->|Registros técnicos| A
+    A --> CW[Amazon CloudWatch: métricas y alarma]
 ```
 
-`uploads` es almacenamiento local, no un servicio AWS demostrado. La rama contiene interfaz alternativa con datos de demostración en `frontend/src/app/features/`; el inicio real se determina en `frontend/src/app/app.ts` y la integración por `frontend/src/app/services/alerta.service.ts`. La configuración de producción, base real, disponibilidad y enlace público requieren pruebas.
+`uploads` reside en un volumen local de Docker en la instancia; no equivale a un respaldo externo y no sobrevive a la eliminación de la instancia. PostgreSQL está alojado en Supabase, fuera de Lightsail. La interfaz de Control Central contiene datos de demostración identificados como tales. La alarma no tiene canal de notificación configurado y su activación no se ha probado. Las capturas y una evaluación de disponibilidad sostenida permanecen **[PENDIENTE EVIDENCIA REAL]**.
 
 **Evidencia:** `backend/src/main/java/com/alerta/backend/controller/`, `service/`, `repository/`, `entity/`; `frontend/src/app/`; `backend/src/main/resources/application.yaml`; `README.md`. Véanse [ADR-0001](adr/ADR-0001-estilo-arquitectonico.md), [ADR-0002](adr/ADR-0002-estrategia-datos.md), [ADR-0003](adr/ADR-0003-arquitectura-infraestructura-aws.md) y [ADR-0004](adr/ADR-0004-componente-ia.md).

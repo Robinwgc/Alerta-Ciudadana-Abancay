@@ -1,0 +1,13 @@
+**
+!deploy/
+!deploy/Dockerfile.backend
+!deploy/Dockerfile.frontend
+!deploy/Caddyfile
+!backend/
+!backend/target/
+!backend/target/backend-0.0.1-SNAPSHOT.jar
+!frontend/
+!frontend/dist/
+!frontend/dist/frontend/
+!frontend/dist/frontend/browser/
+!frontend/dist/frontend/browser/**

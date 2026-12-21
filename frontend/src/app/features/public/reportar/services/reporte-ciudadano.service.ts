@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpEventType, type HttpEvent, type HttpResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { filter, tap } from 'rxjs/operators';
+import { API_URL } from '../../../../core/api-url';
 import type { ReporteDetalle } from '../../../../models/alerta.models';
 import type {
   ProgresoEnvio,
@@ -31,8 +32,7 @@ import type {
  * Para probar el estado de error en modo demo, abre /reportar?demoFallo=1:
  * el primer envío falla y el botón "Reintentar" funciona en el segundo intento.
  */
-const API_URL = 'http://localhost:8080/api';
-const USAR_MOCK = true;
+const USAR_MOCK = false;
 const USAR_CONTRATO_ACTUAL = true;
 
 type EventoSubida = HttpEvent<{ url: string }>;

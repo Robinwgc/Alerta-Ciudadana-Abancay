@@ -37,3 +37,4 @@ frontend/.angular/
 # Entorno local / OS
 .vscode/
 .DS_Store
+deploy/*.tar.gz

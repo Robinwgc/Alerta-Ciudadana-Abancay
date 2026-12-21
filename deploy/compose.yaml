@@ -1,0 +1,48 @@
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    restart: unless-stopped
+    env_file:
+      - /etc/alerta/backend.conf
+    environment:
+      WHATSAPP_SIGNATURE_REQUIRED: "true"
+    volumes:
+      - evidencias:/app/uploads
+    expose:
+      - "8080"
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+    restart: unless-stopped
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Defina PUBLIC_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+    depends_on:
+      - backend
+  cloudwatch:
+    profiles: ["observabilidad"]
+    image: public.ecr.aws/cloudwatch-agent/cloudwatch-agent:latest
+    restart: unless-stopped
+    environment:
+      AWS_REGION: us-east-2
+      AWS_DEFAULT_REGION: us-east-2
+      AWS_PROFILE: alerta-observabilidad
+      AWS_SHARED_CREDENTIALS_FILE: /run/secrets/cloudwatch-credentials
+    volumes:
+      - caddy_logs:/var/log/caddy:ro
+      - ./cloudwatch-agent.json:/etc/cwagentconfig/amazon-cloudwatch-agent.json:ro
+      - /etc/alerta/cloudwatch-credentials:/run/secrets/cloudwatch-credentials:ro
+volumes:
+  evidencias:
+  caddy_data:
+  caddy_config:
+  caddy_logs:

@@ -16,7 +16,7 @@ import type { OperadorConsola, SesionConsola } from '../models/consola.models';
  * Si el backend cambia el contrato, ajusta `mapearRespuesta` y conserva la
  * interfaz `SesionConsola`; la UI no necesita cambios.
  */
-const USAR_MOCK = true;
+const USAR_MOCK = false;
 
 const CLAVE_SESION = 'alerta_abancay_consola_sesion';
 

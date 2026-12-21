@@ -1,5 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { of } from 'rxjs';
+import { AlertaService } from '../../services/alerta.service';
 import { TestBed } from '@angular/core/testing';
 import { provideLottieOptions } from 'ngx-lottie';
 import { FILTROS_BANDEJA_INICIALES, opcionesSiguientes } from './constants/consola.constants';
@@ -16,6 +18,17 @@ describe('Consola operativa', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: AlertaService, useValue: {
+          login: (email: string) => of({ token: 'token-prueba', id: 1, nombre: 'Prueba', email,
+            rol: email.startsWith('admin') ? 'SUPER_ADMIN' : 'OPERADOR_ENTIDAD', entidadAsignada: 'MUNICIPALIDAD' }),
+          listarOperativos: () => of([{ id: 1, categoria: 'VIALIDAD', descripcion: 'Prueba', ubicacion: 'Centro',
+            entidadDestino: 'MUNICIPALIDAD', estado: 'PENDIENTE', severidad: 'ALTA', creadoEn: new Date().toISOString(),
+            imagenUrl: null, scoreVeracidad: 75, canal: 'WEB', publico: true }]),
+          actualizarEstado: (_token: string, id: number, estado: string, notaAtencion: string) => of({
+            id, categoria: 'VIALIDAD', descripcion: 'Prueba', ubicacion: 'Centro', entidadDestino: 'MUNICIPALIDAD',
+            estado, notaAtencion, severidad: 'ALTA', creadoEn: new Date().toISOString(), imagenUrl: null,
+            scoreVeracidad: 75, canal: 'WEB', publico: true }),
+        } },
         provideLottieOptions({ player: () => import('lottie-web') }),
       ],
     }).compileComponents();
@@ -38,7 +51,7 @@ describe('Consola operativa', () => {
     ).toEqual(['DERIVADO', 'EN_REVISION', 'RESUELTO']);
   });
 
-  it('autentica operador de entidad y super admin en modo mock y cierra sesión', async () => {
+  it('autentica operador de entidad y super admin mediante el servicio y cierra sesión', async () => {
     const auth = TestBed.inject(ConsolaAuthService);
     expect(auth.estaAutenticado()).toBe(false);
 

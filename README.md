@@ -7,6 +7,8 @@ Plataforma de recepción y clasificación de incidencias en **Abancay, Apurímac
 > **Proyecto Final — AIS86 Arquitectura de Software (UNAMBA · 2026-II)**  
 > **Hackatón:** SLAY HACKS 2026
 
+**Demo de prueba:** [Alerta Ciudadana Abancay](https://3-148-209-253.sslip.io/radar). La URL es temporal y depende de que la instancia esté en ejecución. El [panel de evidencias](docs/evidencias/README.md) reúne capturas y la evaluación exploratoria de IA.
+
 ---
 
 ## ✨ Funcionalidades principales
@@ -18,7 +20,7 @@ Plataforma de recepción y clasificación de incidencias en **Abancay, Apurímac
 - **Revisión humana:** el administrador puede corregir categoría, severidad y entidad desde «Gestionar reporte». La corrección no envía una notificación a la institución ni reenvía automáticamente la orientación anterior.
 - **Clasificación y orientación:** Groq, Gemini y OpenRouter se intentan según la configuración y el contenido disponible; si no responden se usan reglas locales. Se sugiere una categoría, severidad y entidad, pero las reglas y las IA pueden equivocarse. El puntaje es un indicador automático, no una verificación de veracidad.
 - **Estados:** `PENDIENTE`, `CLASIFICADO`, `EN_REVISION`, `RESUELTO` y `DESCARTADO`; `DERIVADO` se conserva para registros anteriores, sin implicar que se haya contactado a una institución.
-- **Consola Operativa y Control Central:** acceso institucional con menú lateral fijo, bandeja paginada, modal de atención con registro de comentario y transición de estados, además de vista de **Control Central** para `SUPER_ADMIN`, con carga por entidad y auditoría de baja veracidad y reportes descartados.
+- **Consola Operativa:** acceso institucional, bandeja paginada y gestión de reportes. La vista **Control Central** utiliza datos de demostración y no representa métricas operativas reales.
 
 ---
 
@@ -79,6 +81,8 @@ Alerta-Ciudadana-Abancay/
 - **Groq y OpenRouter:** opcionales; sus claves habilitan los proveedores configurados. Comprueba el plan gratuito y sus cuotas.
 - **Google AI Studio — Gemini API:** respaldo opcional; los proveedores pueden fallar o alcanzar su cuota.
 - **Meta for Developers — WhatsApp Cloud API:** necesario para probar mensajes reales desde WhatsApp.
+
+El despliegue de demostración usa contenedores en AWS Lightsail, Supabase para PostgreSQL y CloudWatch para peticiones, errores 5xx y tiempos de respuesta. La alarma configurada no tiene canal de notificación. Los archivos multimedia se conservan en un volumen local de la instancia y necesitan respaldos externos. Consulta el [ADR de infraestructura](docs/adr/ADR-0003-arquitectura-infraestructura-aws.md).
 
 ---
 

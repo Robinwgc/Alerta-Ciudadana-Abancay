@@ -32,7 +32,7 @@ import { ConsolaAuthService } from './consola-auth.service';
  * `categoria`, `sector`, `severidad`, `desde`, `hasta`, `busqueda` y `orden`.
  * La firma pública y la UI no cambian.
  */
-const USAR_MOCK = true;
+const USAR_MOCK = false;
 
 const DEMORA_MOCK = 320;
 

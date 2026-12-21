@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_URL } from '../core/api-url';
 import {
   LoginResponse,
   ReporteDetalle,
@@ -13,7 +14,7 @@ import {
 })
 export class AlertaService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api';
+  private readonly apiUrl = API_URL;
 
   listarPublicos(): Observable<ReportePublico[]> {
     return this.http.get<ReportePublico[]>(`${this.apiUrl}/reportes/publicos`);

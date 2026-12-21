@@ -34,6 +34,16 @@ public class AccesoEvidenciaService {
         }).reduce((a, b) -> a + "|" + b).orElse(null);
     }
 
+    public String normalizarParaPublico(String urls) {
+        if (urls == null) return null;
+        return Arrays.stream(urls.split("\\|"))
+                .map(url -> {
+                    String nombre = nombreLocal(url);
+                    return nombre == null ? url : baseUrl + "/uploads/" + nombre;
+                })
+                .reduce((a, b) -> a + "|" + b).orElse(null);
+    }
+
     public boolean puedeVer(String nombre, Long reporteId, Long vence, String firma) {
         if (!nombreValido(nombre)) return false;
         if (reporteId != null && vence != null && firma != null && vence >= Instant.now().getEpochSecond()

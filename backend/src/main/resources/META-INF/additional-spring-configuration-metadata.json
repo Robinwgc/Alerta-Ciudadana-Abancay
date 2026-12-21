@@ -15,6 +15,8 @@
     { "name": "app.deepseek.enabled", "type": "java.lang.Boolean", "defaultValue": false },
     { "name": "app.deepseek.api-key", "type": "java.lang.String" },
     { "name": "app.deepseek.model", "type": "java.lang.String", "defaultValue": "deepseek-flash" },
-    { "name": "app.deepseek.timeout-ms", "type": "java.lang.Integer", "defaultValue": 15000 }
+    { "name": "app.deepseek.timeout-ms", "type": "java.lang.Integer", "defaultValue": 15000 },
+    { "name": "app.whatsapp.signature-required", "type": "java.lang.Boolean", "defaultValue": false, "description": "Exige verificar la firma de los eventos recibidos de Meta." },
+    { "name": "app.whatsapp.app-secret", "type": "java.lang.String", "description": "Secreto de la aplicación de Meta usado para verificar el webhook." }
   ]
 }

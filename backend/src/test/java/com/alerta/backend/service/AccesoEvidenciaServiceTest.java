@@ -16,6 +16,14 @@ class AccesoEvidenciaServiceTest {
     private static final String NOMBRE = "wa_img_12345678-1234-1234-1234-123456789abc.jpg";
 
     @Test
+    void adaptaEnlacesLocalesAntiguosAlServidorActual() {
+        var servicio = new AccesoEvidenciaService(mock(ReporteRepository.class), "https://actual.example");
+        assertEquals("https://actual.example/uploads/" + NOMBRE,
+                servicio.normalizarParaPublico("http://localhost:8080/uploads/" + NOMBRE));
+        assertEquals("https://otro.example/imagen.jpg", servicio.normalizarParaPublico("https://otro.example/imagen.jpg"));
+    }
+
+    @Test
     void soloReportePublicoOEnlaceTemporalPermiteAbrirArchivo() {
         var repo = mock(ReporteRepository.class);
         var reporte = new Reporte(); reporte.setId(7L); reporte.setPublico(false);

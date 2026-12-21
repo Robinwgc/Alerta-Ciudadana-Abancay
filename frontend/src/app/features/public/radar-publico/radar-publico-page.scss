@@ -143,6 +143,15 @@
   box-shadow: var(--ac-shadow-sm);
 }
 
+.boton--whatsapp {
+  background: #087c5c;
+  color: #fff;
+}
+
+.boton--whatsapp:hover {
+  background: #066548;
+}
+
 .boton--primario:hover {
   border-color: var(--ac-primary-hover);
   background: var(--ac-primary-hover);
@@ -771,6 +780,14 @@ app-radar-mapa {
 }
 
 @media (max-width: 44rem) {
+  .boton--whatsapp {
+    width: var(--ac-tap-target);
+    padding: 0;
+  }
+
+  .boton--whatsapp span {
+    display: none;
+  }
   .radar-header {
     gap: var(--ac-space-2);
     padding-inline: var(--ac-space-3);
