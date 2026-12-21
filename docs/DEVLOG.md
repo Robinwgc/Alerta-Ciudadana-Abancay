@@ -6,6 +6,8 @@ Documento reconstruido a partir de la rama `main`, commit base `89d0a7e96dcb249c
 
 **Problema y usuarios.** Se plantea facilitar a ciudadanos de Abancay, Apurímac el registro de incidencias y la consulta de orientación sobre posibles entidades competentes. El sistema ofrece reportes web y por WhatsApp, radar público y panel operativo. No se aporta en el repositorio una medición independiente de necesidad o impacto. El sistema **sugiere** una entidad: no consta envío ni recepción institucional.
 
+**Integrantes y aportes**, según lo informado por Robin: Robin W. Guevara Contreras realizó el desarrollo y la integración principales; Teresa Chipa Cardenas participó en la idea inicial y preparó la presentación académica; Escalante Benites Jean Sharry intentó mejorar el frontend, que Robin rehízo posteriormente, y se encarga del video, todavía pendiente. La [presentación académica](https://docs.google.com/presentation/d/1zc54eRzoLSem4qN6LxomCgxys9WHk2ZnwhmknyyvQkw/edit?usp=sharing) es material de apoyo; no se ha verificado su historial de ediciones.
+
 **Hackatón y alcance del curso.** El README identifica SLAY HACKS 2026 como contexto. La selección del evento por el equipo y el envío efectivo no se demuestran con el código: **[PENDIENTE EVIDENCIA REAL]** motivo confirmado por el equipo y enlace al envío. Los criterios y ponderaciones de la consigna se tratan como requisitos proporcionados, no como una verificación independiente de Devpost.
 
 | Criterio indicado | Aporte que se puede mostrar | Evidencia que falta |
